@@ -49,6 +49,7 @@ import {
   geometrySubsetsFor,
   requiresGeometry,
 } from "@/lib/visualization/chartAvailability";
+import { availableSubsets } from "@/lib/visualization/comparisons";
 import { useAdvancedMode } from "@/components/chart-builder/advancedMode";
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
 import useLocationOptions from "@/components/chart-builder/useLocationOptions";
@@ -110,6 +111,9 @@ export default function GeographySection() {
   const options = useLocationOptions(schema, config.filters);
   // Read before the early return: hook order cannot depend on the schema.
   const { advanced } = useAdvancedMode();
+  // The level a reader pressed Clear on while a map showed every place: the
+  // list shows nothing checked until they check a place (see `selected`).
+  const [clearedLevel, setClearedLevel] = useState(null);
 
   if (!hasGeographicSubsets(config, schema)) return null;
 
@@ -119,15 +123,31 @@ export default function GeographySection() {
   // render blank. The store moves the chart onto one of them on the chart-type
   // switch itself (`withGeometrySubset`); this only keeps the select from
   // offering the rest.
-  const geometrySubsets = geometrySubsetsFor(schema);
-  const allSubsets = Object.keys(schema.subsets || {});
+  //
+  // Levels that don't carry the chosen outcome are not offered either (a module
+  // measure's `availableFor["Geographic Level"]`; Zillow payments have no
+  // county series). The store clears a level the outcome no longer has.
+  const outcomeIds = outcomes.map(({ measureId }) => measureId).filter(Boolean);
+  const geometrySubsets = geometrySubsetsFor(schema, outcomeIds);
+  const allSubsets = availableSubsets(schema, outcomeIds);
   const subsets =
     requiresGeometry(config.chartType) && geometrySubsets.length
       ? allSubsets.filter((subset) => geometrySubsets.includes(subset))
       : allSubsets;
 
   const reorderable = PLACE_CATEGORY_CHART_TYPES.has(config.chartType);
-  const selected = config.filters?.locations || [];
+  // A map with no places picked draws every place of its level, so the list
+  // shows every place checked (owner, 2026-11-25). Checking them all again is
+  // stored as the empty list, so the map goes back to the whole level (the
+  // whole state, with "Not in dataset" hovers) rather than a list that merely
+  // names every place. Clear can't be stored as "no places" on a map (the empty
+  // list already means "all"), so it unchecks the list until the next check.
+  const isMap = requiresGeometry(config.chartType);
+  const stored = config.filters?.locations || [];
+  const level = config.filters?.subset || null;
+  const clearedHere = isMap && !stored.length && clearedLevel === level;
+  const wholeLevel = isMap && !stored.length && !clearedHere;
+  const selected = wholeLevel ? options.locations : stored;
   const names = reorderable
     ? orderedCategories(options.locations, config.appearance?.categoryOrder)
     : options.locations;
@@ -158,16 +178,24 @@ export default function GeographySection() {
     }
   }
 
-  function toggleLocation(name, checked) {
-    const next = checked
-      ? [...selected, name]
-      : selected.filter((item) => item !== name);
+  /** Store a place selection; on a map, every place stores as the whole level. */
+  function commitLocations(next) {
+    const all = options.locations || [];
+    const everyPlace = isMap && all.length > 0 && all.every((name) => next.includes(name));
+    const value = everyPlace ? [] : next;
+    setClearedLevel(isMap && !next.length ? level : null);
     dispatch(v3
       ? {
           type: "SET_GEOGRAPHY",
-          geography: { ...storedConfig.question.geography, locations: next },
+          geography: { ...storedConfig.question.geography, locations: value },
         }
-      : { type: "SET_FILTER", key: "locations", value: next });
+      : { type: "SET_FILTER", key: "locations", value });
+  }
+
+  function toggleLocation(name, checked) {
+    commitLocations(
+      checked ? [...selected, name] : selected.filter((item) => item !== name),
+    );
   }
 
   /**
@@ -182,12 +210,7 @@ export default function GeographySection() {
       if (checked) next.add(name);
       else next.delete(name);
     }
-    dispatch(v3
-      ? {
-          type: "SET_GEOGRAPHY",
-          geography: { ...storedConfig.question.geography, locations: [...next] },
-        }
-      : { type: "SET_FILTER", key: "locations", value: [...next] });
+    commitLocations([...next]);
   }
 
   return (
@@ -229,6 +252,12 @@ export default function GeographySection() {
           Select a geographic level to choose locations.
         </p>
       )}
+
+      {config.filters?.subset && clearedHere ? (
+        <p className="text-sm text-muted-foreground">
+          Until you check places, the map shows every place.
+        </p>
+      ) : null}
 
       {config.filters?.subset && (reorderable || PLACE_RANKING_ONLY_CHART_TYPES.has(config.chartType)) ? (
         // Ranked values sits behind Advanced Mode; the place list above still

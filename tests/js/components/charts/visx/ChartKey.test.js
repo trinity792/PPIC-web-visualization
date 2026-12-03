@@ -44,3 +44,9 @@ it("draws a dot sample for each of the range chart's ends", () => {
   const { container } = render(<ChartKey entries={[{ id: "start", label: "2020", color: "#2D4059", kind: "dot" }, { id: "end", label: "2030", color: "#E36A36", kind: "dot" }]} legendPosition="top" />);
   expect([...container.querySelectorAll('[data-key-sample="dot"] circle')].map(c => c.getAttribute("fill"))).toEqual(["#2D4059", "#E36A36"]);
 });
+
+// A map's base layer is white; its swatch carries an outline so it shows.
+it("outlines a swatch that asks for it", () => {
+  const { container } = render(<ChartKey legendPosition="right" entries={[{ id: "basemap", label: "Outside metro areas", color: "#FFFFFF", outline: "#C2C9CC" }]} />);
+  expect(container.querySelector("[data-key-swatch]")).toHaveStyle({ border: "1px solid #C2C9CC" });
+});

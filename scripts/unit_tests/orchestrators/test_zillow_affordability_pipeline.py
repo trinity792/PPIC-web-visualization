@@ -9,6 +9,7 @@ from scripts.orchestrators.zillow_affordability_pipeline import (
     build_zillow_affordability_dataset,
 )
 from scripts.unit_tests.zillow_affordability.helpers import RELEASE_DATE, make_paths, make_raw_frame, write_raw_files
+from scripts.zillow_affordability.output.finalize_dataset import snapshot_path_for
 
 
 def _serve(monkeypatch, tmp_path, release_date=RELEASE_DATE, scale=1.0, flags=(False, False), overrides=None):
@@ -34,7 +35,8 @@ def test_first_run_writes_the_table_and_its_release_snapshot(tmp_path, monkeypat
     assert result["release_date"] == RELEASE_DATE
     assert result["output_path"] == paths["current_data_path"]
     assert result["snapshot_path"].name == "ZillowAffordability_Release_2026-11-16.csv"
-    assert result["row_count"] == 27 * 11
+    # Buy: 94 places x 3 scenarios x 3 months; Rent: 85 places x 2 months.
+    assert result["row_count"] == 94 * 3 * 3 + 85 * 2
     saved = pd.read_csv(paths["current_data_path"])
     assert len(saved) == result["row_count"]
 
@@ -128,7 +130,7 @@ def test_an_acquisition_failure_is_tagged_with_its_phase(tmp_path, monkeypatch):
 
 def test_a_source_missing_a_metro_fails_cleaning_and_writes_nothing(tmp_path, monkeypatch):
     paths = make_paths(tmp_path)
-    no_madera = make_raw_frame("years_to_save", ["2012-01-31", "2012-02-29", "2012-03-31"])
+    no_madera = make_raw_frame("years_to_save")
     no_madera = no_madera[no_madera["RegionName"] != "Madera, CA"]
     _serve(monkeypatch, tmp_path, overrides={"years_to_save": no_madera})
 
@@ -160,3 +162,33 @@ def test_the_reminder_also_appears_when_nothing_changed(tmp_path, monkeypatch, f
 
     assert second["new_data"] is False
     assert any(warning.startswith("known source error") for warning in second["warnings"])
+
+
+def test_a_saved_table_from_the_older_contract_is_replaced_with_the_wider_one(tmp_path, monkeypatch, frozen_archive_clock):
+    paths = make_paths(tmp_path)
+    _serve(monkeypatch, tmp_path)
+    _run(paths)
+    wide = pd.read_csv(paths["current_data_path"], dtype=str)
+    narrow = wide[wide["Geographic Level"].isin(["Nation", "Metro"])].drop(columns=["Typical Home Value", "Typical Rent"])
+    narrow.to_csv(paths["current_data_path"], index=False)
+    for snapshot in paths["snapshot_directory"].glob("*.csv"):
+        snapshot.unlink()
+
+    result = _run(paths)
+
+    assert result["new_data"] is True
+    assert result["revisions"]["changed_cells"] == 0
+    assert list(pd.read_csv(paths["current_data_path"]).columns)[-2:] == ["Typical Home Value", "Typical Rent"]
+
+
+def test_an_existing_narrower_snapshot_of_the_same_release_is_never_overwritten(tmp_path, monkeypatch, frozen_archive_clock):
+    paths = make_paths(tmp_path)
+    snapshot = snapshot_path_for(paths, RELEASE_DATE)
+    snapshot.parent.mkdir(parents=True, exist_ok=True)
+    snapshot.write_text("Release Date,Location\n2026-11-16,Fresno\n")
+    _serve(monkeypatch, tmp_path)
+
+    with pytest.raises(ZillowAffordabilityPipelinePhaseError, match="Phase 5.*never overwritten"):
+        _run(paths)
+    assert snapshot.read_text() == "Release Date,Location\n2026-11-16,Fresno\n"
+    assert not paths["current_data_path"].exists()

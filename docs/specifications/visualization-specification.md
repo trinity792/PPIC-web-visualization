@@ -4,7 +4,7 @@ Content Type: project specification
 pinned: true
 description: "Current product and technical specification for building, rendering, sharing, and exporting visualizations in the PPIC Data Explorer."
 Date Published: July 27, 2026
-Last Updated: 10/26/2026 - 01:57 PM
+Last Updated: 11/25/2026 - 07:30 PM
 Status: Finalized
 ---
 
@@ -219,9 +219,10 @@ The choropleth and symbol maps share one **Maps** tile (owner decision, October 
   - **Continuous** shades along the ramp.
 
   Number of classes (`bins`) is 3 to 7, 5 by default. A symbol map is colored by value only with its Color gradient on; otherwise every symbol takes its comparison's color and only its size carries the value. `lib/visualization/colorScale.js` owns the breaks and colors.
-- **Colors.** With no ramp palette chosen, a map draws the five classes of the guide's map example (`ppic-map-orange`), or the guide's orange-to-blue colorway when the scale diverges (`defaultRampPalette` in `palettes.js`).
+- **Places.** A map with no places picked draws every place of its level, so the Geographic Level list shows every place checked once a level is chosen (owner, 2026-11-25). Unchecking a place stores the rest, and the map zooms to them with the land around them marked "Not selected". Checking every place again stores the empty list, which returns the map to the whole level. Clear unchecks the list with a note that the map keeps showing every place until a place is checked, because a map can't store "no places" (`GeographySection`).
+- **Colors.** With no ramp palette chosen, a map draws five orange classes (`ppic-map-orange`, built from `PPIC_MAP_SEQUENTIAL`): the guide's map-example oranges, starting at the palest published orange (`#F9E1D9`) instead of the example's near-white neutral, which read as "no data" beside the light-gray land a map draws around its places (owner, 2026-11-25). A diverging scale draws the guide's orange-to-blue colorway (`defaultRampPalette` in `palettes.js`).
 - **Frame and key.** Plotly draws only the geography, inside `ChartFrame` (see below). The key lists the classes as square swatches labeled by range ("< 39,618", "39,618 – 136,373", ..., "> 927,327"), titled with the measure, and sits right beside the map, because the frame sizes the drawing to the map's own shape (`aspectRatio`). A continuous map shows the ramp as a labeled bar.
-- **Fit.** The map frame is set to the drawn places' extent in a Mercator projection, so the places fill the drawing area.
+- **Base land and fit.** Metro and county maps draw a light-gray base layer (the county shapes, `CHART_STYLE.mapBasemap`) under their places, so land outside metros or outside the picked counties stays visible (owner, 2026-11-25). The key names it last: "Outside metro areas" on metro maps; "Not selected" or "Not in dataset" on county maps, only when some county is blank. With the whole level shown, a shape the dataset doesn't cover (Bishop on a Zillow metro map) answers a hover with "Not in dataset". The frame is a Mercator view of the whole base (the state) when the whole level is shown, and of the picked places, with the land around them, when places are picked.
 - **Settings a map does not show.** A map has no axes, so its Labels section has no axis label fields. Its places have no order to drag, so the Geographic Level section shows no Categories panel, only Ranked values in Advanced Mode.
 
 ### Chart renderers

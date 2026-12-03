@@ -29,19 +29,37 @@ async function post(questionPatch = {}) {
 }
 
 describe("zillow-affordability API route", () => {
-  it("lists the 26 California metros for the Metros subset", async () => {
+  it("lists the 34 California metros for the Metros subset", async () => {
     const { status, body } = await get("view=locations&subset=Metros");
     expect(status).toBe(200);
-    expect(body.locations).toHaveLength(26);
+    expect(body.locations).toHaveLength(34);
     expect(body.locations).toContain("Madera");
+    expect(body.locations).toContain("Truckee");
     expect(body.locations).not.toContain("United States");
   });
 
   it("adds the national benchmark in the Metros and US subset", async () => {
     const { status, body } = await get("view=locations&subset=Metros+and+US");
     expect(status).toBe(200);
-    expect(body.locations).toHaveLength(27);
+    expect(body.locations).toHaveLength(35);
     expect(body.locations).toContain("United States");
+  });
+
+  it("lists all 58 counties, named without \"County\", and adds California in Counties and California", async () => {
+    const counties = await get("view=locations&subset=Counties");
+    expect(counties.status).toBe(200);
+    expect(counties.body.locations).toHaveLength(58);
+    expect(counties.body.locations).toContain("Los Angeles");
+    expect(counties.body.locations.some((name) => name.endsWith(" County"))).toBe(false);
+
+    const withState = await get("view=locations&subset=Counties+and+California");
+    expect(withState.body.locations).toHaveLength(59);
+    expect(withState.body.locations).toContain("California");
+  });
+
+  it("offers California against the US", async () => {
+    const { body } = await get("view=locations&subset=California+and+US");
+    expect([...body.locations].sort()).toEqual(["California", "United States"]);
   });
 
   it("serves the full table with every contract column", async () => {
@@ -60,15 +78,18 @@ describe("zillow-affordability API route", () => {
       "Share of Income",
       "Affordable Home Price",
       "Years to Save",
+      "Typical Home Value",
+      "Typical Rent",
     ]);
   });
 
   it("narrows the table by subset, location, and calendar year", async () => {
     const { status, body } = await get("view=table&subset=Metros&locations=Fresno&startYear=2020&endYear=2020");
     expect(status).toBe(200);
-    // 3 buy scenarios + rent, 12 months each
+    // 3 buy scenarios + rent, 12 months each; Fresno the county is not in the Metros subset
     expect(body.rowCount).toBe(4 * 12);
     expect(new Set(body.records.map((row) => row.Location))).toEqual(new Set(["Fresno"]));
+    expect(new Set(body.records.map((row) => row["Geographic Level"]))).toEqual(new Set(["Metro"]));
     expect(body.records.every((row) => row.Date.startsWith("2020-"))).toBe(true);
   });
 
@@ -81,7 +102,7 @@ describe("zillow-affordability API route", () => {
   });
 
   it("rejects an unknown subset and view with the standard error envelope", async () => {
-    const badSubset = await get("view=locations&subset=Counties");
+    const badSubset = await get("view=locations&subset=Cities");
     expect(badSubset.status).toBe(400);
     expect(badSubset.body.error).toMatch(/subset/);
     expect(badSubset.body.source).toMatch(/^zillow-affordability API/);
@@ -114,5 +135,29 @@ describe("zillow-affordability API route", () => {
       (row) => row.geographyLabel === "Los Angeles" && row.period === "2026-10",
     );
     expect(laRent.value).toBeCloseTo(116523.3, 0);
+  });
+
+  it("answers county home values: Los Angeles County, not the metro", async () => {
+    const { status, body } = await post({
+      outcomes: [{ role: "y", measureId: "Typical Home Value" }],
+      geography: { subset: "Counties", locations: ["Los Angeles"] },
+      comparisons: [{ id: "cmp_buy_20", dimensions: { "Housing Scenario": "Buy (20% down)" }, customLabel: null, color: null }],
+    });
+    expect(status).toBe(200);
+    const october = body.observations.find((row) => row.period === "2026-10");
+    // Zillow County_zhvi, Los Angeles County, 2026-10-31 (the metro reads less)
+    expect(october.value).toBeCloseTo(870655.86, 1);
+    expect(october.unit).toBe("usd");
+  });
+
+  it("answers metro rents, including a smaller metro without affordability data", async () => {
+    const { status, body } = await post({
+      outcomes: [{ role: "y", measureId: "Typical Rent" }],
+      geography: { subset: "Metros", locations: ["Truckee"] },
+      comparisons: [{ id: "cmp_rent", dimensions: { "Housing Scenario": "Rent" }, customLabel: null, color: null }],
+    });
+    expect(status).toBe(200);
+    const october = body.observations.find((row) => row.period === "2026-10");
+    expect(october.value).toBeCloseTo(2773.0, 1);
   });
 });

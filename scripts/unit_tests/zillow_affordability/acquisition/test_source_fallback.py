@@ -26,7 +26,7 @@ def _saved_table(paths):
     return frame
 
 
-def test_find_manual_files_returns_all_twelve_and_the_newest_file_date(tmp_path):
+def test_find_manual_files_returns_all_seventeen_and_the_newest_file_date(tmp_path):
     paths = make_paths(tmp_path)
     files = write_raw_files(paths["manual_directory"])
     stamp = datetime(2026, 11, 3, 12, 0).timestamp()
@@ -48,6 +48,15 @@ def test_find_manual_files_names_every_missing_file(tmp_path):
         find_manual_files(get_source_config(), paths["manual_directory"])
 
 
+def test_a_missing_new_home_value_file_is_named_too(tmp_path):
+    paths = make_paths(tmp_path)
+    files = write_raw_files(paths["manual_directory"])
+    files["home_value_county"].unlink()
+
+    with pytest.raises(FileNotFoundError, match="County_zhvi"):
+        find_manual_files(get_source_config(), paths["manual_directory"])
+
+
 def test_live_success_reports_no_fallback(tmp_path, monkeypatch):
     paths = make_paths(tmp_path)
     monkeypatch.setattr(source_fallback, "download_all_series", lambda config, directory: _live_payload(paths))
@@ -65,7 +74,7 @@ def test_live_failure_falls_back_to_the_manual_folder(tmp_path, monkeypatch):
 
     payload, source_failed, used_manual = acquire_with_fallback(get_source_config(), paths)
 
-    assert len(payload["files"]) == 12
+    assert len(payload["files"]) == 17
     assert all(path.parent == paths["manual_directory"] for path in payload["files"].values())
     assert (source_failed, used_manual) == (False, True)
 

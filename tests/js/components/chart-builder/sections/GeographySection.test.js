@@ -442,3 +442,55 @@ describe("Rank by (Workstream Q)", () => {
     expect(screen.queryByRole("combobox", { name: "Rank by" })).not.toBeInTheDocument();
   });
 });
+
+// Owner, 2026-11-25: a map with no places picked already draws every place of
+// its level, so the list says so: every place is checked. Unchecking one keeps
+// the rest; checking them all again returns to the whole level (stored as the
+// empty list, which the map draws as the whole state).
+describe("GeographySection on a map", () => {
+  const SELECT_ALL = /select all 10 locations/i;
+  beforeEach(() => {
+    state.dispatch.mockClear();
+    state.schema = baseSchema;
+    state.options = { status: "ready", locations, error: null };
+    state.config = baseConfig({ chartType: "choroplethMap" });
+  });
+  const lastLocations = () => state.dispatch.mock.calls.filter(([action]) => action.key === "locations").at(-1)?.[0].value;
+
+  it("checks every place once the level is chosen", () => {
+    render(<GeographySection />);
+    for (const name of locations.slice(0, 7)) expect(screen.getByRole("checkbox", { name: `Select ${name}` })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: SELECT_ALL })).toBeChecked();
+  });
+
+  it("unchecking a place keeps every other place", async () => {
+    const user = userEvent.setup();
+    render(<GeographySection />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Place 3" }));
+    expect(lastLocations()).toEqual(locations.filter((name) => name !== "Place 3"));
+  });
+
+  it("checking the last missing place returns to the whole level", async () => {
+    const user = userEvent.setup();
+    state.config = baseConfig({ chartType: "choroplethMap", filters: { subset: "Counties", locations: locations.slice(1), topN: 6 } });
+    render(<GeographySection />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Place 1" }));
+    expect(lastLocations()).toEqual([]);
+  });
+
+  it("Clear unchecks everything and the next check picks just that place", async () => {
+    const user = userEvent.setup();
+    render(<GeographySection />);
+    await user.click(screen.getByRole("button", { name: /clear/i }));
+    for (const name of locations.slice(0, 7)) expect(screen.getByRole("checkbox", { name: `Select ${name}` })).not.toBeChecked();
+    expect(screen.getByText(/until you check places, the map shows every place/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select Place 4" }));
+    expect(lastLocations()).toEqual(["Place 4"]);
+  });
+
+  it("leaves non-map charts' empty selection unchecked", () => {
+    state.config = baseConfig({ chartType: "line" });
+    render(<GeographySection />);
+    for (const name of locations.slice(0, 7)) expect(screen.getByRole("checkbox", { name: `Select ${name}` })).not.toBeChecked();
+  });
+});

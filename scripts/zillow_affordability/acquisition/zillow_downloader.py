@@ -1,5 +1,5 @@
 """
-zillow_downloader.py — downloads the 12 Zillow affordability files from their fixed links and reads the release date.
+zillow_downloader.py — downloads the 17 Zillow affordability, home value, and rent files from their fixed links and reads the release date.
 
 Data sources:
     - https://files.zillowstatic.com/research/public_csvs/ — Zillow Research public CSV links (see config/sources.py)

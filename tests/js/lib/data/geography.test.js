@@ -65,7 +65,8 @@ describe("geometry levels", () => {
     ["counties", 58],
     ["regions", 9],
     ["states", 52],
-    ["metros", 26],
+    // 26 metropolitan + 9 micropolitan areas (Zillow's 8 and Bishop).
+    ["metros", 35],
   ])("gives each of the %s %i features a unique GEOID and a representative point", async (level, count) => {
     const geojson = await loadGeometry(level);
     const ids = geojson.features.map((feature) => feature.properties.GEOID);

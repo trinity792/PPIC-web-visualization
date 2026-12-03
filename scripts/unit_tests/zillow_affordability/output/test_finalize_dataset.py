@@ -34,9 +34,10 @@ def test_finalize_orders_columns_and_sorts_by_level_place_scenario_month(cleaned
         "Nation",
         "United States",
         "Buy (5% down)",
-        "2012-01",
+        "2000-03",
     ]
-    fresno = final[final["Location"] == "Fresno"]
+    assert final["Geographic Level"].drop_duplicates().tolist() == ["Nation", "State", "Metro", "County"]
+    fresno = final[(final["Geographic Level"] == "Metro") & (final["Location"] == "Fresno")]
     assert fresno["Housing Scenario"].drop_duplicates().tolist() == SCHEMA["scenario_order"]
     assert final.index.tolist() == list(range(len(final)))
 

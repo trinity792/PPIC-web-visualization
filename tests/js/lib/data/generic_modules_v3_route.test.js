@@ -90,7 +90,8 @@ describe("maps join every place to a shape", () => {
     // the metro shapes carry as ALT_NAME. 25, not 26: the Census survey stopped
     // reporting Madera after 2023-12, when the 2023 delineation merged it into Fresno.
     ["building-permits", BUILDING_PERMITS_POST, "Metros", 25],
-    ["zillow-affordability", ZILLOW_AFFORDABILITY_POST, "Metros", 26],
+    // All 34 Zillow metros have shapes; Bishop is drawn as "Not in dataset".
+    ["zillow-affordability", ZILLOW_AFFORDABILITY_POST, "Metros", 34],
   ])("%s on %s draws %i places", async (moduleId, handler, subset, count) => {
     const schema = getModuleSchema(moduleId);
     const spec = getDefaultQuestion(moduleId);
@@ -107,13 +108,18 @@ describe("maps join every place to a shape", () => {
 
     const geojson = await loadGeometry(shapeLevel[subset]);
     const map = adaptObservations(previewInput(spec, schema, { ...body, geometry: geojson }));
-    expect(map.data[0].locations).toHaveLength(count);
+    // The data trace is drawn last, over any "Not in dataset" shapes.
+    const data = map.data.at(-1);
+    expect(data.locations).toHaveLength(count);
     const ids = new Set(geojson.features.map((feature) => feature.properties.GEOID));
-    for (const id of map.data[0].locations) expect(ids.has(id), id).toBe(true);
+    for (const id of data.locations) expect(ids.has(id), id).toBe(true);
     // Readers still see their own labels, never the join key.
-    expect(map.data[0].text.every((label) => typeof label === "string" && !/^\d+$/.test(label))).toBe(true);
+    expect(data.text.every((label) => typeof label === "string" && !/^\d+$/.test(label))).toBe(true);
     // "Rest of US" sums the other states, so it would dwarf them on the scale.
-    expect(map.data[0].text).not.toContain("Rest of US");
+    expect(data.text).not.toContain("Rest of US");
+    // Every other shape of the level is there to say it's not in the dataset.
+    const uncovered = map.data.find((trace) => trace.meta?.role === "not-in-dataset");
+    expect((uncovered?.locations.length ?? 0) + count).toBe(geojson.features.length);
     expect(map.layout.geo.projection.type).toBe("mercator");
   });
 });

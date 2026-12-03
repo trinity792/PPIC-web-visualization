@@ -94,7 +94,13 @@ function Swatch({ entry, faded = false }) {
       aria-hidden="true"
       className="shrink-0"
       data-key-swatch=""
-      style={{ width: keySwatch.width, height: keySwatch.height, backgroundColor: color }}
+      style={{
+        width: keySwatch.width,
+        height: keySwatch.height,
+        backgroundColor: color,
+        // A white swatch (a map's base layer) needs an edge to show at all.
+        ...(entry.outline ? { border: `1px solid ${entry.outline}`, boxSizing: "border-box" } : {}),
+      }}
     />
   );
 }

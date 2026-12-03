@@ -60,7 +60,7 @@ import {
 } from "@/lib/visualization/inlineQuestion";
 import { resolveEditorModel } from "@/lib/visualization/resolveEditorModel";
 import { assignComparisonColors } from "@/lib/visualization/palettes";
-import { reconcileComparisonsWithOutcomes } from "@/lib/visualization/comparisons";
+import { availableSubsets, reconcileComparisonsWithOutcomes } from "@/lib/visualization/comparisons";
 import {
   getPreset,
   PRESET_ORDER,
@@ -752,11 +752,13 @@ function reduceV3ChartConfig(config, action, schema) {
     // Years to Save has no "Rent" series) would draw nothing, so it moves to one
     // that does. Modules without `availableFor` get the same array back.
     const comparisons = config.question.comparisons || [];
-    const reconciled = reconcileComparisonsWithOutcomes(
-      schema,
-      comparisons,
-      outcomes.map(({ measureId }) => measureId),
-    );
+    const measureIds = outcomes.map(({ measureId }) => measureId);
+    const reconciled = reconcileComparisonsWithOutcomes(schema, comparisons, measureIds);
+    // Likewise a geographic level that doesn't carry the new measure (Zillow:
+    // counties have no mortgage payment) is cleared, not swapped for another:
+    // the reader picks the level again (nothing is chosen for them).
+    const geography = config.question.geography;
+    const strandedLevel = Boolean(geography?.subset) && !availableSubsets(schema, measureIds).includes(geography.subset);
     return normalizeQuestion({
       ...config,
       question: {
@@ -764,6 +766,7 @@ function reduceV3ChartConfig(config, action, schema) {
         outcomes,
         calculation: { id: "actual", params: {} },
         ...(reconciled !== comparisons ? { comparisons: clone(reconciled) } : {}),
+        ...(strandedLevel ? { geography: { ...geography, subset: "", locations: [] } } : {}),
       },
     });
   }
@@ -857,7 +860,11 @@ function reduceV3ChartConfig(config, action, schema) {
       action.chartType !== config.presentation?.chartType &&
       requiresGeometry(action.chartType)
     ) {
-      const subset = geometrySubsetFor(schema, switched.question.geography?.subset);
+      const subset = geometrySubsetFor(
+        schema,
+        switched.question.geography?.subset,
+        readOutcomes(switched.question).map(({ measureId }) => measureId),
+      );
       const forcedSource = schema?.subsetSource?.[subset];
       switched = normalizeQuestion({
         ...switched,

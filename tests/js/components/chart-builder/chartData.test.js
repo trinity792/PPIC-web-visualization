@@ -58,6 +58,39 @@ describe("loadObservationGeometry — v3 Symbol Map layers", () => {
     await loadObservationGeometry("choroplethMap", subset, undefined);
     expect(fetchMock).toHaveBeenCalledWith(`/api/geography?level=${level}`, { signal: undefined });
   });
+  // A metro map draws California's counties underneath (owner, 2026-11-25).
+  it("loads the county base layer under a metro map", async () => {
+    vi.resetModules();
+    const { loadObservationGeometry } = await import("@/components/chart-builder/chartData");
+    const metros = { type: "FeatureCollection", features: [{ properties: { GEOID: "40140" } }] };
+    const counties = { type: "FeatureCollection", features: [{ properties: { GEOID: "06065" } }] };
+    const fetchMock = vi.fn(async (url) => ({
+      ok: true,
+      json: async () => (url.includes("level=counties") ? counties : metros),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(loadObservationGeometry("choroplethMap", "Metros", undefined)).resolves.toEqual({
+      geojson: metros,
+      basemap: { geojson: counties, label: "Outside metro areas" },
+    });
+  });
+
+  // County maps draw the counties under themselves (owner, 2026-11-25), so an
+  // unpicked county shows as plain land. One fetch serves both layers.
+  it("uses the county shapes as their own base layer without fetching twice", async () => {
+    vi.resetModules();
+    const { loadObservationGeometry } = await import("@/components/chart-builder/chartData");
+    const counties = { type: "FeatureCollection", features: [{ properties: { GEOID: "06065" } }] };
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => counties }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(loadObservationGeometry("choroplethMap", "Counties", undefined)).resolves.toEqual({
+      geojson: counties,
+      basemap: { geojson: counties, label: null },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 const chartDataModule = () => import("@/components/chart-builder/chartData");

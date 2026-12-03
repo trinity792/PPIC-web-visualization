@@ -1,5 +1,5 @@
 """
-reshape_series.py — turns the 12 wide Zillow files into one long table on (Location, Date, Housing Scenario).
+reshape_series.py — turns the 17 wide Zillow files into one long table on (Geographic Level, Location, Date, Housing Scenario).
 
 Data sources:
     - data/data-raw/zillow-affordability/*.csv — raw Zillow files (live or manual)
@@ -49,18 +49,34 @@ def read_series_file(path):
     return raw[[*ID_COLUMNS, *months]]
 
 
-def select_places(raw, schema_config):
-    """Keep California metros and the national row. Test file: scripts/unit_tests/zillow_affordability/cleaning/test_reshape_series.py"""
-    is_state_metro = (raw["RegionType"] == "msa") & (raw["StateName"] == schema_config["state_code"])
-    is_nation = raw["RegionType"] == "country"
-    return raw[is_state_metro | is_nation].copy()
-
-
-def melt_series(selected, column, scenario, schema_config):
+def select_places(raw, geography, schema_config):
     """
-    Melt one series from wide months into long rows on the contract grain.
+    Keep the rows a series' geography covers: California metros and the US row (`metro`), California counties (`county`), or the California state row (`state`).
 
-    Location drops the ", CA" suffix; Date becomes YYYY-MM; blank cells stay NaN (never 0).
+    Raises:
+        ValueError: an unknown geography name
+
+    Test file:
+        scripts/unit_tests/zillow_affordability/cleaning/test_reshape_series.py
+    """
+    in_state = raw["StateName"] == schema_config["state_code"]
+    if geography == "metro":
+        keep = ((raw["RegionType"] == "msa") & in_state) | (raw["RegionType"] == "country")
+    elif geography == "county":
+        keep = (raw["RegionType"] == "county") & in_state
+    elif geography == "state":
+        keep = (raw["RegionType"] == "state") & (raw["RegionName"] == schema_config["state_name"])
+    else:
+        raise ValueError(f"unknown series geography {geography!r}; expected metro, county, or state")
+    return raw[keep].copy()
+
+
+def melt_series(selected, column, scenarios, schema_config):
+    """
+    Melt one series from wide months into long rows on the contract grain, once per scenario it applies to.
+
+    Location drops Zillow's ", CA" / " County" suffix; Date becomes YYYY-MM; blank cells stay
+    NaN (never 0). A home value applies to all three Buy scenarios, so it is repeated on each.
 
     Returns:
         DataFrame with Geographic Level, Location, Date, Housing Scenario, and the measure column.
@@ -70,12 +86,12 @@ def melt_series(selected, column, scenario, schema_config):
     """
     months = [name for name in selected.columns if name not in ID_COLUMNS]
     long_rows = selected.melt(id_vars=["RegionName", "RegionType"], value_vars=months, var_name="Month", value_name=column)
-    suffix = schema_config["state_suffix"]
-    long_rows["Location"] = long_rows["RegionName"].str.removesuffix(suffix)
+    suffixes = long_rows["RegionType"].map(schema_config["location_suffixes"]).fillna("")
+    long_rows["Location"] = [name.removesuffix(suffix) for name, suffix in zip(long_rows["RegionName"], suffixes, strict=True)]
     long_rows["Geographic Level"] = long_rows["RegionType"].map(schema_config["geographic_level_map"])
     long_rows["Date"] = long_rows["Month"].str.slice(0, 7)
-    long_rows["Housing Scenario"] = scenario
-    return long_rows[[*_LONG_KEYS, column]]
+    per_scenario = [long_rows.assign(**{"Housing Scenario": scenario}) for scenario in scenarios]
+    return pd.concat(per_scenario, ignore_index=True)[[*_LONG_KEYS, column]]
 
 
 """
@@ -85,17 +101,19 @@ Combine
 """
 
 
-def _missing_places(long_rows, schema_config):
-    """Return expected locations absent from one series."""
-    return sorted(set(schema_config["expected_locations"]) - set(long_rows["Location"]))
+def _missing_places(long_rows, place_set):
+    """Return "Level Place" labels for places in a series' place set that the series lacks."""
+    present = set(zip(long_rows["Geographic Level"], long_rows["Location"], strict=True))
+    return sorted(f"{level} {name}" for level, names in place_set.items() for name in names if (level, name) not in present)
 
 
 def build_cleaned_dataset(files, release_date, source_config, schema_config):
     """
     Read, select, and melt every series, join them onto the grain, and stamp the release date.
 
-    Series sharing a scenario are outer-joined on the grain; scenarios are then stacked. A
-    measure a scenario does not have is added as an all-blank column.
+    Series feeding the same measure column (e.g. Typical Home Value from the metro, county, and
+    state files) are stacked; the measure columns are then outer-joined on the grain, so a row
+    exists wherever any file has that place and month. A measure a row has no source for stays blank.
 
     Args:
         files: {series key: Path}
@@ -107,22 +125,22 @@ def build_cleaned_dataset(files, release_date, source_config, schema_config):
         DataFrame with the contract's output columns.
 
     Raises:
-        ValueError: a series is missing an expected place (renamed or dropped by Zillow)
+        ValueError: a series is missing a place from its place set (renamed or dropped by Zillow)
 
     Test file:
         scripts/unit_tests/zillow_affordability/cleaning/test_reshape_series.py
     """
-    by_scenario = {}
+    by_column = {}
     for series in source_config["series"]:
-        selected = select_places(read_series_file(files[series["key"]]), schema_config)
-        long_rows = melt_series(selected, series["column"], series["scenario"], schema_config)
-        missing = _missing_places(long_rows, schema_config)
+        selected = select_places(read_series_file(files[series["key"]]), series["geography"], schema_config)
+        long_rows = melt_series(selected, series["column"], series["scenarios"], schema_config)
+        missing = _missing_places(long_rows, schema_config["place_sets"][series["places"]])
         if missing:
             raise ValueError(f"series {series['key']} is missing expected places: {', '.join(missing)}")
-        by_scenario.setdefault(series["scenario"], []).append(long_rows)
+        by_column.setdefault(series["column"], []).append(long_rows)
 
-    scenario_frames = [reduce(lambda left, right: left.merge(right, on=_LONG_KEYS, how="outer"), frames) for frames in by_scenario.values()]
-    combined = pd.concat(scenario_frames, ignore_index=True)
+    column_frames = [pd.concat(frames, ignore_index=True) for frames in by_column.values()]
+    combined = reduce(lambda left, right: left.merge(right, on=_LONG_KEYS, how="outer"), column_frames)
     for column in schema_config["measure_columns"]:
         if column not in combined.columns:
             combined[column] = float("nan")

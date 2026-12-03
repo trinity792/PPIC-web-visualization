@@ -11,8 +11,10 @@ import { describe, expect, it } from "vitest";
 
 import { reduceChartConfig } from "@/components/chart-builder/chartConfigStore";
 import { loadZillowAffordabilityData } from "@/lib/data/zillow_affordability";
+import { geometrySubsetFor, geometrySubsetsFor } from "@/lib/visualization/chartAvailability";
 import {
   availableDimensionValues,
+  availableSubsets,
   reconcileComparisonsWithOutcomes,
 } from "@/lib/visualization/comparisons";
 import { getDefaultQuestion } from "@/lib/visualization/defaultQuestions";
@@ -126,6 +128,69 @@ describe("SET_OUTCOME on Zillow", () => {
   });
 });
 
+describe("availableSubsets (geographic levels that carry the outcome)", () => {
+  const ALL = ["Metros and US", "Metros", "Counties and California", "Counties", "California and US"];
+
+  it("offers every level when no outcome is chosen", () => {
+    expect(availableSubsets(zillow, [])).toEqual(ALL);
+  });
+
+  it("keeps only metro levels for an affordability measure", () => {
+    expect(availableSubsets(zillow, ["Mortgage Payment"])).toEqual(["Metros and US", "Metros"]);
+  });
+
+  it("offers every level for home values, which Zillow publishes everywhere", () => {
+    expect(availableSubsets(zillow, ["Typical Home Value"])).toEqual(ALL);
+  });
+
+  it("drops any level containing California for rents, which Zillow does not publish statewide", () => {
+    expect(availableSubsets(zillow, ["Typical Rent"])).toEqual(["Metros and US", "Metros", "Counties"]);
+  });
+
+  it("intersects across several outcomes", () => {
+    expect(availableSubsets(zillow, ["Typical Home Value", "Affordable Home Price"])).toEqual(["Metros and US", "Metros"]);
+  });
+
+  it("leaves modules without a geographic availableFor untouched", () => {
+    const stress = getModuleSchema("housing-stress");
+    expect(availableSubsets(stress, ["Share Over 30%"])).toEqual(Object.keys(stress.subsets));
+  });
+});
+
+describe("map levels follow the outcome", () => {
+  it("a map of an affordability measure sits on metros, not counties", () => {
+    expect(geometrySubsetsFor(zillow, ["Total Monthly Payment"])).toEqual(["Metros"]);
+    expect(geometrySubsetFor(zillow, "Metros and US", ["Total Monthly Payment"])).toBe("Metros");
+  });
+
+  it("a map of home values may use counties", () => {
+    expect(geometrySubsetsFor(zillow, ["Typical Home Value"])).toEqual(["Counties", "Metros"]);
+  });
+});
+
+describe("SET_OUTCOME clears a level that lacks the new outcome", () => {
+  const countyValues = () => {
+    const spec = getDefaultQuestion("zillow-affordability");
+    spec.question.outcomes = [{ role: "y", measureId: "Typical Home Value" }];
+    spec.question.geography = { subset: "Counties", locations: ["Los Angeles", "Fresno"] };
+    spec.question.comparisons = [cmp("cmp_buy_20_down", "Buy (20% down)")];
+    return spec;
+  };
+
+  it("switching counties to a payment empties the level rather than drawing nothing", () => {
+    const next = reduceChartConfig(countyValues(), { type: "SET_OUTCOME", outcome: { measureId: "Mortgage Payment" } }, zillow);
+
+    // Nothing is chosen for the reader: the level goes back to unset.
+    expect(next.question.geography).toEqual({ subset: "", locations: [] });
+  });
+
+  it("a level that still carries the outcome is kept with its places", () => {
+    const next = reduceChartConfig(countyValues(), { type: "SET_OUTCOME", outcome: { measureId: "Typical Rent" } }, zillow);
+
+    expect(next.question.geography).toEqual({ subset: "Counties", locations: ["Los Angeles", "Fresno"] });
+  });
+});
+
 describe("availableFor matches the published data", () => {
   it("each measure has values in exactly the scenarios it declares", async () => {
     const rows = await loadZillowAffordabilityData();
@@ -135,6 +200,18 @@ describe("availableFor matches the published data", () => {
       );
       expect([...withValues].sort(), measureId).toEqual(
         [...zillow.fields[measureId].availableFor["Housing Scenario"]].sort(),
+      );
+    }
+  });
+
+  it("each measure has values at exactly the geographic levels it declares", async () => {
+    const rows = await loadZillowAffordabilityData();
+    for (const measureId of zillow.numericColumns) {
+      const withValues = new Set(
+        rows.filter((row) => Number.isFinite(row[measureId])).map((row) => row["Geographic Level"]),
+      );
+      expect([...withValues].sort(), measureId).toEqual(
+        [...zillow.fields[measureId].availableFor["Geographic Level"]].sort(),
       );
     }
   });

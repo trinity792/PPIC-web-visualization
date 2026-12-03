@@ -72,13 +72,18 @@ def _check_vocabulary(df, schema_config):
     return messages
 
 
+def _place_pairs(rows):
+    """Return the set of (Geographic Level, Location) pairs in some rows."""
+    return set(zip(rows["Geographic Level"], rows["Location"], strict=True))
+
+
 def _check_locations(df, schema_config):
-    """Every expected place is present in every scenario."""
+    """Every expected place, at its level, is present in every scenario that should carry it."""
     messages = []
-    expected = set(schema_config["expected_locations"])
     for scenario in schema_config["scenario_order"]:
-        present = set(df.loc[df["Housing Scenario"] == scenario, "Location"])
-        missing = sorted(expected - present)
+        present = _place_pairs(df[df["Housing Scenario"] == scenario])
+        expected = schema_config["expected_places"][scenario]
+        missing = sorted(f"{level} {name}" for level, names in expected.items() for name in names if (level, name) not in present)
         if missing:
             messages.append(f"locations: {scenario} is missing {', '.join(missing)}")
     return messages
@@ -102,15 +107,16 @@ def _parse_release_dates(df):
 
 
 def _check_months(df, schema_config, release):
-    """Months are YYYY-MM, contiguous per place and scenario, start on time, and stop by the release month."""
+    """Months are YYYY-MM, contiguous per level, place, and scenario, start on time, and stop by the release month."""
     malformed = sorted({str(value) for value in df["Date"] if not _MONTH_PATTERN.match(str(value))})
     if malformed:
         return [f"months: malformed Date values {malformed[:5]}"]
 
     messages = []
     periods = pd.PeriodIndex(df["Date"], freq="M")
-    frame = pd.DataFrame({"Location": df["Location"], "Scenario": df["Housing Scenario"], "Period": periods})
-    for (location, scenario), group in frame.groupby(["Location", "Scenario"], sort=True):
+    frame = pd.DataFrame({"Level": df["Geographic Level"], "Location": df["Location"], "Scenario": df["Housing Scenario"], "Period": periods})
+    for (level, name, scenario), group in frame.groupby(["Level", "Location", "Scenario"], sort=True):
+        location = f"{level} {name}"
         first, last = group["Period"].min(), group["Period"].max()
         expected_count = (last - first).n + 1
         if group["Period"].nunique() != expected_count:
@@ -153,7 +159,7 @@ def _check_total_covers_mortgage(df):
     below = both[both["Total Monthly Payment"] < both["Mortgage Payment"]]
     if below.empty:
         return []
-    sample = below[["Location", "Date", "Housing Scenario"]].head(3).to_dict("records")
+    sample = below[["Geographic Level", "Location", "Date", "Housing Scenario"]].head(3).to_dict("records")
     return [f"total below mortgage: {len(below)} rows, e.g. {sample}"]
 
 
@@ -229,8 +235,9 @@ def collect_warnings(df, schema_config):
     """
     Return soft-check warnings that are logged but never block the save.
 
-    Covers: the 30% income identity at 20% down, a share above 100% of income, a blank value
-    in a place's latest month, and California metros outside the expected list.
+    Covers: the 30% income identity for buying (total payment at 20% down) and renting
+    (typical rent), a share above 100% of income, a blank value in a place's latest month,
+    and places outside a scenario's expected list.
 
     Test file:
         scripts/unit_tests/zillow_affordability/validation/test_zillow_affordability_validators.py
@@ -243,6 +250,12 @@ def collect_warnings(df, schema_config):
     for _, row in drift.head(5).iterrows():
         warnings.append(f"30% rule: {row['Location']} {row['Date']} total payment x 12 / income needed is {row['Total Monthly Payment'] * 12 / row['Income Needed']:.3f}, not {schema_config['income_rule_share']:.2f}")
 
+    rent = df[(df["Housing Scenario"] == "Rent") & df["Income Needed"].gt(0) & df["Typical Rent"].notna()]
+    implied = rent["Typical Rent"] * 12 / rent["Income Needed"]
+    drift = rent[(implied - schema_config["income_rule_share"]).abs() > schema_config["income_rule_tolerance"]]
+    for _, row in drift.head(5).iterrows():
+        warnings.append(f"renter 30% rule: {row['Location']} {row['Date']} typical rent x 12 / income needed is {row['Typical Rent'] * 12 / row['Income Needed']:.3f}, not {schema_config['income_rule_share']:.2f}")
+
     high = df[df["Share of Income"] > 1]
     for _, row in high.head(5).iterrows():
         warnings.append(f"share above 100%: {row['Location']} {row['Date']} {row['Housing Scenario']} share of income is {row['Share of Income']:.2f}")
@@ -251,10 +264,12 @@ def collect_warnings(df, schema_config):
     for scenario, applicable in schema_config["applicable_measures"].items():
         rows = df[(df["Housing Scenario"] == scenario) & (df["Date"] == latest_month)]
         blank = rows[rows[applicable].isna().all(axis=1)]
-        for location in blank["Location"]:
-            warnings.append(f"latest month: {location} has no {scenario} values for {latest_month}")
+        for level, location in zip(blank["Geographic Level"], blank["Location"], strict=True):
+            warnings.append(f"latest month: {level} {location} has no {scenario} values for {latest_month}")
 
-    unexpected = sorted(set(df["Location"]) - set(schema_config["expected_locations"]))
-    for location in unexpected:
-        warnings.append(f"unexpected place: {location} is not in the expected list; review before publishing")
+    for scenario in schema_config["scenario_order"]:
+        expected = {(level, name) for level, names in schema_config["expected_places"][scenario].items() for name in names}
+        unexpected = sorted(_place_pairs(df[df["Housing Scenario"] == scenario]) - expected)
+        for level, location in unexpected:
+            warnings.append(f"unexpected place: {level} {location} ({scenario}) is not in the expected list; review before publishing")
     return warnings

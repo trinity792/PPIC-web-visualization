@@ -10,8 +10,9 @@ SCHEMA = get_schema_config()
 
 ERROR = {
     "id": "test-error",
+    "levels": ["Metro"],
     "locations": ["Fresno"],
-    "months": ["2012-02", "2012-03"],
+    "months": ["2000-04", "2000-05"],
     "scenarios": ["Buy (10% down)", "Buy (20% down)"],
     "columns": ["Total Monthly Payment", "Income Needed"],
     "recorded": "2026-11-18",
@@ -23,8 +24,8 @@ def _cleaned(tmp_path):
     return build_cleaned_dataset(write_raw_files(tmp_path), RELEASE_DATE, get_source_config(), SCHEMA)
 
 
-def _cells(frame, location, months, scenarios):
-    return frame[(frame["Location"] == location) & frame["Date"].isin(months) & frame["Housing Scenario"].isin(scenarios)]
+def _cells(frame, location, months, scenarios, level="Metro"):
+    return frame[(frame["Geographic Level"] == level) & (frame["Location"] == location) & frame["Date"].isin(months) & frame["Housing Scenario"].isin(scenarios)]
 
 
 def test_only_the_listed_cells_are_blanked(tmp_path):
@@ -41,6 +42,17 @@ def test_only_the_listed_cells_are_blanked(tmp_path):
     untouched = blanked.drop(index=target.index)
     pd.testing.assert_frame_equal(untouched, cleaned.drop(index=target.index))
     assert report[0]["cells_blanked"] == 2 * 2 + 2
+
+
+def test_a_county_sharing_the_metro_name_is_untouched(tmp_path):
+    cleaned = _cleaned(tmp_path)
+    error = dict(ERROR, columns=["Typical Home Value"])
+
+    blanked, report = blank_known_source_errors(cleaned, [error])
+
+    assert _cells(blanked, "Fresno", ERROR["months"], ERROR["scenarios"])["Typical Home Value"].isna().all()
+    assert _cells(blanked, "Fresno", ERROR["months"], ERROR["scenarios"], level="County")["Typical Home Value"].notna().all()
+    assert report[0]["rows_matched"] == 4
 
 
 def test_blanking_does_not_mutate_the_input(tmp_path):
@@ -82,6 +94,7 @@ def test_the_configured_2013_zillow_error_targets_three_metros_and_twelve_months
 
     assert len(errors) == 1
     error = errors[0]
+    assert error["levels"] == ["Metro"]
     assert error["locations"] == ["Hanford", "Santa Rosa", "Yuba City"]
     assert error["months"] == [f"2013-{month:02d}" for month in range(1, 13)]
     assert error["scenarios"] == ["Buy (5% down)", "Buy (10% down)", "Buy (20% down)"]

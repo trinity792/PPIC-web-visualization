@@ -30,7 +30,7 @@ def test_load_current_dataset_returns_none_when_nothing_is_saved(tmp_path):
 def test_load_current_dataset_keeps_key_columns_as_text(tmp_path):
     reloaded = _saved_and_reloaded(tmp_path, _built(tmp_path))
 
-    assert reloaded["Date"].iloc[0] == "2012-01"
+    assert reloaded["Date"].iloc[0] == "2000-03"
     assert reloaded["Release Date"].iloc[0] == RELEASE_DATE
 
 
@@ -59,17 +59,34 @@ def test_revised_values_are_new_data(tmp_path):
 
 def test_an_added_month_is_new_data(tmp_path):
     built = _built(tmp_path)
-    reloaded = _saved_and_reloaded(tmp_path, built[built["Date"] != "2012-03"])
+    reloaded = _saved_and_reloaded(tmp_path, built[built["Date"] != "2000-05"])
 
     assert detect_new_data(reloaded, built, get_schema_config()) is True
 
 
 def test_summarize_revisions_separates_added_months_from_revised_cells(tmp_path):
     saved = _built(tmp_path)
-    saved = saved[saved["Date"] != "2012-03"]
+    saved = saved[saved["Date"] != "2000-05"]
     revised = _built(tmp_path, scale=1.01)
 
     diff = summarize_revisions(saved, revised, get_schema_config())
 
-    assert diff["added_periods"] == ["2012-03"]
+    assert diff["added_periods"] == ["2000-05"]
     assert diff["changed_cells"] > 0
+
+
+def test_a_saved_table_from_the_older_narrower_contract_is_new_data(tmp_path):
+    built = _built(tmp_path)
+    older = _saved_and_reloaded(tmp_path, built.drop(columns=["Typical Home Value", "Typical Rent"]))
+
+    assert detect_new_data(older, built, get_schema_config()) is True
+
+
+def test_revisions_against_an_older_contract_compare_only_shared_measures(tmp_path):
+    built = _built(tmp_path)
+    older = _saved_and_reloaded(tmp_path, built.drop(columns=["Typical Home Value", "Typical Rent"]))
+
+    diff = summarize_revisions(older, built, get_schema_config())
+
+    assert diff["changed_cells"] == 0
+    assert diff["removed_keys"] == 0

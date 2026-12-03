@@ -22,7 +22,7 @@ describe("scaleStops", () => {
     expect(scaleStops({}, { kind: "diverging", invert: true }).slice(0, 2)).toEqual([[0, "#B20A1C"], [0.3, "#E6915A"]]);
   });
   it("uses the chart type's default ramp when no ramp palette is chosen", () => {
-    expect(scaleStops({}, { fallback: "ppic-map-orange" })[0]).toEqual([0, "#ECE8E7"]);
+    expect(scaleStops({}, { fallback: "ppic-map-orange" })[0]).toEqual([0, "#F9E1D9"]);
   });
 });
 

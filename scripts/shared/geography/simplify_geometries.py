@@ -6,7 +6,7 @@ Data sources:
     - assets/ca_regions.geojson  — detailed California regions (9 features, numbered 1-9)
     - assets/us_states.geojson   — detailed US states plus DC and Puerto Rico (52 features);
       Alaska, Hawaii, and Puerto Rico are relocated, so it is for display only
-    - assets/ca_metros.geojson   — 26 California metros, cut from the national CBSA file by
+    - assets/ca_metros.geojson   — 35 California metro areas (26 metropolitan, 9 micropolitan), cut from the national CBSA file by
       scripts/shared/geography/extract_california_metros.py
     - lib/pophousing_config.py   — region names and the counties in each region
 
@@ -111,7 +111,7 @@ LAYERS = {
         source="ca_metros.geojson",
         output="california-metros.geojson",
         tolerance=0.02,
-        expected_features=26,
+        expected_features=35,
         # ALT_NAME is the second label a dataset uses for the metro (Building
         # Permits says "Inland Empire" where Zillow says "Riverside"), or null.
         properties=("GEOID", "NAME", "ALT_NAME"),

@@ -2,8 +2,8 @@
 zillow_affordability_pipeline.py — orchestrates acquisition, cleaning, change detection, validation, and output of Zillow Housing Affordability data.
 
 Data sources:
-    - Zillow Research fixed CSV links (12 affordability series) via the acquisition ladder
-    - data/data-raw/zillow-affordability/manual/ — manual fallback copies of the 12 files
+    - Zillow Research fixed CSV links (12 affordability, 3 home value, 2 rent series) via the acquisition ladder
+    - data/data-raw/zillow-affordability/manual/ — manual fallback copies of the 17 files
     - data/data-cleaned/zillow-affordability/ZillowAffordability_Current.csv — saved table (change-detection base and last-resort fallback)
 
 Outputs:

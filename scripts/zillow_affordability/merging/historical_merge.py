@@ -53,25 +53,27 @@ def _comparable(frame, schema_config):
 
 def detect_new_data(existing, new, schema_config):
     """
-    Return True when there is no saved table or any grain key or measure differs.
+    Return True when there is no saved table, its columns differ from the contract, or any grain key or measure differs.
 
     Release Date is ignored, so a release Zillow re-stamped without changing any value is not
-    new data and the saved table (with its original release date) is kept.
+    new data and the saved table (with its original release date) is kept. A saved table from
+    an older contract (e.g. before Typical Home Value and Typical Rent were added) is always new.
 
     Test file:
         scripts/unit_tests/zillow_affordability/merging/test_historical_merge.py
     """
-    if existing is None:
+    if existing is None or list(existing.columns) != schema_config["output_columns"]:
         return True
     return _comparable(existing, schema_config) != _comparable(new, schema_config)
 
 
 def summarize_revisions(existing, new, schema_config):
-    """Summarize added months and revised cells between the saved table and a new release, via the shared diff. Test file: scripts/unit_tests/zillow_affordability/merging/test_historical_merge.py"""
+    """Summarize added months and revised cells between the saved table and a new release, via the shared diff; only measures both tables carry are compared. Test file: scripts/unit_tests/zillow_affordability/merging/test_historical_merge.py"""
+    shared_measures = [column for column in schema_config["measure_columns"] if column in existing.columns]
     return diff_revisions(
         new,
         existing,
         key_columns=schema_config["grain_keys"],
         period_column="Date",
-        value_columns=schema_config["measure_columns"],
+        value_columns=shared_measures,
     )

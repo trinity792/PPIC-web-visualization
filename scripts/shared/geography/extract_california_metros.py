@@ -7,8 +7,9 @@ Data sources:
     - assets/ca_counties.geojson — detailed California counties, used to split Fresno and Madera
 
 Outputs:
-    - assets/ca_metros.geojson — 26 California metros with properties GEOID (CBSA code), NAME (short
-      name the datasets use), and ALT_NAME (a second dataset label, or null)
+    - assets/ca_metros.geojson — 35 California metro areas (26 metropolitan, 9 micropolitan) with
+      properties GEOID (CBSA code), NAME (short name the datasets use), and ALT_NAME (a second
+      dataset label, or null)
 
 Usage:
     web-viz-venv/bin/python -m scripts.shared.geography.extract_california_metros --source data/data-raw/zillow/NTAD_Core_Based_Statistical_Areas_-7539325261031514892.geojson
@@ -38,7 +39,8 @@ COUNTIES_SOURCE = ASSETS_DIRECTORY / "ca_counties.geojson"
 OUTPUT_PATH = ASSETS_DIRECTORY / "ca_metros.geojson"
 GEOGRAPHIC_CRS = "EPSG:4326"
 STATE_SUFFIX = ", CA"
-METRO_LSAD = "M1"
+# Metropolitan (M1) and micropolitan (M2) statistical areas.
+CBSA_LSADS = ("M1", "M2")
 # The simplifier's own grid (COORDINATE_DECIMALS in simplify_geometries.py, about
 # 11 m). Rounding here, before borders are rebuilt, lets the rebuild absorb
 # slivers thinner than a grid cell; rounding only afterwards collapsed the
@@ -49,10 +51,14 @@ FRESNO_CBSA = "23420"
 MADERA_CBSA = "31460"
 MADERA_COUNTY_GEOID = "06039"
 
-# The 26 metros the Zillow and Building Permits topics report, keyed by CBSA
-# code. NAME is the short label both datasets use; ALT_NAME is the label
-# Building Permits uses where the two differ. Madera has no shape of its own in
-# the 2023 delineations (it was merged into Fresno), so it is cut out of Fresno.
+# California's metro areas, keyed by CBSA code: the 26 metropolitan areas the
+# Zillow and Building Permits topics report, and the 9 micropolitan areas (each
+# a single county). NAME is the short label the datasets use; ALT_NAME is the
+# label Building Permits uses where the two differ. Madera has no shape of its
+# own in the 2023 delineations (it was merged into Fresno), so it is cut out of
+# Fresno. Zillow publishes home values and rents for 8 of the micropolitan
+# areas; Bishop is drawn too (owner, 2026-11-25) so a map can say on hover that
+# it isn't in the dataset rather than leave a silent hole.
 METROS_BY_CBSA = {
     "12540": {"name": "Bakersfield", "alt": None},
     "17020": {"name": "Chico", "alt": None},
@@ -80,7 +86,19 @@ METROS_BY_CBSA = {
     "46700": {"name": "Vallejo", "alt": None},
     "47300": {"name": "Visalia", "alt": None},
     "49700": {"name": "Yuba City", "alt": None},
+    # Micropolitan areas (2023 names in comments where Zillow's label is shorter).
+    "13860": {"name": "Bishop", "alt": None},
+    "17340": {"name": "Clearlake", "alt": None},
+    "18860": {"name": "Crescent City", "alt": None},
+    "21700": {"name": "Eureka", "alt": None},  # Eureka-Arcata
+    "39780": {"name": "Red Bluff", "alt": None},
+    "43760": {"name": "Sonora", "alt": None},
+    "45000": {"name": "Susanville", "alt": None},
+    "46020": {"name": "Truckee", "alt": None},  # Truckee-Grass Valley
+    "46380": {"name": "Ukiah", "alt": None},
 }
+
+MICROPOLITAN_CBSAS = frozenset({"13860", "17340", "18860", "21700", "39780", "43760", "45000", "46020", "46380"})
 
 
 class MetroExtractError(ValueError):
@@ -146,14 +164,15 @@ def build_california_metros(cbsa, counties):
 
     Raises:
         MetroExtractError: a configured metro is missing, or the file has a California
-            metro the table doesn't know (a new delineation that needs a human look).
+            metro or micropolitan area the table doesn't know (a new delineation that
+            needs a human look).
 
     Test file:
         scripts/unit_tests/shared/geography/test_extract_california_metros.py
     """
     cbsa = cbsa.to_crs(GEOGRAPHIC_CRS)
     counties = counties.to_crs(GEOGRAPHIC_CRS)
-    california = cbsa[(cbsa["LSAD"] == METRO_LSAD) & cbsa["NAME"].str.endswith(STATE_SUFFIX)]
+    california = cbsa[cbsa["LSAD"].isin(CBSA_LSADS) & cbsa["NAME"].str.endswith(STATE_SUFFIX)]
     found = set(california["GEOID"].astype(str))
     expected = set(METROS_BY_CBSA) - {MADERA_CBSA}
     missing = sorted(expected - found)
@@ -161,7 +180,7 @@ def build_california_metros(cbsa, counties):
         raise MetroExtractError(f"boundary file is missing configured metros: {missing}")
     unknown = california[~california["GEOID"].astype(str).isin(expected)]
     if not unknown.empty:
-        raise MetroExtractError(f"boundary file has unconfigured California metros: {sorted(unknown['NAME'])}")
+        raise MetroExtractError(f"boundary file has unconfigured California metro areas: {sorted(unknown['NAME'])}")
 
     geometry_by_cbsa = dict(zip(california["GEOID"].astype(str), california.geometry))
     fresno, madera = split_fresno_and_madera(geometry_by_cbsa[FRESNO_CBSA], counties)

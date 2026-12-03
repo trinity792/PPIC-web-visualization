@@ -3,7 +3,7 @@ source_fallback.py — runs the live -> manual folder -> saved table acquisition
 
 Data sources:
     - Zillow fixed links via zillow_downloader.download_all_series
-    - data/data-raw/zillow-affordability/manual/ — hand-placed copies of all 12 files
+    - data/data-raw/zillow-affordability/manual/ — hand-placed copies of all 17 files
     - data/data-cleaned/zillow-affordability/ZillowAffordability_Current.csv — last saved table
 
 Outputs:
@@ -32,7 +32,7 @@ Manual Folder
 
 def find_manual_files(source_config, manual_directory):
     """
-    Return the manual-folder payload when all 12 files are present under their Zillow filenames.
+    Return the manual-folder payload when all 17 files are present under their Zillow filenames.
 
     A hand-copied file carries no Last-Modified header, so the release date is the newest
     modification date among the files. The run log notes that it is approximate.

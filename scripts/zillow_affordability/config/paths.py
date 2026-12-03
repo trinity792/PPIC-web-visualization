@@ -42,7 +42,7 @@ def get_paths():
         # One permanent file per Zillow release; written once, never overwritten.
         "snapshot_directory": cleaned_directory / "snapshots",
         "download_directory": raw_directory,
-        # Manual fallback: all 12 files dropped here under Zillow's own filenames.
+        # Manual fallback: all 17 files dropped here under Zillow's own filenames.
         "manual_directory": raw_directory / "manual",
         "archive_directory": Path(project_paths["archive_directory"]) / _MODULE_SLUG,
         "logs_directory": Path(project_paths["logs_directory"]),

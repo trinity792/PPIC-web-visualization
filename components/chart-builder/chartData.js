@@ -22,7 +22,7 @@
  */
 
 import { executeInlineQuestion } from "@/lib/tabular/toObservations";
-import { geometryLevelFor } from "@/lib/visualization/chartAvailability";
+import { basemapFor, geometryLevelFor } from "@/lib/visualization/chartAvailability";
 import { validateResponse } from "@/lib/visualization/observationContract";
 
 function blockedResponse(code, message) {
@@ -136,17 +136,40 @@ async function loadPoints(level, signal) {
   return body;
 }
 
-/** Load the geometry a v3 observation adapter needs without mixing it into the question. */
+/**
+ * The base layer drawn under a level, or null. A level that is its own base
+ * (counties) reuses the shapes already loaded rather than fetching them twice.
+ */
+async function loadBasemap(level, levelGeojson, signal) {
+  const basemap = basemapFor(level);
+  if (!basemap) return null;
+  const geojson = basemap.level === level ? levelGeojson : await loadGeometry(basemap.level, signal);
+  return { geojson, label: basemap.label };
+}
+
+/**
+ * Load the geometry a v3 observation adapter needs without mixing it into the
+ * question. A choropleth gets the level's GeoJSON, or `{ geojson, basemap }`
+ * when the level draws over a base layer (metros over counties); a symbol map
+ * gets `{ points, geojson }`, plus `basemap` the same way.
+ */
 export async function loadObservationGeometry(chartType, subset, signal) {
   if (!subset) return null;
   const level = geometryLevelForSubset(subset);
-  if (chartType === "choroplethMap") return loadGeometry(level, signal);
+  if (chartType === "choroplethMap") {
+    const geojson = await loadGeometry(level, signal);
+    const basemap = await loadBasemap(level, geojson, signal);
+    return basemap ? { geojson, basemap } : geojson;
+  }
   if (chartType === "symbolMap") {
     const [points, geojson] = await Promise.all([
       loadPoints(level, signal),
       loadGeometry(level, signal),
     ]);
-    return { points, geojson };
+    // A symbol map already outlines every shape of its level, so a level that
+    // is its own base (counties) needs nothing more beneath its symbols.
+    const basemap = basemapFor(level)?.level === level ? null : await loadBasemap(level, geojson, signal);
+    return basemap ? { points, geojson, basemap } : { points, geojson };
   }
   return null;
 }

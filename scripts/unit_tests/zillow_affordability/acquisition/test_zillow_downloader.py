@@ -47,7 +47,7 @@ def test_download_all_series_writes_every_file_and_returns_paths(tmp_path, monke
 
     payload = download_all_series(get_source_config(), tmp_path)
 
-    assert len(calls) == 12
+    assert len(calls) == 17
     assert set(payload["files"]) == {item["key"] for item in get_source_config()["series"]}
     for key, path in payload["files"].items():
         assert path.parent == tmp_path
