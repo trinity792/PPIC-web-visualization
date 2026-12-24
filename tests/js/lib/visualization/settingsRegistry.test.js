@@ -1,5 +1,5 @@
 /**
- * Workstream G - lib/visualization/settingsRegistry.js.
+ * Tests for lib/visualization/settingsRegistry.js.
  *
  * The repository has no machine-readable inventory of settings. Advanced Mode
  * gates are spread across several components, and the Settings Reference is a
@@ -188,7 +188,7 @@ describe("the honest audit", () => {
   });
 });
 
-// Workstream Q: the outcome is a list, and Rank by is a new question setting.
+// The outcome is a list, and Rank by is a new question setting.
 describe("multi-outcome settings (Workstream Q)", () => {
   it("describes the outcomes list in place of the single outcome", () => {
     const outcomes = getSetting("outcomes");

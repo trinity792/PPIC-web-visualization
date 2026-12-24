@@ -31,7 +31,7 @@ describe("InputTableEditor", () => {
       />,
     );
 
-    // Import overhaul: the paged table of inputs became the data grid, which
+    // The paged table of inputs became the data grid, which
     // scrolls (and virtualizes) inside its own fixed-height viewport.
     expect(screen.getByRole("grid", { name: "Editable imported data" })).toHaveClass("overflow-auto");
     expect(screen.getByRole("grid", { name: "Editable imported data" })).toBeInTheDocument();
@@ -56,7 +56,7 @@ function ControlledEditor() {
 }
 
 describe("InputTableEditor transpose types", () => {
-  // Import overhaul: the type select became the header's Kind chip.
+  // The type select became the header's Kind chip.
   async function forceCountyToGroup(user) {
     await user.click(screen.getByRole("combobox", { name: "Kind for County" }));
     await user.click(screen.getByRole("option", { name: "Group" }));
@@ -105,7 +105,7 @@ it("keeps a reader's Format choice when the table is profiled again", async () =
     return <InputTableEditor table={table} onChange={next => { changed(next); setTable(next); }} />;
   }
   render(<Editor />);
-  // Import overhaul: the Format select became the header's Kind chip.
+  // The Format select became the header's Kind chip.
   await user.click(screen.getByRole("combobox", { name: "Kind for Value" }));
   await user.click(screen.getByRole("option", { name: "Percent" }));
   expect(changed.mock.lastCall[0].columns[1].unit).toBe("percent");

@@ -1,4 +1,4 @@
-/** Import overhaul, phase 4: the Edit step's View Chart / Edit Data toggle. */
+/** The Edit step's View Chart / Edit Data toggle. */
 
 import React from "react";
 

@@ -1,5 +1,5 @@
 /**
- * Workstream B - lib/data/visualization/calculationRegistry.js.
+ * Tests for lib/data/visualization/calculationRegistry.js.
  *
  * One pure layer owns the meaning of every returned number. The module routes
  * call it on the server; the inline "bring your own data" adapter calls the

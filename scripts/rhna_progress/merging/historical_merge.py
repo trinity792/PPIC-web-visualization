@@ -84,8 +84,8 @@ def combine_snapshots(existing, seed, new_snapshots):
     combined = pd.concat(frames, ignore_index=True)
     # De-duplicate on a parsed Snapshot Date rather than the raw column. `existing` comes back
     # from CSV as strings while a fresh capture carries pd.Timestamp objects, so the same
-    # logical snapshot compares unequal and drop_duplicates keeps both — which is how a
-    # same-day re-run doubled every row on 2026-08-07. The parsed key is dropped again
+    # logical snapshot compares unequal and drop_duplicates would keep both and a
+    # same-day re-run would double every row. The parsed key is dropped again
     # afterwards so the stored representation is untouched (the frontend sorts Snapshot Date
     # with localeCompare, so it must stay a stable string).
     dedupe_keys = [_SNAPSHOT_SORT_KEY if column == _SNAPSHOT_COLUMN else column for column in grain]

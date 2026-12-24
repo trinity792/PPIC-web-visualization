@@ -380,7 +380,7 @@ export default function ComparisonsSection() {
   // also makes direct/embedded use safe.
   if (!dimensions.length) return null;
 
-  // A draft may hold several values per dimension (owner, 2026-11-20); it adds
+  // A draft may hold several values per dimension; it adds
   // one comparison per combination, skipping any the chart already has.
   const draftFits = (draft) =>
     comparisons.length + draftCombinations(draft, dimensions) <= MAX_COMPARISONS;

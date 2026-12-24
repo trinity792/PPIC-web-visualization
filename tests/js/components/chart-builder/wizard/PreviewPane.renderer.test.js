@@ -33,7 +33,7 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
   vi.unstubAllGlobals();
 });
-// Renderer plan O: Plotly draws only the maps, and there is no page-address
+// Plotly draws only the maps, and there is no page-address
 // override any more.
 it.each(VISX_TYPES)("draws every non-map chart type with visx: %s", type => {
   mount(type);

@@ -1,4 +1,4 @@
-/** Phase 6 geographic level, locations, ordering, and ranking contract. */
+/** Geographic level, locations, ordering, and ranking contract. */
 
 import React from "react";
 
@@ -320,7 +320,7 @@ describe("GeographySection", () => {
     expect(screen.getByRole("button", { name: /categories/i })).toBeInTheDocument();
   });
 
-  // Owner, 2026-10-01 (renderer plan F): a range chart's rows are places.
+  // A range chart's rows are places.
   it("lets the location list order a range chart's rows", () => {
     state.config = baseConfig({ chartType: "dumbbell", filters: { subset: "Counties", locations: ["Place 1", "Place 2"], topN: 6 } });
     render(<GeographySection />);
@@ -328,7 +328,7 @@ describe("GeographySection", () => {
     expect(screen.queryByRole("button", { name: /^categories$/i })).not.toBeInTheDocument();
   });
 
-  // Owner, 2026-10-12: a map's places have no order to drag, and the
+  // A map's places have no order to drag, and the
   // Categories panel only repeated the place list, so maps show neither.
   it.each(["choroplethMap", "symbolMap"])("shows no Categories panel or drag order on a %s", (chartType) => {
     state.config = baseConfig({ chartType, filters: { subset: "Counties", locations: ["Place 1", "Place 2"], topN: 6 } });
@@ -344,7 +344,7 @@ describe("GeographySection", () => {
   });
 });
 
-// 2026-09-29: Ranked values could not be switched off once set.
+// Ranked values could not be switched off once set.
 describe("Ranked values Off", () => {
   beforeEach(() => {
     state.dispatch.mockClear();
@@ -377,7 +377,7 @@ describe("Ranked values Off", () => {
   });
 });
 
-// Workstream Q: Rank by lists the chart's measures, so it only matters (and
+// Rank by lists the chart's measures, so it only matters (and
 // only appears) when the chart has more than one. Unset ranks by y, so every
 // ranked view saved before Q keeps its order.
 describe("Rank by (Workstream Q)", () => {
@@ -443,7 +443,7 @@ describe("Rank by (Workstream Q)", () => {
   });
 });
 
-// Owner, 2026-11-25: a map with no places picked already draws every place of
+// A map with no places picked already draws every place of
 // its level, so the list says so: every place is checked. Unchecking one keeps
 // the rest; checking them all again returns to the whole level (stored as the
 // empty list, which the map draws as the whole state).

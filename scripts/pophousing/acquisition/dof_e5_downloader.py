@@ -145,7 +145,7 @@ def get_most_recent_e5_file(
 
     # Retention archives workbooks older than the cache window out of the download
     # directory, so the fallback must also look in the archive to reach a still-usable
-    # older workbook during a DoF outage (refactor guide B1).
+    # older workbook during a DoF outage.
     search_directories = [download_directory]
     if archive_directory is not None:
         search_directories.append(Path(archive_directory))

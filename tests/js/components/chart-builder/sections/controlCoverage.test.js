@@ -15,50 +15,49 @@ function show(type = "line", appearance = {}, advanced = true) {
 
 import LabelsSection from "@/components/chart-builder/sections/LabelsSection";
 import { visibleSectionsFor } from "@/lib/visualization/sidebarSections";
-// Explicit inventory of the rendering controls in the plan's settings tables.
+// Explicit inventory of the rendering controls.
 // Query/transform controls have separate existing section suites. Gated
 // rendering controls are exercised below with their parent switches enabled.
 const shared = ["Title", "Show title", "Subtitle", "Show subtitle", "X-Axis Label", "Show X-axis label", "Y-Axis Label", "Show Y-axis label", "Color Palette", "Legend Position", "Footnote", "Show source and notes"];
 const noAxisLabels = shared.filter(name => !/axis label/i.test(name));
-// Owner decision 2026-09-29: Typography, line spacing, Markers, and the dashed
-// range move to Advanced Mode (with both tick increments, enumerated
+// Typography, line spacing, Markers, and the dashed
+// range are Advanced Mode (with both tick increments, enumerated
 // separately below). ADVANCED_ONLY lists what standard mode must not show.
 const typography = ["Title Size", "Subtitle Size", "Axis Label Size", "Legend Text Size", "Data Label Size", "Decimal Places"];
 const spacing = ["Horizontal Line Spacing (px)", "Vertical Line Spacing (px)"];
 // A line's horizontal axis is its implied temporal field, so its tick
-// increment shows even with no bindings (Build, Workstream C).
+// increment shows even with no bindings.
 const lineYearTick = "Horizontal tick increment (Year)";
-// Owner decision 2026-09-30 (bar references): Show values, Sort, and Stack
+// Bar references: Show values, Sort, and Stack
 // totals are standard; the other new bar controls are Advanced Mode only.
-// Track rail joined them after the owner's review the same day.
 const barAdvanced = ["Track rail", "Label which series", "Label position", "Bars along", "Color bars by"];
-// Owner decision 2026-10-01 (PPIC range references): Range style is standard;
+// PPIC range references: Range style is standard;
 // Value axis position and Label which end are Advanced Mode only.
 const rangeAdvanced = ["Value axis position", "Label which end"];
-// Axis range (Advanced mode, 2026-10-12): one min-max pair per numeric axis
-// the chart draws, which replaced the diverging bar's Range minimum/maximum.
+// Axis range (Advanced Mode): one min-max pair per numeric axis
+// the chart draws.
 const axisRange = (...axes) => axes.flatMap(axis => [`${axis} axis minimum`, `${axis} axis maximum`]);
 const ADVANCED_ONLY = new Set([...typography, ...spacing, lineYearTick, ...axisRange("Horizontal", "Vertical"), "Markers", "Dashed lines for a range of periods", "Start period", "End period", "Range label", ...barAdvanced, ...rangeAdvanced]);
 const row = ["Group alignment", "Variable alignment", "Show point values"];
-// Hide grid lines (2026-10-14) is standard, on every chart that draws a grid.
+// Hide grid lines is standard, on every chart that draws a grid.
 const grid = "Hide grid lines";
 const expected = {
   line: [...shared, grid, ...typography, ...spacing, lineYearTick, ...axisRange("Vertical"), "Markers", "Dashed lines for a range of periods", "Start period", "End period", "Range label"],
   bar: [...shared, grid, ...typography, ...spacing, "Orientation", "Diverging bars", "Stacking", "Space between groups", "Center reference", "Reference line", "Reference line label", ...axisRange("Horizontal"), "Minimal axis", "Threshold colors", "Show values", "Stack totals", "Sort", ...barAdvanced],
   dumbbell: [...shared, grid, ...typography, ...spacing, ...row, ...axisRange("Horizontal"), "First Line Only", "Range style", ...rangeAdvanced],
-  // Show values for names the dots the chart draws (renderer plan G): the
+  // Show values for names the dots the chart draws: the
   // fixture's question holds one comparison over three periods, so the dots
   // are the years. The Plotly-derived seriesNames are only the fallback.
   dotPlot: [...shared, grid, ...typography, ...spacing, ...row, ...axisRange("Horizontal"), "2020", "2025", "2030", "Marker size"],
   forest: [...shared, grid, ...typography, ...spacing, ...row, ...axisRange("Horizontal"), "Interval ends", "Estimate marker", "Line of no effect", "Value axis center"],
   heatmap: [...shared, ...typography, ...spacing, "Color scale", "Invert color scale", "Show cell values"],
-  // Owner decisions 2026-10-05 (renderer plan J): point names and the axes' start.
+  // Point names and the axes' start.
   scatter: [...shared, grid, ...typography, ...spacing, ...axisRange("Horizontal", "Vertical"), "Point labels", "Fit both axes to the data"],
   bubble: [...shared, grid, ...typography, ...spacing, ...axisRange("Horizontal", "Vertical"), "Point labels", "Fit both axes to the data"],
   pie: [...shared, ...typography, "Donut hole"],
-  // Owner, 2026-10-12 (renderer plan L): maps color by class; Number of
+  // Maps color by class; Number of
   // classes shows unless Class breaks is Continuous.
-  // A map has no axes, so no axis label fields (owner, 2026-10-12).
+  // A map has no axes, so no axis label fields.
   choroplethMap: [...noAxisLabels, ...typography, "Color scale", "Invert color scale", "Class breaks", "Number of classes"],
   symbolMap: [...noAxisLabels, ...typography, "Color gradient", "Invert color scale", "Class breaks", "Number of classes"],
 };
@@ -123,7 +122,7 @@ it("keeps both tick increments in Advanced Mode only", () => {
   ]);
 });
 
-// Workstream Q: the extra-measure selects and Rank by are controls too. A
+// The extra-measure selects and Rank by are controls too. A
 // module scatter shows its Horizontal axis select and a bubble adds Bubble
 // size, and Rank by shows only with Ranked values and several measures.
 import OutcomeSection from "@/components/chart-builder/sections/OutcomeSection";

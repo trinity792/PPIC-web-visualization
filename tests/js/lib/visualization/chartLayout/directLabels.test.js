@@ -19,7 +19,7 @@ it("pushes overlapping labels apart without swapping them", () => {
 });
 it("reports does-not-fit with more than four series", () => expect(layout(Array.from({length:5}, (_,i) => ({ ...series[0], id: String(i) }))).fits).toBe(false));
 it("reports does-not-fit when labels cannot fit the height", () => expect(layout(series, 20).fits).toBe(false));
-// Owner decision 2026-09-29: like PPIC's published charts, a pale series color
+// Like PPIC's published charts, a pale series color
 // is darkened (same hue) until it reads, instead of gray text with a sample.
 it("keeps a series color that already reaches 4.5 to 1 contrast", () => {
   expect(layout().labels[0]).toMatchObject({ textColor: "#293B54", color: "#293B54" });

@@ -3,7 +3,7 @@
 /**
  * useShortcutScheme.js — the reader's keyboard scheme for the data grid,
  * Google Sheets (the default) or Excel, remembered per viewer in
- * localStorage (spreadsheet grid plan, workstream 2).
+ * localStorage.
  *
  * Storage can be missing or throw (a private window, blocked site data), so
  * every read and write is guarded and the scheme falls back to Sheets.

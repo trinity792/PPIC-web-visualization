@@ -4,7 +4,7 @@
  * DotPlot.js — the visx dot plot, drawn from a dot plot model at an exact size.
  *
  * Drawn as PPIC's published business-regulation plots are (mockups/range
- * chart reference/; renderer plan G), on the range chart's row layout:
+ * chart reference/), on the range chart's row layout:
  *   - One row per category (or period), labeled at the left from
  *     `rowLabels.js`, left-aligned by default, with a dotted guide line along
  *     the row. Groups of rows get a bold header row.
@@ -25,7 +25,7 @@
  * (hover still shows it). Rows grow to keep room for them.
  *
  * Hover starts only with the pointer over a dot (its circle plus a few px),
- * not over the row label, band, or empty row (owner, 2026-10-05). Then, as the
+ * not over the row label, band, or empty row. Then, as the
  * range chart does it, that dot's row label turns bold and dark, and every dot
  * in the row shows its value in bold, placed the same way. A
  * screen-reader-only role="tooltip" names the row and every series' value,
@@ -180,7 +180,7 @@ export default function DotPlot({ model, width, height }) {
   const top = (yTitle ? axisSize + 12 : 0) + EDGE;
   // The drawing ends at its lowest text's descent, so the frame's gap below it
   // (to the key or the source box) is measured from the text, as PPIC
-  // publishes it (owner, 2026-10-12).
+  // publishes it.
   const descent = Math.ceil(axisSize * CHART_STYLE.fontMetrics.descent);
   const bottom = Math.max(EDGE, axisRoom + (xTitle ? TICK_GAP + axisSize : 0) + descent);
   const headerSize = axisSize * LINE_HEIGHT + TICK_GAP;

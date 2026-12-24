@@ -1,5 +1,5 @@
 /**
- * Guards the Workstream D bug class: a chart type declaring `requiresGeometry`
+ * A chart type declaring `requiresGeometry`
  * (choroplethMap, symbolMap) must have an actual geometry/points loader wired
  * for it in chartData.js. symbolMap was registered, given a Plotly adapter,
  * and put on the tile grid before any loader existed for it — this fails the

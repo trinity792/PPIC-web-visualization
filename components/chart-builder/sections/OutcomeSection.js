@@ -2,9 +2,9 @@
 
 /**
  * OutcomeSection.js — which variable is plotted, and what the chart type
- * already knows without asking (Workstream A, the "Outcome reframe").
+ * already knows without asking.
  *
- * The mockup's "Axis" block, reframed: for a chart type where one axis is
+ * For a chart type where one axis is
  * already determined by context — a line's x is always time, a bar's category
  * is always the geographic level chosen above it — that role is not asked for
  * as a dropdown. It renders as a sentence naming the section that owns the
@@ -390,7 +390,7 @@ function V3Outcome({ config, dispatch, schema, advanced, editorModel }) {
       ) : null}
       {measure.aggregation && measure.aggregation !== "notAllowed" ? (
         // How the measure combines across places and periods, said as a
-        // sentence rather than a bare "Sum" (owner, 2026-09-30).
+        // sentence rather than a bare "Sum".
         <p className="text-xs text-muted-foreground">
           {measure.aggregation === "weightedMean"
             ? `Combined values are a weighted mean${measure.weightField ? `, weighted by ${measure.weightField.toLowerCase()}` : ""}.`
@@ -418,10 +418,10 @@ export { roleLabel };
  *
  * Read from the chart-type descriptor only, never from the active preset: a
  * preset's encoding list describes the chart it was written for, and honouring
- * it after a chart-type switch is what hid roles before (flagged issue 2).
+ * it after a chart-type switch is what hid roles before.
  *
  * Group is appended for chart types that do not declare it, because the sidebar
- * offers grouping everywhere (decision 4) even where the descriptor treats it as
+ * offers grouping everywhere even where the descriptor treats it as
  * a chart-specific extra.
  *
  * A role the chart type implies AND the schema resolves is dropped from the
@@ -444,10 +444,9 @@ function rolesFor(config, schema, { advanced = false } = {}) {
     (role) =>
       !implied[role] &&
       !(role === "color" && chart.colorBindingSection === "appearance") &&
-      // Workstream D: a Series binding is read only by the pasted-data path
-      // (toSeries.js/exportTable.js) — inert on a module — so it moves behind
-      // Advanced Mode rather than being deleted outright (the byod path
-      // genuinely needs it).
+      // Only the pasted-data path reads a Series binding (toSeries.js,
+      // exportTable.js). It has no effect on a module, so it is behind
+      // Advanced Mode there.
       (role !== "series" || advanced),
   );
 }
@@ -482,7 +481,7 @@ export default function OutcomeSection() {
   const implied = hasEncodingControls
     ? impliedBindings(config.chartType, schema)
     : {};
-  // Workstream B: a diverging bar is `appearance.diverging` on a plain `bar`,
+  // A diverging bar is `appearance.diverging` on a plain `bar`,
   // not a separate chart type.
   const diverging = Boolean(config.appearance?.diverging);
 
@@ -508,7 +507,7 @@ export default function OutcomeSection() {
                 ) {
                   return false;
                 }
-                // Workstream D: out of Advanced Mode, a measure must list this
+                // Outside Advanced Mode, a measure must list this
                 // role among its catalog `chartRoles` — the curation decision
                 // made per module in the schema files. In Advanced Mode this
                 // becomes an escape hatch rather than a wall: every field of
@@ -578,7 +577,7 @@ export default function OutcomeSection() {
           vertical vs. horizontal, because unlike category it is not implied by
           anything already chosen elsewhere. Plain `bar` defaults vertical and a
           diverging one defaults horizontal, so turning Diverging on below must
-          NOT flip this control to match — after Workstream A the reader owns
+          NOT flip this control to match — the reader owns
           orientation directly, and silently moving a control they can see is
           precisely the auto-binding behaviour the workbench withdrew. A reader
           who wants a horizontal diverging bar sets orientation themselves, and
@@ -604,7 +603,7 @@ export default function OutcomeSection() {
         </div>
       ) : null}
 
-      {/* Bar absorbs Diverging Bar (Workstream B): a variant flag, not a
+      {/* Bar absorbs Diverging Bar: a variant flag, not a
           separate chart type, matching how `pie` already varies through
           `hole`. */}
       {config.chartType === "bar" ? (

@@ -1,5 +1,5 @@
 /**
- * Workstream C - lib/data/visualization/executeQuestion.js.
+ * Tests for lib/data/visualization/executeQuestion.js.
  *
  * One question in, one set of common observations out. The v2 path chose an API
  * view from the chart id (`QUERY_SHAPES` in `chartData.js`), so a switch from
@@ -473,7 +473,7 @@ describe("materialized cells", () => {
 });
 
 /**
- * Workstream Q - a module question can ask for a second and third measure.
+ * A module question can ask for a second and third measure.
  *
  * `question.outcomes` replaces `question.outcome`: the y measure first, then
  * the chart's extra roles ("x", "size"). The server still accepts the old

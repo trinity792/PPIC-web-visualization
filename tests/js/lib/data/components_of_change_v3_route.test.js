@@ -1,5 +1,5 @@
 /**
- * Workstream C - the v3 POST handler on app/api/components-of-change/route.js,
+ * The v3 POST handler on app/api/components-of-change/route.js,
  * verified end to end against the committed Components of Change CSV.
  *
  * Components of Change is the second first-implementation because it is where

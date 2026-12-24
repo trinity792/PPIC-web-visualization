@@ -1,5 +1,5 @@
 """
-Regression test for the Building Permits clean-degrade property (guide B4).
+Regression test for the Building Permits clean-degrade property.
 
 When the live source fails outright, the run must finish on the existing history —
 unchanged, no write, no crash — rather than emitting an empty or truncated dataset.
@@ -85,7 +85,7 @@ def test_live_failure_degrades_to_unchanged_history(monkeypatch, tmp_path):
 
 def test_live_failure_recovers_deep_history_from_seed_when_current_lost(monkeypatch, tmp_path):
     # If Current.csv is lost, the committed seed alone must restore the deep history —
-    # the whole point of the immutable-seed design (guide A1/A2).
+    # the whole point of the immutable-seed design.
     dataset = _valid_dataset()
     current_path = tmp_path / "BuildingPermits_Current.csv"  # intentionally absent
     historical_path = tmp_path / "BuildingPermits_Historical.csv"

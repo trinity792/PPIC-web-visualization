@@ -1,5 +1,5 @@
 /**
- * Tests for lib/export/exportImage.js - Phase 5 image export. The module must
+ * Tests for lib/export/exportImage.js - image export. The module must
  * stay client-safe: Plotly is supplied by the mounted graph div/global runtime,
  * and PDF export is disabled.
  */

@@ -165,7 +165,7 @@ Change detection compares mismatched grains (base strata vs. an enriched saved f
 |---|---|
 | Keep **PUMA → county/region aggregation** as an approximation, documented as a caveat. | ACS publishes at PUMA grain; the county/region view the legacy tool showed is inherently approximate, and saying so is better than pretending otherwise. |
 | Reconcile the **9 ACS race iterations toward 7 canonical groups** plus "Other" and "All"; rename legacy `Label` → `Tenure`. | Aligns with the race grouping the other topics use while keeping the ACS-specific tenure dimension. |
-| Contract holds the **latest vintage only**; history accumulates across runs. | The pipeline fetches one vintage per run. The legacy 2012–2023 CSV used a different (wrong) schema and corrupted the merge, so it was set aside as `.legacy-2012-2023.csv.bak`; back-filling it is a separate, un-done migration. |
+| Contract holds the **latest vintage only**; history accumulates across runs. | The pipeline fetches one vintage per run. The legacy 2012–2023 CSV used a different (wrong) schema and corrupted the merge, so it is kept beside the contract file as `HousingStress_LegacyRaceRows.csv`, which the app reads to fill race rows missing from the 2022 release. |
 | Download each national `.dat` **once** and filter all 50 states in memory. | The naive approach issued ~900 requests (one per state × table); one download per table is dramatically cheaper. |
 
 ### First live run and the fixes it forced (2026-07-01)

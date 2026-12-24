@@ -1,6 +1,5 @@
-/** Renderer-plan inputs, derived from the shared observations, not live APIs.
- * New-module tests deliberately specify a proposed API: named build*Model
- * functions take adaptObservations inputs; models expose drawing instructions,
+/** Chart inputs derived from the shared observations, not live APIs.
+ * The build*Model functions take adaptObservations inputs; models expose drawing instructions,
  * not a copy of appearance. Components take { model, width, height }.
  * data-mark/data-axis hooks identify SVG marks without depending on visx internals.
  */
@@ -41,9 +40,10 @@ export const pointGroups = [
   { ...row, measureId: "Size", measureLabel: "Size", measureRole: "size", value: size },
 ]);
 export const pointRows = pointGroups.flat();
+// Rings run clockwise: Plotly fills everything outside a counterclockwise one.
 export const geometry = { type: "FeatureCollection", features: [
-  { type: "Feature", properties: { GEOID: "06075" }, geometry: { type: "Polygon", coordinates: [[[-123,37],[-122,37],[-122,38],[-123,37]]] } },
-  { type: "Feature", properties: { GEOID: "06037" }, geometry: { type: "Polygon", coordinates: [[[-119,34],[-118,34],[-118,35],[-119,34]]] } },
+  { type: "Feature", properties: { GEOID: "06075" }, geometry: { type: "Polygon", coordinates: [[[-123,37],[-122,38],[-122,37],[-123,37]]] } },
+  { type: "Feature", properties: { GEOID: "06037" }, geometry: { type: "Polygon", coordinates: [[[-119,34],[-118,35],[-118,34],[-119,34]]] } },
 ] };
 /** A shape for each id, for fixtures whose rows name places beyond the two above. */
 export function geometryFor(ids) {

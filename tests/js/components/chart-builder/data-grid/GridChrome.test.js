@@ -1,4 +1,4 @@
-/** Workstream 9: toolbar, menus, formula and status bars through the real grid. */
+/** Toolbar, menus, formula and status bars through the real grid. */
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

@@ -4,7 +4,7 @@ Content Type: codebook
 pinned: false
 description: "Reference and fact-sheet for the Zillow Research public housing datasets (ZHVI, ZORI, for-sale listings, and sales/market-temperature) proposed as a new V3 topic, covering metrics, geographies, file schema, cadence, and caveats for a California-scoped build."
 Date Published: July 17, 2026
-Last Updated: 09/18/2026 - 02:50 PM
+Last Updated: 12/23/2026 - 03:46 PM
 ---
 
 # Zillow Market Data: Fact-Sheet and Reference
@@ -26,7 +26,7 @@ Zillow Research publishes a large catalog of free, public housing metrics as dow
 The four families in scope for this topic are home values, rentals, for-sale listings, and sales and market temperature. The days-on-market/price-cut family and the market heat index are treated as adjacent "market temperature" signals and are noted where they strengthen a visualization, but the core build targets the four selected families.
 
 > [!important] Update cadence drives the refresh contract
-> Monthly series are updated on the 16th of each month; most weekly series are updated every Tuesday. Sales-latency metrics (sales count nowcast, sale price, total transaction value) publish the prior month on the 16th after a two-week estimation window. The topic's "update data" path (mirroring [[pophousing]]'s refreshable pipeline) should assume a monthly refresh floor and treat the newest month of any nowcast series as provisional.
+> Monthly series are updated on the 16th of each month; most weekly series are updated every Tuesday. Sales-latency metrics (sales count nowcast, sale price, total transaction value) publish the prior month on the 16th after a two-week estimation window. The topic's pipeline should assume a monthly refresh floor and treat the newest month of any nowcast series as provisional.
 
 ---
 

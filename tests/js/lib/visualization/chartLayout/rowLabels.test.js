@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { rowLabels } from "@/lib/visualization/chartLayout/rowLabels";
-// Owner decision 2026-09-30: left-aligned by default, as PPIC's published
+// Left-aligned by default, as PPIC's published
 // charts show (the style guide shows right-aligned).
 it("left-aligns row labels by default", () => {
   const result = rowLabels({ labels: ["San Francisco", "Los Angeles"], fontSize: 14, maxWidth: 160 });

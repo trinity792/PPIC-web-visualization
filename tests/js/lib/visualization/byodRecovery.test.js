@@ -1,5 +1,5 @@
 /**
- * Import overhaul: tables the import misreads, and the one grid action that
+ * Tables the import misreads, and the one grid action that
  * puts each right. Every case checks that the chart and its mapping recover.
  */
 

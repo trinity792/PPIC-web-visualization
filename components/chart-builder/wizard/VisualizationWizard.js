@@ -6,10 +6,8 @@
  * declarative chart-config store and preview pipeline; each step reuses the
  * shared chart-builder panels.
  *
- * Per-module editors no longer use this shell: as of the module workbench
- * overhaul they render `workbench/ModuleWorkbench` — a single screen with a
- * persistent sidebar — so the wizard is now the bring-your-own-data surface
- * only. Both shells share ChartConfigProvider, PreviewProvider, and ViewHydrator.
+ * This shell is for bring-your-own-data only. Topic pages render
+ * `workbench/ModuleWorkbench`, a single screen with a persistent sidebar. Both shells share ChartConfigProvider, PreviewProvider, and ViewHydrator.
  *
  * Props:
  *   schema         {Object}         — registered schema (normally the byod one)

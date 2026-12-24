@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { periodTicks } from "@/lib/visualization/chartLayout/axisScale";
-// 2026-09-29: labels stepped from the first year and forced the last one, so
+// Labels stepped from the first year and forced the last one, so
 // 1991-2026 read 1991, 1997, ..., 2015, 2026 (an 11-year jump). Owner then
 // asked that the latest year (2026) always be labeled: steps now count back
 // from the last period, which keeps every gap equal.

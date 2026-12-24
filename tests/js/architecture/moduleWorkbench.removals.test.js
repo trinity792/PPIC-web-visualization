@@ -1,4 +1,4 @@
-/** Phase 8-9 import-graph contracts for dropped module-surface capabilities. */
+/** Import-graph contracts for dropped module-surface capabilities. */
 
 /* global process */
 
@@ -26,9 +26,8 @@ function importers(pattern) {
 
 /**
  * Strip block and line comments so a name can be *discussed* in a file without
- * counting as wiring. Workstream F4 gave ModuleSidebar a comment explaining why
- * MultiChartToolbar belongs beside the chart grid instead of in the rail, which
- * a raw substring check read as the very thing the comment says it isn't doing.
+ * counting as wiring. A ModuleSidebar comment that explains why
+ * MultiChartToolbar belongs beside the chart grid would otherwise read as wiring.
  */
 function code(file) {
   return fs

@@ -9,7 +9,7 @@
  * multi-chart workspace survives; a single-chart file loads as one view.
  *
  * Both are standalone-tool controls: the module workbench drops config
- * import/export along with saved views (overhaul decision 6).
+ * import/export along with saved views.
  *
  * Props:
  *   (none — read/dispatch through useChartConfig())

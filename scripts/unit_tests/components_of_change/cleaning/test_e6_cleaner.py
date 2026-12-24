@@ -263,7 +263,7 @@ def test_clean_e6_comprehensive_end_to_end():
 
 def test_clean_e6_keeps_county_year_with_one_missing_component():
     # Arrange: blank out Alameda 2021's Births only; the row must survive with Births
-    # null rather than being dropped wholesale (guide B2).
+    # null rather than being dropped wholesale.
     raw = _full_raw_e6()
     raw.iloc[4, 5] = np.nan  # Alameda 2021, Births column
     columns_config = get_columns_config()
@@ -280,7 +280,7 @@ def test_clean_e6_keeps_county_year_with_one_missing_component():
 
 def test_clean_e6_drops_earliest_year_per_location():
     # Arrange: Yuba starts a year earlier than the others; only its own earliest year
-    # should be dropped, not every location's, and not Yuba's later years (guide A7).
+    # should be dropped, not every location's, and not Yuba's later years.
     raw = _full_raw_e6()
     columns_config = get_columns_config()
     geography_config = get_components_geography()

@@ -67,7 +67,7 @@ def clean_metro_permits(df, year, month, schema_config):
     # micropolitan filter and the code-based rename. xlrd commonly reads numeric .xls
     # cells as floats (41860.0, 5.0); without this coercion the int-keyed rename lookup
     # and the `!= 5` filter would silently no-op on a float cell, leaving an unrenamed
-    # metro that then fails validate_metro_names (guide B2).
+    # metro that then fails validate_metro_names.
     for column in _CODE_COLUMNS:
         work[column] = pd.to_numeric(work[column], errors="coerce").astype("Int64")
 

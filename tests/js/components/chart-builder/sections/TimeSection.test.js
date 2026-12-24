@@ -1,16 +1,8 @@
 /**
- * Workstream D - the Time section.
+ * The Time section.
  *
- * `DateRangeSection.js` decides what time means by checking the chart id
- * against a hard-coded list:
- *
- *     const RANGE_CHART_TYPES = ["line", "heatmap", "dotPlot", "dumbbell"];
- *
- * Everything else got a snapshot. That is why the current suite can pin the
- * slider but cannot describe searchable years, a selected set of snapshots, an
- * average, a source's own reporting year, or a forest plot whose endpoints are
- * measures rather than periods. The replacement reads the resolved capability,
- * so this file asserts that the component never asks what chart it is on.
+ * The section reads the chart's resolved capability to decide which time controls
+ * to show, so this file asserts that it never asks what chart it is on.
  */
 
 import React from "react";
@@ -119,7 +111,7 @@ describe("the control follows the capability, not the chart id", () => {
 
     await user.click(screen.getByRole("combobox", { name: /^year$/i }));
     await user.type(screen.getByRole("searchbox", { name: /find a year/i }), "2022");
-    // One year: radio buttons, never checkboxes (owner rule, 2026-11-20).
+    // One year: radio buttons, never checkboxes.
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     await user.click(screen.getByRole("radio", { name: "Select 2022" }));
 

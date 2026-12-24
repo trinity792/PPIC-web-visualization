@@ -1,4 +1,4 @@
-/** Phase 2: saved/local/workspace/deep-link hydration is shell-independent. */
+/** Saved/local/workspace/deep-link hydration is shell-independent. */
 
 import React from "react";
 

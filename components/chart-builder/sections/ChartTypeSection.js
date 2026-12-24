@@ -4,8 +4,8 @@
  * ChartTypeSection.js — the sidebar's chart-type grid.
  *
  * Two columns of icon tiles — a small chart drawing over the label
- * (`chartTypeIcons.js`) — in the order the owner's October 2026 mockup lists
- * them. The order is declared here rather than read from the registry because
+ * (`chartTypeIcons.js`) — in a fixed
+ * order. It is declared here rather than read from the registry because
  * it is a design decision, not a data one; any registered type missing from
  * the list still appears, appended, so a new chart type is never silently
  * unreachable.
@@ -17,22 +17,19 @@
  * ("Show more (N)"); the rest stay one click away. The grid opens, and
  * re-opens, on its own whenever the selected chart is one of the hidden tiles,
  * so a selection is never out of sight. The expanded state is not remembered
- * between visits (owner, 2026-10-12).
+ * between visits.
  *
  * A chart family (`CHART_FAMILIES` in the registry) is ONE tile: Scatter
- * stands for the scatter, bubble, and dot plot charts (owner, 2026-10-05), and
- * Maps for the choropleth and symbol maps (owner, 2026-10-12).
+ * stands for the scatter, bubble, and dot plot charts, and
+ * Maps for the choropleth and symbol maps.
  * Choosing it opens the first variant this surface can draw, and a Variant
  * control under the grid switches between them. Each variant stays its own
  * chart type, so choosing one dispatches SET_CHART_TYPE exactly as a tile
  * does. A variant this surface cannot draw (scatter and bubble on a module,
  * which has one outcome measure) omits the unavailable variants.
  *
- * Both editor shells render this one grid: the wizard's retired Chart Type
- * *step* once grouped the tiles into named families, and Workstream F kept
- * that layout briefly as a `grouped` prop, but the standalone tool now reads
- * exactly like the module workbench, so the families are gone and the tile
- * set, its order, and its availability filtering have a single answer.
+ * Both editor shells render this one grid, so the tile set, its order, and its
+ * availability filtering have a single answer.
  *
  * Props:
  *   None (reads useChartConfig()).
@@ -67,7 +64,7 @@ import {
 
 // Mockup order, reading left-to-right across the two columns. The first four
 // — Line, Bar, Range ("dumbbell"), Maps — are the ones shown before "Show
-// more" (owner, 2026-10-12). "map" is the Maps family's tile (choropleth,
+// more". "map" is the Maps family's tile (choropleth,
 // symbols); "scatter" is the Scatter family's tile (scatter, bubble, dot plot).
 const TILE_ORDER = [
   "line",
@@ -121,9 +118,9 @@ function orderedTiles(schema) {
 }
 
 /**
- * For a pasted table, the tiles behind "Show more" follow the shape ranking
- * (dataset-range plan, workstream 5), so the next-best charts come first. The
- * first tiles keep their curated places; a tile ranks by its best variant.
+ * For a pasted table, the tiles behind "Show more" follow the shape ranking, so
+ * the next-best charts come first. The first tiles keep their curated places; a
+ * tile ranks by its best variant.
  */
 function rankedTiles(tiles, ranking) {
   if (!ranking?.length) return tiles;

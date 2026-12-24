@@ -1,4 +1,4 @@
-/** Phase 8 mockup order and chart-conditional appearance controls. */
+/** Mockup order and chart-conditional appearance controls. */
 
 import React from "react";
 
@@ -89,7 +89,7 @@ describe("AppearanceSection", () => {
     expect(screen.queryByLabelText("Legend label for California")).not.toBeInTheDocument();
   });
 
-  // Owner decision 2026-09-29: the whole Comparison appearance block (labels,
+  // The whole Comparison appearance block (labels,
   // colors, visibility) is Advanced Mode only.
   it("shows Comparison appearance only in Advanced Mode", async () => {
     const user = userEvent.setup();
@@ -226,7 +226,7 @@ describe("AppearanceSection", () => {
   );
 
   it("uses an on/off switch for line markers", () => {
-    // Renderer plan D: markers are off unless saved "on" (the style guide
+    // Markers are off unless saved "on" (the style guide
     // avoids markers on lines), so the old seeded default "auto" reads as off.
     state.config = config("line", { markerMode: "on" });
     const first = render(<AppearanceSection />);
@@ -289,8 +289,8 @@ describe("AppearanceSection", () => {
     ["choroplethMap", "Color scale"],
     ["dotPlot", "Show point values"],
   ])("shows %s extras only for that chart and below Footnote", (chartType, extra) => {
-    // Anchored: "Color scale" is a prefix of the Invert color scale switch that
-    // Workstream C added beside it, and an unanchored regex matches both.
+    // Anchored: "Color scale" is a prefix of the Invert color scale switch
+    // beside it, and an unanchored regex matches both.
     const exact = new RegExp(`^${extra}$`, "i");
     const { unmount } = render(<AppearanceSection />);
     expect(screen.queryByLabelText(exact)).not.toBeInTheDocument();
@@ -432,7 +432,7 @@ describe("AppearanceSection", () => {
     });
   });
 
-  // Axis range (Advanced mode, 2026-10-12) replaced the diverging bar's own
+  // Axis range (Advanced Mode) replaced the diverging bar's own
   // "Value axis range (manual)", which the ranged-axis control now shows.
   it("shows a diverging bar's saved value range in the horizontal axis range", () => {
     state.config = config("bar", { diverging: true, valueRange: [0, 2] });
@@ -863,7 +863,7 @@ describe("AppearanceSection", () => {
       value: "center",
     });
 
-    // Left is the default now (owner, 2026-09-30), so choose Right.
+    // Left is the default now, so choose Right.
     await user.click(screen.getByLabelText("Variable alignment"));
     await user.click(screen.getByRole("option", { name: "Right" }));
     expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_APPEARANCE", key: "variableLabelAlignment", value: "right" });

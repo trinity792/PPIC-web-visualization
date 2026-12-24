@@ -1,5 +1,5 @@
 /**
- * Tests for lib/visualization/validation.js — the guardrail enforcement point.
+ * Tests for lib/visualization/validation.js.
  * Fixtures use a minimal generic schema (mirroring the pytest rule that shared
  * tests use generic data, not a real module's).
  */

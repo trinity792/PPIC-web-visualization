@@ -332,7 +332,7 @@ describe("rampProps", () => {
 });
 
 /**
- * Workstream E - the official PPIC comparison schemes.
+ * The official PPIC comparison schemes.
  *
  * `components/ui-kit/ppicSpec.js` transcribes the published guide;
  * `lib/visualization/palettes.js` labelled a different sequence "official" and

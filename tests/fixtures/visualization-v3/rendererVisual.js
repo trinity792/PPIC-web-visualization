@@ -1,7 +1,5 @@
-/** Test-only scenarios for the future renderer-aware visual fixture route.
- * Query contract: ?chart=<type>&renderer=<library>&scenario=<name>&width=<px>.
- * The route must pass this input to the requested renderer, size ChartFrame to
- * width, and expose data-scenario on visual-fixture-plot. No baseline is approved.
+/** Sample data for the chart pictures, one scenario per layout.
+ * The test-only route draws one: /__visual/visualization-v3?chart=<type>&scenario=<name>&width=<px>.
  */
 import { input, observations, lineRows, comparisons } from "./renderer";
 export function rendererVisualScenario(chartType, scenario = "default") {
@@ -17,7 +15,7 @@ export function rendererVisualScenario(chartType, scenario = "default") {
     fixture.comparisons = ["Group A", "Group B", "Group C", "Group D", "Group E", "Group F", "Group G", "Group H"].map((label,i) => ({ id: `comparison-${i}`, label }));
     fixture.observations = fixture.comparisons.map((c,i) => ({ ...lineRows[i % 6], period: 2025, comparisonId: c.id, comparisonLabel: c.label }));
   }
-  // Bar layouts from the PPIC references (renderer plan E, 2026-09-30).
+  // Bar layouts from the PPIC references.
   const twoPeriods = () => observations.filter(r => r.comparisonId !== "black" && [2020, 2025].includes(r.period));
   if(scenario === "values-inside-outside") fixture.appearance.showValueLabels = true;
   if(scenario === "percent-nested") {
@@ -40,13 +38,23 @@ export function rendererVisualScenario(chartType, scenario = "default") {
     fixture.observations = regions.map((name, i) => ({ ...fixture.observations[0], geographyId: `region-${i}`, geographyLabel: name, value: totals[i] }));
   }
   if(scenario === "stacked-direct") Object.assign(fixture.appearance, { stackMode: "stacked", legendPosition: "automatic", showStackTotals: true });
-  // Range layouts (renderer plan F, 2026-10-01).
+  // Range layouts.
   if(scenario === "grouped-rows") Object.assign(fixture, { observations: observations.filter(r => r.comparisonId !== "black"), periods: [2020, 2030] });
   if(scenario === "point-values") Object.assign(fixture, { observations: observations.filter(r => r.comparisonId === "latina" || (r.comparisonId === "white" && r.geographyId === "06037")), comparisons, periods: [2020, 2030], appearance: { showPointLabels: true } });
   if(scenario === "arrows") Object.assign(fixture, { observations: observations.filter(r => r.comparisonId !== "black"), periods: [2020, 2030], appearance: { rangeStyle: "arrow", showPointLabels: true, pointLabelEnds: "end", valueAxisPosition: "top" } });
   if(scenario === "long-rows") fixture.observations = lineRows.slice(0,3).map(r => ({ ...r, categoryId: "long", categoryLabel: "San Francisco residents aged sixty five and older" }));
   if(scenario === "long-slice") fixture.observations = fixture.observations.map(r => ({ ...r, categoryLabel: r.categoryId === "0-4" ? "Residents aged zero through four years in San Francisco" : r.categoryLabel }));
-  // Scatter layouts (renderer plan J, 2026-10-05): the owner's reference
+  // Five age groups over six years, with one missing value.
+  if(scenario === "cell-values") {
+    const ages = [["0-17", 21000], ["18-24", 9000], ["25-44", 34000], ["45-64", 27000], ["65+", 14000]];
+    fixture.observations = ages.flatMap(([name, start], i) => [2020, 2021, 2022, 2023, 2024, 2025].map((period, j) => ({
+      ...lineRows[0], period, categoryId: name, categoryLabel: name,
+      ...(name === "18-24" && period === 2022 ? { value: null, status: "missing" } : { value: start + j * (i - 1) * 700 }),
+    })));
+    fixture.appearance.showCellValues = true;
+    fixture.labels.yAxis = "Age Group";
+  }
+  // Scatter layouts: PPIC's reference
   // scatter, values read off the published image, one pasted row per region.
   if(["reference-regions", "reference-regions-fit", "reference-bubbles"].includes(scenario)) {
     const regions = [["Central Valley and Sierra", 0.735, 122.2, 2.9], ["Bay Area", 1.245, 105.0, 4.1], ["Inland Empire", 0.813, 100.5, 1.8], ["Central Coast", 0.831, 96.3, 0.7], ["Northern", 0.784, 92.7, 0.5], ["Sacramento Area", 1.096, 85.8, 1.1], ["Orange County", 1.142, 85.1, 1.7], ["Los Angeles County", 0.975, 83.8, 4.6], ["San Diego County", 1.019, 80.3, 1.5]];
@@ -60,7 +68,7 @@ export function rendererVisualScenario(chartType, scenario = "default") {
     });
     if(scenario === "reference-bubbles") fixture.chartType = "bubble";
   }
-  // Dot plot layouts (renderer plan G, 2026-10-05): five dots per row, as the
+  // Dot plot layouts: five dots per row, as the
   // business-regulations references draw them, and dots per period.
   if(scenario === "five-dots") {
     const regions = ["Bay Area", "Central Coast", "Far North", "Inland Empire", "Los Angeles (Regional)", "Sacramento (Regional)"];

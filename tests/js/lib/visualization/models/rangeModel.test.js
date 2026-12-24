@@ -15,8 +15,7 @@ it("keeps a row with one missing endpoint, without a connector", () => {
 it("opens an old view with showValueAxis false as hideXAxis true", () => expect(buildRangeModel(input("dumbbell", { appearance: { showValueAxis: false } })).valueAxis.visible).toBe(false));
 it("lets the explicit hideXAxis setting win over the old name", () => expect(buildRangeModel(input("dumbbell", { appearance: { showValueAxis: false, hideXAxis: false } })).valueAxis.visible).toBe(true));
 
-// ── Added with the Workstream F build (2026-10-01) ──
-// Owner, 2026-10-01 (PPIC range references): each end has its own color.
+// PPIC range references: each end has its own color.
 it("colors the start Navy and the end Orange on every row", () => {
   const model = buildRangeModel(input("dumbbell"));
   expect(model.ends).toEqual({ start: { label: "2020", color: officialComparisonColor("Navy") }, end: { label: "2030", color: officialComparisonColor("Orange") } });
@@ -37,7 +36,7 @@ it("labels rows by location with one comparison, without groups", () => {
   expect(model.groups).toEqual([]);
   expect(model.rows.map(r => r.label)).toEqual(["San Francisco", "Los Angeles"]);
 });
-// Owner, 2026-10-01: no Automatic for range charts; the key sits on top.
+// No Automatic for range charts; the key sits on top.
 it("names the two ends in a key above the chart by default", () => {
   expect(buildRangeModel(input("dumbbell")).key).toMatchObject({ position: "top", entries: [{ id: "start", label: "2020", kind: "dot" }, { id: "end", label: "2030", kind: "dot" }] });
   expect(buildRangeModel(input("dumbbell", { appearance: { legendPosition: "automatic" } })).key.position).toBe("top");
@@ -66,8 +65,8 @@ it("left-aligns row labels by default", () => expect(buildRangeModel(input("dumb
 it("labels each endpoint in the value axis number format", () => {
   const model = buildRangeModel(input("dumbbell", { appearance: { showPointLabels: true, horizontalNumberType: "usd", decimalPlaces: 0 } }));
   expect(model.rows[0].start.label).toBe("$40,000");
-  // Hover text follows the value axis format too (owner, 2026-10-16:
-  // percentages read as percentages wherever a value is shown).
+  // Hover text follows the value axis format too (percentages
+  // read as percentages wherever a value is shown).
   expect(model.rows[0].start.text).toBe("$40,000");
 });
 it("orders rows by the dragged location order", () => {

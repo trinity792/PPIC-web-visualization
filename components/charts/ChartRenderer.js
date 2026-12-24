@@ -50,7 +50,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CHART_HEIGHTS } from "@/lib/constants";
 
 /**
- * chartType → visx component. Each Stage 3 chart workstream adds its drawing
+ * chartType → visx component. A new chart type adds its drawing
  * here, alongside its model builder and its `VISX_CHART_TYPES` entry.
  */
 const VISX_CHARTS = Object.freeze({

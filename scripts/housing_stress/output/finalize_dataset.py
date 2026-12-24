@@ -62,9 +62,8 @@ def prepare_output(df, schema_config):
     return result.sort_values(_SORT_COLUMNS, ignore_index=True)
 
 
-# archive_and_save is the shared helper (scripts.shared.archives.dataset_archive), imported
-# above rather than reimplemented here — see docs/refractor-guide/
-# shared-archive-and-save-guide.md, Workstream C. This module has two callers (the live
+# archive_and_save is the shared helper from scripts.shared.archives.dataset_archive.
+# This module has two callers (the live
 # pipeline and the backfill driver) that archive into the same directory under different
 # module_id values ("housing-stress" / "housing-stress-backfill") so the live archive and
 # the deep-history seed archive never collide on name.

@@ -4,7 +4,7 @@
  * EditorActivityLog.js — collapsible "Activity" drawer listing editor outcomes
  * (lib/logs/editorLog.js), newest first: config imports, export failures, and
  * data refreshes. Rendered at the bottom of the standalone Visualization Tool's
- * Edit step; the module workbench deliberately omits it (overhaul decision 6).
+ * Edit step; the module workbench deliberately omits it.
  *
  * Props:
  *   className {string} — optional utility classes for the outer wrapper

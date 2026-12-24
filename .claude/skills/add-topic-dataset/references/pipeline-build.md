@@ -12,7 +12,7 @@ The technical recipe for Stage 3 (build) and Stage 4 (prove it works) of Mode A,
 |---|---|
 | `docs/agent/python-skill.md` | File header, section banners, and docstring rules every `.py` file must follow, including the `Test file:` line in each function docstring |
 | `docs/specifications/projectSpec.md` → "Data Pipeline Architecture", "Data Contracts" | The shared rules this pipeline must obey |
-| `scripts/orchestrators/rhna_progress_pipeline.py` and `scripts/rhna_progress/` | **The model to copy.** It's the newest topic and was built specification → tests → code |
+| `scripts/orchestrators/rhna_progress_pipeline.py` and `scripts/rhna_progress/` | **The model to copy.** It was built specification → tests → code |
 | `docs/specifications/rhna-progress-report-topic-specification.md` | The model for the topic specification |
 | `scripts/building_permits/` | Predictable sources: probing backward for the newest period, plus a rolling window backed by a history file |
 | `scripts/pophousing/` or `scripts/projections/` acquisition | Findable sources discovered from a landing page |

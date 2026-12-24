@@ -3,9 +3,7 @@
 /**
  * PresetSection.js — the "what question are you asking?" preset picker.
  *
- * Extracted from ChartSidebar.js unchanged. Presets are unwired from the module
- * workbench (overhaul decision 6) and kept for the standalone Visualization
- * Tool, so this section is not registered in `sidebarSections.js`; the wizard's
+ * Presets belong to the standalone Visualization Tool only, so this section is not registered in `sidebarSections.js`; the wizard's
  * Edit step mounts it directly.
  *
  * Props:

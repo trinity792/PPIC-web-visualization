@@ -1,5 +1,5 @@
 /**
- * Workstream F - the fixtures themselves are under test.
+ * The fixtures themselves are under test.
  *
  * Every v3 test - calculations, routes, adapters, tables, exports - reads its
  * inputs from `tests/fixtures/visualization-v3/`. That is what stops a route

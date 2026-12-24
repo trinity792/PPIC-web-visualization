@@ -1,5 +1,5 @@
 /**
- * Tests for components/charts/DataTableView.js - Phase 6's dataTable chart
+ * Tests for components/charts/DataTableView.js - dataTable chart
  * renderer. The component generalizes the landing RegionTable pattern over a
  * displayed table object.
  */
@@ -79,7 +79,7 @@ describe("DataTableView", () => {
 });
 
 /**
- * Workstream E - the Data view speaks the same language as the export.
+ * The Data view speaks the same language as the export.
  *
  * The table is the one place a reader can see what the chart could not draw, so
  * "Not available" and "Suppressed" must be visible words rather than blank

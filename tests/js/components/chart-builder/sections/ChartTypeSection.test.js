@@ -1,4 +1,4 @@
-/** Phase 5 chart-type tile contract, with the 2026-10-12 icon tiles and Show more. */
+/** Chart-type tile contract, with the icon tiles and Show more. */
 
 import React from "react";
 
@@ -41,15 +41,15 @@ import { DEMOGRAPHIC_PROJECTIONS_SCHEMA } from "@/lib/visualization/moduleSchema
 import { RHNA_PROGRESS_SCHEMA } from "@/lib/visualization/moduleSchemas/rhnaProgress";
 import ChartTypeSection from "@/components/chart-builder/sections/ChartTypeSection";
 
-// Owner, 2026-10-12: the first four tiles are Line, Bar, Range, Maps; the rest
+// The first four tiles are Line, Bar, Range, Maps; the rest
 // sit behind "Show more".
 const visibleLabels = ["Line", "Bar", "Range", "Maps"];
 
 const orderedLabels = [
   ...visibleLabels,
   // No Forest tile: a module question never returns interval bounds, so the
-  // forest plot is offered only on pasted data (owner review, 2026-10-10).
-  // One tile for the scatter, bubble, and dot plot charts (owner, 2026-10-05).
+  // forest plot is offered only on pasted data.
+  // One tile for the scatter, bubble, and dot plot charts.
   "Scatter",
   "Pie / Donut",
   "Matrix Heatmap",
@@ -97,7 +97,7 @@ describe("ChartTypeSection", () => {
     expect(tileLabels()).toEqual(["Bar", "Maps", "Scatter", "Pie / Donut", "Data Table"]);
   });
 
-  // Owner, 2026-10-12: icon tiles, four shown by default.
+  // Icon tiles, four shown by default.
   describe("Show more", () => {
     it("shows Line, Bar, Range, and Maps by default", () => {
       render(<ChartTypeSection />);
@@ -174,7 +174,7 @@ describe("ChartTypeSection", () => {
       expect(tile.querySelector("svg")).toHaveAttribute("data-chart-icon", "fallback");
     });
 
-    // Owner, 2026-10-12: the Maps drawing follows the chosen variant.
+    // The Maps drawing follows the chosen variant.
     it("draws the Maps tile as the selected map variant", () => {
       const mapsIcon = () => screen.getByRole("button", { name: "Maps" }).querySelector("svg");
       const { unmount } = render(<ChartTypeSection />);
@@ -232,7 +232,7 @@ describe("ChartTypeSection", () => {
     expect(tileLabels()).toEqual(["Line", "Pie / Donut", "Data Table"]);
   });
 
-  // Workstream D: a map tile on a module with no level we hold shapes for could
+  // A map tile on a module with no level we hold shapes for could
   // only ever fail at the data layer.
   it("drops the Maps tile on a module with no level we hold geometry for", async () => {
     const user = userEvent.setup();
@@ -254,7 +254,7 @@ describe("ChartTypeSection", () => {
     expect(tileLabels()).toContain("Maps");
   });
 
-  // Owner, 2026-10-12: one Maps tile, opening on the choropleth, with a
+  // One Maps tile, opening on the choropleth, with a
   // Variant choice to draw symbols instead.
   describe("the Maps family tile", () => {
     it("opens on the choropleth", async () => {
@@ -278,7 +278,7 @@ describe("ChartTypeSection", () => {
     });
   });
 
-  // Owner, 2026-10-05: Dot plot, Scatter, and Bubble are one tile with a
+  // Dot plot, Scatter, and Bubble are one tile with a
   // Variant control; each variant stays its own chart type.
   describe("the Scatter family tile", () => {
     const moduleChoices = [
@@ -336,7 +336,7 @@ describe("ChartTypeSection", () => {
       expect(state.dispatch).not.toHaveBeenCalled();
     });
 
-    // Workstream Q: Demographic Projections holds one measure, so Scatter and
+    // Demographic Projections holds one measure, so Scatter and
     // Bubble are hidden and the tile draws a dot plot. The control stays so the
     // reader can see what the Scatter tile is drawing.
     it("shows the Variant control even when Dot plot is the only variant", () => {

@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.geography.geographic_levels import (
     assign_county_and_region,
     classify_geographic_level,

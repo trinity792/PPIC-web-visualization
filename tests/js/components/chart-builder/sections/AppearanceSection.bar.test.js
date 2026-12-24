@@ -25,8 +25,8 @@ it.each(["bar", "line", "dumbbell", "pie"])("shows Orientation, Diverging bars, 
     else expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
   }
 });
-// Owner decision 2026-09-30: Track rail and Minimal axis left the diverging
-// group. The value range joined the axis range (Advanced mode, 2026-10-12), so
+// Track rail and Minimal axis left the diverging
+// group. The value range joined the axis range (Advanced Mode), so
 // four diverging settings stay gated.
 it.each([false,true])("shows the diverging controls only when Diverging bars is on: %s", diverging => {
   show("bar", { diverging });
@@ -47,7 +47,7 @@ it("saves orientation and stacking in appearance", async () => {
   expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_APPEARANCE", key: "stackMode", value: "stacked" });
 });
 
-// ── Added 2026-09-30 (owner decisions from the PPIC bar references) ──
+// ── Layouts from the PPIC bar references ──
 it("offers Top as a legend position and defaults bar charts to it", async () => {
   show("bar");
   expect(screen.getByLabelText("Legend Position")).toHaveTextContent("Top");
@@ -76,7 +76,7 @@ it("shows Track rail and Minimal axis without Diverging bars", () => {
   expect(screen.getByLabelText("Track rail")).toBeInTheDocument();
   expect(screen.getByLabelText("Minimal axis")).toBeInTheDocument();
 });
-// Owner, 2026-09-30: Track rail is fine-tuning.
+// Track rail is fine-tuning.
 it("keeps Track rail in Advanced Mode", () => {
   show("bar", {}, false);
   expect(screen.queryByLabelText("Track rail")).not.toBeInTheDocument();
@@ -115,7 +115,7 @@ it("saves the new bar settings in appearance", async () => {
   await user.click(screen.getByRole("option", { name: "Stacked to 100%" }));
   expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_APPEARANCE", key: "stackMode", value: "percent" });
 });
-// Owner, 2026-09-30: the reader chooses the order of the bars within each
+// The reader chooses the order of the bars within each
 // group (such as which year comes first).
 it("reorders the bars within each group by dragging or the arrow keys", async () => {
   show("bar", {}, false);

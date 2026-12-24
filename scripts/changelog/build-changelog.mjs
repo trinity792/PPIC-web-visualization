@@ -16,7 +16,6 @@
  * to data/changelog-overlay.json, then re-run this script.
  */
 
-/* global process, console */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

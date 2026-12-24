@@ -28,7 +28,7 @@ CURRENT_DATA_PATH = str(
 # Deep pre-2020 history lives in its own immutable, committed artifact — NOT the
 # pipeline's own output. The Phase 0 builder writes this file; the main pipeline
 # only reads it. Decoupling it from CURRENT_DATA_PATH removes the self-
-# perpetuating-history drift channel (see refactor guide, Flagged Issue A1).
+# perpetuating-history drift channel.
 HISTORICAL_BASELINE_PATH = str(
     _project_paths["cleaned_data_directory"]
     / "housing-population"

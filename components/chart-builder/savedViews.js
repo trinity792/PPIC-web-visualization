@@ -13,7 +13,7 @@
  * Wire format: spec v2 (see lib/visualization/chartSpec.js) — the declarative
  * config with computed keys stripped and `transform`/`chartType`/`appearance`
  * serialized top-level. Version-1 views (which folded those three keys inside
- * `filters` — flagged issue 6) are still read via `migrateSpec`, so existing
+ * `filters`) are still read via `migrateSpec`, so existing
  * saved views keep loading; new saves are always v2.
  */
 
@@ -87,8 +87,7 @@ export function isRejectedView(result) {
 
 export function deserialize(json, schema) {
   const saved = parseJson(json);
-  // Every editor surface reads v3 only (modules and the bring-your-own-data
-  // tool both cut over on 2026-09-14): a v1 or v2 view gets the plain-language
+  // Every editor surface reads v3 only: a v1 or v2 view gets the plain-language
   // unsupported-version message rather than a guessed conversion. The legacy
   // reader below survives only for unregistered (test) schemas.
   const v3Only =

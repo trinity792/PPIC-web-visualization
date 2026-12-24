@@ -1,4 +1,4 @@
-/** Phase 8 labels retain derived placeholders without the tooltip power field. */
+/** Labels retain derived placeholders without the tooltip power field. */
 
 import React from "react";
 
@@ -108,7 +108,7 @@ describe("LabelsSection", () => {
   });
 });
 
-// Renderer plan C: the visibility control duplicates Legend Position.
+// The visibility control duplicates Legend Position.
 it("does not show Show legend in a version 3 view", () => {
   state.config = { version: 3, question: { comparisons: [] }, presentation: { chartType: "line", appearance: {}, labels: {}, bindings: {} } };
   state.schema = { fields: {} };

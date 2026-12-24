@@ -1,4 +1,4 @@
-/** Phase 1 integration contract shared by all module API routes. */
+/** Integration contract shared by all module API routes. */
 
 import { describe, expect, it } from "vitest";
 

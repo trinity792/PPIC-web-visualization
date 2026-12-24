@@ -9,11 +9,6 @@
  * standard mode so it is easy to find. Fine-tuning controls follow in Advanced
  * Mode, then Footnote and the remaining chart-specific controls.
  *
- * Typography moved to its own section. The renderer plan (Workstream C) removed
- * the Tooltip template field — every chart uses the standard tooltip format —
- * and hid the row label indents until they are built; saved values are kept
- * but not shown.
- *
  * Props:
  *   None (local controls receive appearance values and an onChange callback).
  *
@@ -263,7 +258,7 @@ function axisSpan(config, axis, range) {
     }
   }
 
-  // One end set: that end replaces the data's, and a forest is no longer centered.
+  // One end set: that end replaces the data's, and a forest is not centered.
   if (fixedMin != null || fixedMax != null) return Math.abs((fixedMax ?? max) - (fixedMin ?? min));
 
   if (config.chartType === "forest" && axis === "horizontal") {
@@ -416,7 +411,7 @@ function AxisRangeControls({ config, appearance, onChange }) {
           const next = [min, max];
           next[index] = finiteSetting(raw);
           onChange(key, next[0] == null && next[1] == null ? undefined : next);
-          // The diverging bar's value range folded into this one; once edited
+          // The diverging bar's value range is part of this one; once edited
           // here, the old setting would only shadow it.
           if (appearance.valueRange != null) onChange("valueRange", undefined);
         };
@@ -518,9 +513,8 @@ function NumberTypeControls({ fields, appearance, onChange }) {
 
 // ── Range chart choices ──────────────────────────────────────────────
 
-// Renderer plan F (owner, 2026-10-01, from PPIC's published range plots). The
-// first choice in each list is the default.
-// Scatter and bubble point names (owner, 2026-10-05): Automatic names each
+// The options follow PPIC's published range plots. The first choice in each list is the default.
+// Scatter and bubble point names: Automatic names each
 // point beside it wherever the name fits.
 const POINT_LABEL_MODE_CHOICES = Object.freeze([
   { value: "automatic", label: "Automatic" },
@@ -541,16 +535,15 @@ const POINT_LABEL_END_CHOICES = Object.freeze([
   { value: "end", label: "End only" },
 ]);
 
-// Map color classes (renderer plan L; owner, 2026-10-12): PPIC's published
+// Map color classes: PPIC's published
 // maps color places by class, five quantiles unless chosen otherwise.
 const CLASSIFICATION_CHOICES = Object.freeze([
   { value: "quantile", label: "Quantile" },
   { value: "equalInterval", label: "Equal intervals" },
   { value: "continuous", label: "Continuous" },
 ]);
-// Typing the breaks is fine-tuning, so Custom is an Advanced Mode choice
-// (owner, 2026-10-12); a saved Custom view still draws, and names itself, in
-// standard mode.
+// Typing the breaks is fine-tuning, so Custom is an Advanced Mode choice; a
+// saved Custom view still draws, and names itself, in standard mode.
 const CUSTOM_CLASSIFICATION_CHOICE = Object.freeze({ value: "custom", label: "Custom" });
 const CLASS_COUNT_CHOICES = Object.freeze(
   Array.from(
@@ -698,7 +691,7 @@ function usesGroupedRowLabels(config) {
  * in several locations (rangeModel.js) or several periods of several
  * comparisons in several locations (dotPlotModel.js), so its controls follow
  * the drawn chart rather than a `group` binding that version 3 views rarely
- * set (renderer plan F, G).
+ * set.
  */
 function rowLabelControls(config, rangeHasGroups) {
   if (config.version === 3 && ["dumbbell", "dotPlot"].includes(config.chartType)) {
@@ -708,8 +701,8 @@ function rowLabelControls(config, rangeHasGroups) {
   return { group: grouped, variable: grouped };
 }
 
-// Both default to left, as PPIC's published charts align row labels (owner,
-// 2026-09-30); the style guide's right alignment is still a choice.
+// Both default to left, as PPIC's published charts align row labels; the style
+// guide's right alignment is still a choice.
 function GroupedRowLabelControls({ appearance, onChange, show }) {
   const rows = [
     {
@@ -873,14 +866,13 @@ function DashedRangeControls({ dashedRange, onChange }) {
 
 // ── Diverging-bar styling ────────────────────────────────────────────
 
-// Threshold colors come only from the style guide's official colors (owner,
-// 2026-09-30), saved by name as comparison colors are. Views saved with the
-// older brand tokens ("blue3") still draw.
+// Threshold colors come only from the style guide's official colors, saved by
+// name as comparison colors are. Views saved with the older brand tokens
+// ("blue3") still draw.
 const BUCKET_COLORS = OFFICIAL_COMPARISON_COLOR_NAMES;
 
-// The on-track bucket set, applied when threshold coloring is switched on: the
-// thresholds of the retired RHNA landing dashboard (RegionalOnTrackBars.js, now
-// in `.trash/landing-overhaul/`), cool when on track and warm when behind.
+// The on-track bucket set, applied when threshold coloring is switched on:
+// cool when on track and warm when behind.
 const DEFAULT_COLOR_BUCKETS = [
   { at: 1.0, color: "Navy" },
   { at: 0.7, color: "Blue" },
@@ -1012,8 +1004,7 @@ function DivergingStopsControls() {
 
 /**
  * Threshold ("traffic-light") bucket colors for the diverging bar. The track
- * rail and minimal axis that used to sit here apply to every bar chart now
- * (renderer plan E, owner decision 2026-09-30), so they live in BarControls.
+ * rail and minimal axis apply to every bar chart, so they are in BarControls.
  */
 function DivergingStyleControls() {
   const { config, dispatch } = useChartConfig();
@@ -1195,14 +1186,13 @@ function useBarSeriesNames(storedConfig, schema, fallback) {
 }
 
 /**
- * The bar chart's own controls (renderer plan E; owner decisions 2026-09-26
- * and 2026-09-30). Orientation, Diverging bars, and Stacking came back after
- * the version 3 Outcome section dropped them; Stack totals shows only for
- * stacked bars, and the two value-label refinements only once Show values is
- * on. Track rail, Label which series, Label position, Bars along, and Color bars by are
- * fine-tuning, so they sit behind Advanced Mode; saved values still apply in
- * standard mode. Color bars by appears only when the bars show several
- * comparisons and several periods, the one case it changes anything.
+ * The bar chart's own controls. Orientation, Diverging bars, and Stacking came
+ * back after the version 3 Outcome section dropped them; Stack totals shows
+ * only for stacked bars, and the two value-label refinements only once Show
+ * values is on. Track rail, Label which series, Label position, Bars along, and
+ * Color bars by are fine-tuning, so they sit behind Advanced Mode; saved values
+ * still apply in standard mode. Color bars by appears only when the bars show
+ * several comparisons and several periods, the one case it changes anything.
  */
 function BarControls({ storedConfig, schema, appearance, onChange, advanced, seriesNames }) {
   const result = useLoadedResult();
@@ -1408,7 +1398,7 @@ function BarControls({ storedConfig, schema, appearance, onChange, advanced, ser
         </div>
       ) : null}
 
-      {/* Owner, 2026-09-30: fine-tuning, so Advanced Mode only. */}
+      {/* Fine-tuning, so Advanced Mode only. */}
       {advanced ? (
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="appearance-track-rail">Track rail</Label>
@@ -1657,9 +1647,8 @@ export default function AppearanceSection() {
   // scale-driven type is offered ramp palettes by declaring itself.
   const paletteKind = paletteKindFor(config.chartType, appearance);
   const rampInPlay = paletteKind !== "categorical";
-  // V3 comparisons already define series identity. Its legacy Color binding
-  // dispatched an action the v3 question contract intentionally does not own,
-  // so showing it produced a control that could never affect the chart.
+  // Version 3 comparisons already define series identity, so a Color binding
+  // would have no effect there.
   const showsColorBinding =
     storedConfig.version !== 3 && chart?.colorBindingSection === "appearance";
   const colorFields = showsColorBinding
@@ -1708,8 +1697,7 @@ export default function AppearanceSection() {
         kind={paletteKind}
       />
 
-      {/* Comparison labels, colors, and visibility are Advanced Mode only
-          (owner, 2026-09-29); saved values still apply in standard mode. */}
+      {/* Comparison labels, colors, and visibility are Advanced Mode only; saved values still apply in standard mode. */}
       {storedConfig.version === 3 && hasComparisonDimensions(schema) && advanced ? (
         <ComparisonAppearanceControls
           config={storedConfig}
@@ -1754,7 +1742,7 @@ export default function AppearanceSection() {
       ) : null}
 
       {/* Line spacing, both tick increments, Markers, and the dashed range are
-          fine-tuning, so they sit behind Advanced Mode (owner, 2026-09-29);
+          fine-tuning, so they sit behind Advanced Mode;
           saved values still apply in standard mode. */}
       {advanced ? (
         <LineSpacingControls
@@ -1774,7 +1762,7 @@ export default function AppearanceSection() {
         />
       ) : null}
 
-      {/* Axis ranges are fine-tuning beside the tick increments (2026-10-12). */}
+      {/* Axis ranges are fine-tuning beside the tick increments. */}
       {advanced ? (
         <AxisRangeControls
           config={config}
@@ -1871,7 +1859,7 @@ export default function AppearanceSection() {
       ) : null}
 
       {/* Version 3 bars: Orientation and Diverging bars came back here after
-          the version 3 Outcome section dropped them (renderer plan E). The
+          the version 3 Outcome section dropped them. The
           older editor still asks for both in OutcomeSection. */}
       {storedConfig.version === 3 && config.chartType === "bar" ? (
         <BarControls
@@ -1886,8 +1874,7 @@ export default function AppearanceSection() {
 
       {/* Diverging bars pivot around a reference value (0 by default; set 1.0 for
           a pace ratio, a survey-neutral midpoint, etc.). Gated on the
-          `diverging` flag rather than a chart type (Workstream B: Bar absorbs
-          Diverging Bar). */}
+          `diverging` flag rather than a chart type. */}
       {config.appearance?.diverging ? (
         <>
           <div className="grid gap-2">
@@ -1950,7 +1937,7 @@ export default function AppearanceSection() {
         </div>
       ) : null}
 
-      {/* Workstream C: a second, redundant colour encoding of the measure a
+      {/* A second, redundant colour encoding of the measure a
           symbol map's marker area already carries — off keeps today's
           single-palette-colour behaviour exactly. */}
       {isSymbolMap ? (
@@ -1996,7 +1983,7 @@ export default function AppearanceSection() {
         </div>
       ) : null}
 
-      {/* Heatmap cell values (renderer plan I): off unless switched on. */}
+      {/* Heatmap cell values: off unless switched on. */}
       {config.chartType === "heatmap" ? (
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor="appearance-show-cell-values">Show cell values</Label>
@@ -2031,7 +2018,7 @@ export default function AppearanceSection() {
           {advanced ? (
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="appearance-hide-x-axis">Hide X-Axis</Label>
-              {/* Saved as hideXAxis (renderer plan F); a view saved with the
+              {/* Saved as hideXAxis; a view saved with the
                   old showValueAxis: false opens with it on. */}
               <Switch
                 id="appearance-hide-x-axis"
@@ -2109,7 +2096,7 @@ export default function AppearanceSection() {
         </div>
       ) : null}
 
-      {/* Dot size (renderer plan G): a diameter in px, the standard size from
+      {/* Dot size: a diameter in px, the standard size from
           chartStyle.js until one is chosen. */}
       {config.chartType === "dotPlot" ? (
         <div className="grid gap-2">
@@ -2132,7 +2119,7 @@ export default function AppearanceSection() {
         </div>
       ) : null}
 
-      {/* Donut hole (renderer plan K; owner, 2026-10-10): a share of the pie's
+      {/* Donut hole: a share of the pie's
           radius, 0 (a full pie, the default) to 0.6. */}
       {config.chartType === "pie" ? (
         <div className="grid gap-2">
@@ -2155,7 +2142,7 @@ export default function AppearanceSection() {
         </div>
       ) : null}
 
-      {/* Scatter and bubble (renderer plan J; owner, 2026-10-05): point names
+      {/* Scatter and bubble: point names
           beside their points, and the axes' starting point. */}
       {["scatter", "bubble"].includes(config.chartType) ? (
         <>

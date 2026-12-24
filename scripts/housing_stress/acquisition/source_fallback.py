@@ -93,7 +93,7 @@ def resolve_latest_vintage(
     lose a slot). At most max_year_lookback years are actually probed, and the walk never
     descends below earliest_year, so a late Census release still resolves rather than failing
     Phase 2. Each probe retries a transient network fault probe_retry_attempts times before
-    treating it as "not published" (A3), so a blip does not silently resolve an older vintage.
+    treating it as "not published", so a blip does not silently resolve an older vintage.
     A parse error (ValueError) still propagates. When a logger is supplied, each probed year is
     logged so a slow resolution shows live progress instead of going quiet.
 

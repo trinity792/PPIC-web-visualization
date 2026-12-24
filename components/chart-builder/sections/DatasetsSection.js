@@ -3,23 +3,13 @@
 /**
  * DatasetsSection.js — which dataset a chart reads.
  *
- * One control: a radio button per dataset. A chart reads exactly one dataset,
- * and the owner's rule (2026-11-20) is that checkboxes always mean multi-select,
- * so this list (drawn as checkboxes until then) is a radio group via ChoiceList.
+ * One control: a radio button per dataset, because a chart reads exactly one. In
+ * this app a checkbox always means multi-select (see ChoiceList). The section
+ * shows only where there is a choice, which today is Components of Change.
  *
- * The section shows only where that is a real question, which after the July
- * 2026 pass is Components of Change alone. Two controls that used to live here
- * left because the heading was lying about them:
- *
- *   • Data vintage — Population & Housing's E-5 / E-8 / Aggregated multi-select
- *     was per-row provenance, not a dataset toggle, and the module has exactly
- *     one dataset. Removed outright; the API reads an absent filter as "all
- *     vintages", which is what the control defaulted to anyway. `provenanceFilter`
- *     stays on the schema because `chartData.js` still reads it to know that
- *     `filters.source` is an array shape for that module.
- *   • Stratification — Age group, Sex, Race/ethnicity, Tenure, Income level.
- *     These pin which rows a chart reads, so they moved to `TransformSection`
- *     rather than sitting under a heading about datasets.
+ * Row filters (age group, sex, tenure) are in `TransformSection`. Population and
+ * Housing's `provenanceFilter` has no control: the API reads an absent source
+ * filter as every vintage.
  *
  * Props:
  *   None.

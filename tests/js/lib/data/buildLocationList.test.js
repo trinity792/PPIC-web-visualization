@@ -1,4 +1,4 @@
-/** Phase 1 contract for the shared locations query shape. */
+/** Contract for the shared locations query shape. */
 
 import { describe, expect, it } from "vitest";
 

@@ -41,7 +41,7 @@ def reshape_census_wide_to_long(raw_census_df, schema):
         raise KeyError("missing column: CTYNAME")
     # Select the statistic columns by name pattern (e.g. BIRTHS2015) and carry CTYNAME
     # explicitly as the id var, so an added, removed, or reordered leading column can't
-    # shift a real statistic out of range or pull an identifier in (guide A3).
+    # shift a real statistic out of range or pull an identifier in.
     value_columns = [column for column in raw_census_df.columns if isinstance(column, str) and re.fullmatch(r"[A-Za-z]+\d{4}", column)]
     census_values = raw_census_df.loc[:, ["CTYNAME", *value_columns]].copy()
     long_df = pd.melt(census_values, id_vars=["CTYNAME"], var_name="Statistic_Year", value_name="Value")
@@ -50,13 +50,13 @@ def reshape_census_wide_to_long(raw_census_df, schema):
     long_df["Year"] = extracted[1]
     long_df = long_df.dropna(subset=["Statistic", "Year"])
     # pivot_table's default aggfunc is mean, which would silently average a
-    # re-published duplicate (county, year, statistic); flag it loudly instead (B8).
+    # re-published duplicate (county, year, statistic); flag it loudly instead.
     if long_df.duplicated(subset=["CTYNAME", "Year", "Statistic"], keep=False).any():
         raise ValueError("Census data contains duplicate (county, year, statistic) values")
     result = long_df.pivot_table(index=["CTYNAME", "Year"], columns="Statistic", values="Value").reset_index()
     result = result.rename(columns=schema["census_rename_map"])
     # Every canonical component column must survive the rename; a renamed Census
-    # statistic should fail loudly rather than yield an all-null component (guide A3).
+    # statistic should fail loudly rather than yield an all-null component.
     expected_columns = [column for column in schema["census_rename_map"].values() if column != "Location"]
     missing_columns = [column for column in expected_columns if column not in result.columns]
     if missing_columns:

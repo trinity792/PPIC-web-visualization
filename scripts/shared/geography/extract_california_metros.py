@@ -57,7 +57,7 @@ MADERA_COUNTY_GEOID = "06039"
 # label Building Permits uses where the two differ. Madera has no shape of its
 # own in the 2023 delineations (it was merged into Fresno), so it is cut out of
 # Fresno. Zillow publishes home values and rents for 8 of the micropolitan
-# areas; Bishop is drawn too (owner, 2026-11-25) so a map can say on hover that
+# areas; Bishop is drawn too so a map can say on hover that
 # it isn't in the dataset rather than leave a silent hole.
 METROS_BY_CBSA = {
     "12540": {"name": "Bakersfield", "alt": None},

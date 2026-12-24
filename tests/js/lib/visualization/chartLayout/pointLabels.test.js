@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { placePointLabels } from "@/lib/visualization/chartLayout/pointLabels";
 
-// Owner's reference scatter (2026-10-05): names beside their points, right
+// PPIC's reference scatter: names beside their points, right
 // first, wrapped onto short lines, never covering each other.
 const plot = { fontSize: 14, maxWidth: 96, gap: 6, width: 600, height: 400 };
 

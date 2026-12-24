@@ -2,7 +2,7 @@
  * Measures published for only some comparison values (`availableFor`), and the
  * self-formatting units (dollars, 0-1 shares, years).
  *
- * Regression for the first Zillow preview (2026-11-18): Buy (5%/10% down)
+ * Regression for the first Zillow preview: Buy (5%/10% down)
  * comparisons drew no line for Income needed, and switching the outcome to
  * Years to save left a Rent comparison that emptied the chart.
  */

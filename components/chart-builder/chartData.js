@@ -6,12 +6,6 @@
  * shapes the request. Pasted data answers the same question locally. Geometry
  * for map-shaped charts is fetched beside the answer, never mixed into it.
  *
- * Until the 2026-09-14 cutover this file also held the chart-shaped GET
- * loader (`QUERY_SHAPES` / `loadChartData`, one API view per chart id) and its
- * client-side ranking and legend helpers. That half is quarantined at
- * `.trash/visualization-backend/components/chart-builder/chartData.js` and
- * recorded in the visualization backend removal ledger.
- *
  * Props:
  *   None.
  *
@@ -21,6 +15,7 @@
  *   - /api/geography for map polygons and representative points
  */
 
+import { parseCsvTable } from "@/lib/data/csv";
 import { executeInlineQuestion } from "@/lib/tabular/toObservations";
 import { basemapFor, geometryLevelFor } from "@/lib/visualization/chartAvailability";
 import { validateResponse } from "@/lib/visualization/observationContract";
@@ -65,35 +60,44 @@ export async function loadObservations(spec, { apiPath, signal } = {}) {
 }
 
 /**
- * The route's full-table view for the "View original data" step: every CSV
- * column for the question's geographic level and source. Pasted data has no
- * route, and a module with no route has nothing to fetch.
+ * A topic's cleaned table on its route: `view` is "preview" or "csv". Pasted data
+ * has no route, and a module with no route has nothing to fetch.
  */
-export function fullTableUrl(config, schema) {
+export function datasetUrl(config, schema, view, { years = null } = {}) {
   if (!schema?.apiPath || config?.question?.dataset?.kind === "inline") return null;
-  const params = new URLSearchParams({ view: "table", full: "1" });
-  const subset = config?.question?.geography?.subset;
-  if (subset) params.set("subset", subset);
-  const source = config?.question?.source;
-  if (source) params.set("source", source);
+  const params = new URLSearchParams({ view });
+  if (years) params.set("years", years.join(","));
   return `${schema.apiPath}?${params}`;
 }
 
-/**
- * Fetch the entire cleaned dataset as `{ records }`. Throws with the route's
- * `{ error, source }` message so callers can surface where it failed.
- */
-export async function loadFullTable(config, schema, signal) {
-  const url = fullTableUrl(config, schema);
-  if (!url) return null;
+/** Throws with the route's `{ error, source }` message so callers can say where it failed. */
+async function fetchDataset(url, signal) {
   const response = await fetch(url, { signal });
-  const body = await response.json();
-  if (!response.ok) {
-    const error = new Error(body.error || "The full dataset could not be loaded.");
-    error.source = body.source;
-    throw error;
-  }
-  return { records: body.records || [] };
+  if (response.ok) return response;
+  const body = await response.json().catch(() => ({}));
+  throw Object.assign(new Error(body.error || "The dataset could not be loaded."), {
+    source: body.source,
+  });
+}
+
+/** The table's first rows, with the row count and years of the whole: `{ records, rowCount, years }`. */
+export async function loadDatasetPreview(config, schema, signal) {
+  return (await fetchDataset(datasetUrl(config, schema, "preview"), signal)).json();
+}
+
+/** The whole cleaned table as a CSV Blob, or only the rows in `years`. */
+export async function loadDatasetCsv(config, schema, { years = null } = {}) {
+  return (await fetchDataset(datasetUrl(config, schema, "csv", { years }))).blob();
+}
+
+/** That CSV as row objects, typed as the topic's schema types them. */
+export async function loadDatasetRecords(config, schema, options) {
+  const blob = await loadDatasetCsv(config, schema, options);
+  return parseCsvTable(await blob.text(), {
+    numericColumns: schema.numericColumns,
+    integerColumns: ["Year", ...(schema.integerColumns || [])],
+    booleanColumns: schema.booleanColumns,
+  });
 }
 
 // A subset with no shapes still goes to the server by name, so the reader gets

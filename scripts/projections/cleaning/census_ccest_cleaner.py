@@ -96,7 +96,7 @@ def rename_ccest_columns(df, schema_config):
 def reshape_ccest_to_long(df, schema_config, logger=None):
     """Reshape the official wide cc-est data to the canonical long format. Test file: scripts/unit_tests/projections/cleaning/test_census_ccest_cleaner.py
 
-    Value-level drift is tolerated (B2). The Census YEAR code decodes by a stable
+    Value-level drift is tolerated. The Census YEAR code decodes by a stable
     arithmetic law (calendar = base + code), so a new vintage ingests
     automatically (A2 derive-and-accept); YEAR=base (the April-2020 base) is a
     semantic exclusion, and any code decoding outside the sane range, an unknown

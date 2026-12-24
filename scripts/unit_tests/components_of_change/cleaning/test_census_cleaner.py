@@ -103,7 +103,7 @@ def test_reshape_census_wide_to_long_missing_ctyname_raises():
 
 def test_reshape_census_wide_to_long_is_position_independent():
     # Arrange: prepend an extra leading column; name-based selection must be unaffected
-    # by the shifted position of CTYNAME (guide A3).
+    # by the shifted position of CTYNAME.
     raw = _raw_census_frame().head(2)
     raw.insert(0, "EXTRA_LEADING", "x")
 
@@ -128,7 +128,7 @@ def test_reshape_census_wide_to_long_missing_statistic_raises():
 
 def test_reshape_census_wide_to_long_duplicate_statistic_raises():
     # Arrange: two rows for the same county produce a duplicate (county, year, stat)
-    # that pivot_table's default mean would silently average (guide B8).
+    # that pivot_table's default mean would silently average.
     raw = pd.concat([_raw_census_frame().iloc[[1]], _raw_census_frame().iloc[[1]]], ignore_index=True)
 
     # Act / Assert

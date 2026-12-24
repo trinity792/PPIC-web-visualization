@@ -38,7 +38,7 @@ def load_canonical_dataset(current_data_path):
     path = Path(current_data_path)
     if not path.exists():
         # Cold start: no prior output yet. Proceed on live data alone rather than
-        # crashing in Phase 1, and warn loudly that deep history is absent (guide A1).
+        # crashing in Phase 1, and warn loudly that deep history is absent.
         warnings.warn(
             f"Components canonical dataset not found at {path}; proceeding on live data only",
             stacklevel=2,
@@ -66,7 +66,7 @@ def combine_history_sources(baseline_df, current_df):
     key_columns = [column for column in ["Location", "Year", "Source"] if column in combined.columns]
     if key_columns:
         # current_df is concatenated last, so keep="last" prefers the live output while
-        # the seed still supplies any deep years the current file may have lost (A1/A7).
+        # the seed still supplies any deep years the current file may have lost.
         combined = combined.drop_duplicates(subset=key_columns, keep="last").reset_index(drop=True)
     return combined
 
@@ -94,7 +94,7 @@ def combine_source_with_historical(new_df, historical_df, source, year_col):
         source_history = source_history.loc[source_history["Source"].eq(source)].copy()
         # Heal a pre-existing duplicate (Location, Year) in the saved CSV, keeping the
         # most recent, so one bad legacy row cannot permanently wedge the merge's
-        # uniqueness guard on every subsequent run (guide B8).
+        # uniqueness guard on every subsequent run.
         source_history = source_history.drop_duplicates(subset=["Location", year_col], keep="last")
         old_data = source_history.loc[~source_history[year_col].isin(new_df[year_col])].copy()
     else:

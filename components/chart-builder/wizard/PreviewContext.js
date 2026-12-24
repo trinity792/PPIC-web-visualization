@@ -25,9 +25,9 @@
  * where every chart starts and where every chart-type switch can land.
  *
  * Each preview's drawable result is tagged with the renderer that produced it
- * (`chart.renderer`, "plotly" or "visx"; renderer plan Workstream B). The
+ * (`chart.renderer`, "plotly" or "visx"). The
  * registry's `rendererFor` picks it per chart type: visx for every chart
- * except the two maps, which Plotly draws (renderer plan O).
+ * except the two maps, which Plotly draws.
  *
  * Data sources:
  *   - components/chart-builder/chartData.js (loadObservations; inline or API)
@@ -139,7 +139,7 @@ function adaptV3Result(config, schema, result, chartType) {
     ...adaptObservations(input),
     renderer,
     chartType: input.chartType,
-    // Maps sit in the same frame as the visx charts (owner, 2026-10-12): Plotly
+    // Maps sit in the same frame as the visx charts: Plotly
     // draws the geography; ChartFrame draws the title, key, and source box.
     ...(V3_MAP_TYPES.includes(input.chartType) ? { frame: frameFor(input, schema) } : {}),
   };
@@ -239,8 +239,8 @@ export function PreviewProvider({ children, deferInitialRender = false }) {
             // reads them from the same helpers the chart is drawn from.
             const input = previewInput(config, schema, next);
             seriesNames = seriesNamesFor(input);
-            // The Categories panel lists a pie's slices (renderer plan K) and
-            // a heatmap's rows (renderer plan I).
+            // The Categories panel lists a pie's slices and
+            // a heatmap's rows.
             if (input.chartType === "pie") categoryNames = pieSliceNames(input);
             if (input.chartType === "heatmap") categoryNames = heatmapCategoryNames(input);
           }

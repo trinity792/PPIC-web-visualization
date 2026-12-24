@@ -1,5 +1,5 @@
 /**
- * Workstream A - lib/visualization/questionSpec.js.
+ * Tests for lib/visualization/questionSpec.js.
  *
  * Version 3 separates the *question* (what population, which outcome, which
  * geography, which time, which calculation, which comparisons) from the
@@ -306,7 +306,7 @@ describe("questionSpec chart-specific presentation memory", () => {
 });
 
 /**
- * Workstream Q: `question.outcomes` (a list of { role, measureId }) replaces
+ * `question.outcomes` (a list of { role, measureId }) replaces
  * `question.outcome`. A view saved with the old field opens as a one-entry
  * list, so every saved view, embed, and shared link keeps working.
  */

@@ -94,7 +94,7 @@ _CANONICAL_AGE_GROUPS = [
 _AGE_BIN_EDGES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85]
 
 
-def _age_labels_from_edges(bin_edges):
+def age_labels_from_edges(bin_edges):
     """Reconstruct 5-year group labels from bin edges; the final edge is open-ended ("85+")."""
     labels = []
     for index, edge in enumerate(bin_edges):
@@ -105,20 +105,20 @@ def _age_labels_from_edges(bin_edges):
     return labels
 
 
-# Parity guard (B4): the canonical age-group labels are the single source of
+# Parity guard: the canonical age-group labels are the single source of
 # truth, and the bin edges must reconstruct exactly those labels. Any future edit
 # that breaks parity between the two age-label construction routes fails at import
 # (and in CI) rather than silently mismatching the completeness gate downstream.
-assert _age_labels_from_edges(_AGE_BIN_EDGES) == _CANONICAL_AGE_GROUPS, (
+assert age_labels_from_edges(_AGE_BIN_EDGES) == _CANONICAL_AGE_GROUPS, (
     "Age-group bin edges and canonical labels have drifted apart: "
-    f"{_age_labels_from_edges(_AGE_BIN_EDGES)} != {_CANONICAL_AGE_GROUPS}"
+    f"{age_labels_from_edges(_AGE_BIN_EDGES)} != {_CANONICAL_AGE_GROUPS}"
 )
 
 # Soft sanity window for P-3 projection years. Rather than pin the horizon to a
 # single vintage (the legacy hard-coded 2020-2070), the cleaner accepts any range
 # inside these bounds and spanning no more than _P3_MAX_YEAR_SPAN years, so a new
 # P-3 vintage with a shifted horizon (e.g. Baseline 2028 -> 2025-2075) ingests
-# automatically while a garbage year (9999) still fails (A3).
+# automatically while a garbage year (9999) still fails.
 _P3_YEAR_SANE_BOUNDS = (2015, 2100)
 _P3_MAX_YEAR_SPAN = 60
 
@@ -229,7 +229,7 @@ def get_schema_config():
         "population_column": "Population",
         # Default to the wide soft sanity window; the orchestrator narrows this to
         # the range actually observed across the two sources so the final gate
-        # tracks the ingested vintage instead of a frozen horizon (A3).
+        # tracks the ingested vintage instead of a frozen horizon.
         "year_range": _P3_YEAR_SANE_BOUNDS,
         "min_rows": 1,
         "max_rows": None,
@@ -249,7 +249,7 @@ def get_schema_config():
         "sex_column": "Sex",
         "race_column": "Race/Ethnicity",
         "p3_raw_columns": list(P3_RAW_COLUMNS),
-        # Soft sanity bounds + max span for the observed P-3 horizon (A3). The
+        # Soft sanity bounds + max span for the observed P-3 horizon. The
         # cleaner validates the actually-observed (min, max) years fall inside
         # these bounds instead of asserting a fixed 2020-2070 window.
         "p3_year_sane_bounds": _P3_YEAR_SANE_BOUNDS,
@@ -269,7 +269,7 @@ def get_schema_config():
         # Census YEAR is decoded arithmetically (calendar = base + code) with a
         # sane-range guard, so any future vintage ingests without a code-map edit
         # (A2 derive-and-accept). Codes whose decoded year falls outside the sane
-        # range are quarantined by the cleaner (B2), not fatal.
+        # range are quarantined by the cleaner, not fatal.
         "census_year_base": _CENSUS_YEAR_BASE,
         "census_base_year_code": _CENSUS_BASE_YEAR_CODE,
         "census_year_sane_range": (2020, current_year + 1),

@@ -1,5 +1,5 @@
 /**
- * Workstream 10: real store and real callers; only the editor is a callback
+ * Real store and real callers; only the editor is a callback
  * driver. Bulk operations emit once in SpreadsheetGrid.test.js; this verifies
  * one emitted table is one undo step all the way through both caller adapters.
  */

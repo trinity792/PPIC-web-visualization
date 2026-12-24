@@ -128,7 +128,7 @@ describe("tableToObservations per chart family", () => {
   });
 
   it("turns a pasted scatter table into one row per measure", () => {
-    // Workstream Q: pasted data takes the module shape, one row per measure,
+    // Pasted data takes the module shape, one row per measure,
     // the extra measures tagged with their role and each with its own status.
     const rows = tableToObservations(TABLE, {
       chartType: "scatter",

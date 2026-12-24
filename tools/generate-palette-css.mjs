@@ -5,14 +5,12 @@
  * palette. This script regenerates the `--ppic-*` ramp block in
  * `app/globals.css` (between the `ppic-palette:begin` / `ppic-palette:end`
  * markers) from COLORS, so a value changed in JS propagates to CSS instead of
- * being hand-synced (projectSpec "Frontend — Flagged Issues" item 7; decided
- * direction 2026-07-04, implemented in the graph-editor overhaul Phase 0).
+ * being hand-synced.
  *
  * The two numbering schemes (JS `orange1..7` = 1-based, CSS
  * `--ppic-orange-50..700` = 50-based) are unified HERE, in one explicit
  * mapping table, rather than by renaming the CSS variables — renaming would
- * touch every Tailwind utility class that references them and break the
- * "renders pixel-identical" exit criterion for Phase 0.
+ * touch every Tailwind utility class that references them.
  *
  * Usage:
  *   node tools/generate-palette-css.mjs          # rewrite the block in place

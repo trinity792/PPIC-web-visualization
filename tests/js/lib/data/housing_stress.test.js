@@ -1,28 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { POST } from "@/app/api/housing-stress/route";
-import { queryLineSeries } from "@/lib/data/housing_stress";
+import { loadHousingStressData } from "@/lib/data/housing_stress";
 import { getDefaultQuestion } from "@/lib/visualization/defaultQuestions";
 
 describe("ACS Housing Stress legacy overlap", () => {
   it("fills unpublished 2022 race iterations so 2023 can be calculated", async () => {
-    const result = await queryLineSeries({
-      subset: "Regions",
-      locations: ["Bay Area"],
-      startYear: 2022,
-      endYear: 2023,
-      raceEthnicity: "Black",
-      tenure: "Total",
-      parameter: "Number Over 30%",
-    });
+    const records = (await loadHousingStressData()).filter(
+      (row) => row.Location === "Bay Area" && [2022, 2023].includes(row.Year),
+    );
+    const values = Object.fromEntries(
+      records
+        .filter((row) => row["Race/Ethnicity"] === "Black" && row.Tenure === "Total")
+        .map((row) => [row.Year, row["Number Over 30%"]]),
+    );
 
-    expect(result.series).toEqual([
-      {
-        location: "Bay Area",
-        years: [2022, 2023],
-        values: [88564, 71210],
-      },
-    ]);
+    expect(values).toEqual({ 2022: 88564, 2023: 71210 });
   });
 
   it("returns the 2023 year-over-year percentage for the repaired series", async () => {

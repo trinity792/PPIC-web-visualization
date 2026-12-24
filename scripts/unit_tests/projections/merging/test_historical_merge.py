@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.projections.merging.historical_merge import (
     combine_history_sources,
     combine_source_with_historical,
@@ -7,7 +8,6 @@ from scripts.projections.merging.historical_merge import (
     load_canonical_dataset,
     load_historical_baseline,
     merge_dof_and_census,
-    reduce_to_base_strata,
     summarize_source_revisions,
 )
 
@@ -421,7 +421,7 @@ def test_detect_new_source_data_false_when_incoming_matches_enriched_history():
 
 
 def test_combine_source_with_historical_reduces_retained_history_to_base():
-    # A8: a retained year absent from the incoming release is reduced to base
+    # A retained year absent from the incoming release is reduced to base
     # strata before concatenation, so pre-computed Region/State/marginal rows can
     # never be re-fed into aggregation and double-counted.
     # Arrange
@@ -445,13 +445,13 @@ def test_combine_source_with_historical_reduces_retained_history_to_base():
 
 
 def test_load_historical_baseline_missing_returns_empty(tmp_path):
-    # A5/B5: the immutable seed is optional; its absence cold-starts cleanly.
+    # The immutable seed is optional; its absence cold-starts cleanly.
     result = load_historical_baseline(tmp_path / "no-seed.csv")
     assert result.empty
 
 
 def test_combine_history_sources_cold_start_returns_empty_contract():
-    # B5: no seed and no current output -> empty contract frame, so the pipeline
+    # No seed and no current output -> empty contract frame, so the pipeline
     # cold-starts on live data alone rather than crashing.
     result = combine_history_sources(
         pd.DataFrame(columns=CONTRACT_COLUMNS),
@@ -462,7 +462,7 @@ def test_combine_history_sources_cold_start_returns_empty_contract():
 
 
 def test_combine_history_sources_prefers_current_over_seed():
-    # A5: the seed supplies deep years; the current output wins on any overlap.
+    # The seed supplies deep years; the current output wins on any overlap.
     # Arrange
     seed = pd.DataFrame([_row(year=2020, population=1), _row(year=2021, population=2)])
     current = pd.DataFrame([_row(year=2021, population=999)])

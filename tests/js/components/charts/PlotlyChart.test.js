@@ -1,5 +1,5 @@
 /**
- * Tests for components/charts/PlotlyChart.js - Phase 5 export integration.
+ * Tests for components/charts/PlotlyChart.js - export integration.
  * PlotlyChart owns the single mounted graph-div handoff and removes Plotly's
  * built-in PNG button so ExportMenu is the only export path.
  */

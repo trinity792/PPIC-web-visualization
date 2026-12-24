@@ -95,7 +95,7 @@ describe("PreviewPane idle skeleton", () => {
     ];
     render(<PreviewPane />);
 
-    // "y" reads as "Outcome" for line (Workstream A): the chart type folds its
+    // "y" reads as "Outcome" for line: the chart type folds its
     // axis choice into a single "what is plotted" question, so the skeleton's
     // caption follows `roleLabel` for free.
     expect(
@@ -192,11 +192,11 @@ describe("PreviewPane idle skeleton", () => {
 });
 
 /**
- * Workstream C: the skeleton draws a shape per chart type instead of always
+ * The skeleton draws a shape per chart type instead of always
  * drawing bars. Expectations are hand-written here, independent of
  * chartRegistry.js's own `skeletonShape` values, so the test exercises the
- * registry rather than restating it (the mistake the 2026-07-30 audit flagged
- * for a different assertion — see chartRegistry.catalog.test.js).
+ * registry rather than restating it (see
+ * chartRegistry.catalog.test.js).
  */
 describe("PreviewPane skeleton shapes", () => {
   const EXPECTED_SHAPE = {

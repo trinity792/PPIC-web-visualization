@@ -4,10 +4,7 @@
  * advancedMode.js — the Advanced Mode switch shared by both chart editors.
  *
  * A boolean, held per editor shell, that hides the controls a reader only
- * needs occasionally. It is deliberately NOT the old three-tier registry
- * (`.trash/settingsTiers.js`), which gated dozens of controls from a central
- * table and mostly meant a user could not find a control they had been told
- * about. Here each section decides for itself what it hides, such as ranked
+ * needs occasionally. Each section decides for itself what it hides, such as ranked
  * geography controls, custom color composition, and per-series legend editing.
  *
  * The flag and the mouse-hover preference are editor state: neither reaches
@@ -18,7 +15,6 @@
  *   useAdvancedMode()    — Advanced Mode and mouse-hover session preferences
  *   AdvancedModeToggle   — the switch itself; must sit inside the provider
  *   AdvancedModeBoundary — provides only where no ancestor already does
- *                          (Workstream F4; see its own doc comment)
  *   EditorOptionsMenu   — shared three-dot menu for session preferences
  *
  * Data sources:
@@ -94,7 +90,7 @@ export function EditorOptionsMenu({ className }) {
  *
  * `ModuleSidebar` needs its own provider so `AdvancedModeToggle` works when the
  * component is rendered on its own (as its unit tests do) — but on the real
- * module workbench (Workstream F4) it is one of several siblings under
+ * module workbench it is one of several siblings under
  * `ModuleWorkbench` that must read the *same* flag, live, so the switch in the
  * rail governs every block it can reveal. A second, independently-stated
  * provider nested inside the sidebar could never do that: it would shadow the

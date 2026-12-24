@@ -1,16 +1,11 @@
 /**
- * Workstream D - the Advanced Mode boundary.
- *
- * Belongs to `advancedMode.test.js` and folds back into it once
- * `lib/visualization/resolveEditorModel.js` and `questionSpec.js` exist. Split
- * out only so an unwritten module does not stop the live Advanced Mode tests
- * from collecting.
+ * The Advanced Mode boundary.
  */
 
 import { describe, expect, it } from "vitest";
 
 /**
- * Workstream D - what Advanced Mode is and is not.
+ * What Advanced Mode is and is not.
  *
  * Advanced Mode reveals complexity that is valid but crowded, or that most
  * readers do not need. It is not a bypass: a control that no capability
@@ -147,7 +142,7 @@ describe("Workstream D Advanced Mode boundaries", () => {
     expect(standard).not.toHaveProperty("recommendedChartType");
   });
 
-  // Workstream Q replaces the October 5 gate: a topic offers scatter once it
+  // A topic offers scatter once it
   // holds two measures and bubble once it holds three; otherwise the chart is
   // not offered at all (no disabled tile with a reason). The dot plot stays.
   it("offers scatter and bubble on a module only when it holds enough measures", async () => {

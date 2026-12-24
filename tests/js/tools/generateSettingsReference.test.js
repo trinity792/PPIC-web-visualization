@@ -1,5 +1,5 @@
 /**
- * Workstream G - tools/generate-settings-reference.mjs.
+ * Tests for tools/generate-settings-reference.mjs.
  *
  * The factual half of the Settings Reference is generated from the registry;
  * the explanations are written by a person and live outside the generated

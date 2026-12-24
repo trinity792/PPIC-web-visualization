@@ -325,7 +325,7 @@ def test_detect_new_data_treats_missing_current_as_new():
 def test_detect_new_data_survives_int_vs_csv_dtype_round_trip(tmp_path):
     # The candidate carries freshly built int measures; the reloaded current file may
     # infer a different-but-equal numeric dtype. The serialized-CSV comparison must not
-    # report a spurious change (guide A7).
+    # report a spurious change.
     candidate = pd.DataFrame([_row(), _row(level="Metro", location="Bakersfield")])
     path = tmp_path / "BuildingPermits_Current.csv"
     from scripts.building_permits.output.finalize_dataset import prepare_output

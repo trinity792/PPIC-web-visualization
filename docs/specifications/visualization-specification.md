@@ -4,7 +4,7 @@ Content Type: project specification
 pinned: true
 description: "Current product and technical specification for building, rendering, sharing, and exporting visualizations in the PPIC Data Explorer."
 Date Published: July 27, 2026
-Last Updated: 11/25/2026 - 07:30 PM
+Last Updated: 12/23/2026 - 02:45 PM
 Status: Finalized
 ---
 
@@ -261,7 +261,7 @@ Every chart except the two maps draws with visx; the move from Plotly is recorde
 Built September 30, 2026 (Workstream E), following the style guide and the PPIC bar charts in `mockups/bar chart reference/`. It is the only bar drawing.
 
 - **Bars.** The value axis starts at zero, and no bar is narrower than 10px: the gap between groups shrinks first, and when even that is not enough the chart asks for fewer categories. Vertical bars draw horizontal grid lines; horizontal bars draw none, since theirs would be vertical. Missing and suppressed values are gaps, never zero-height bars.
-- **Layouts.** Orientation, Stacking (side by side, stacked, or stacked to 100%), and Diverging bars (bars grow from a center value, with an optional reference line, manual value range, and threshold colors). A stack is shaded dark to light: the series' own colors are handed out darkest first from the bottom segment up. In Advanced Mode, **Bars along** puts periods on the axis instead of locations, and **Color bars by** (shown when the bars have several comparisons and several periods) colors by comparison or period and nests the other inside each location, with dividers on vertical bars and bold header rows on horizontal ones.
+- **Layouts.** Orientation, Stacking (side by side, stacked, or stacked to 100%), and Diverging bars (bars grow from a center value, with an optional reference line, manual value range, and threshold colors). A stack is shaded dark to light: the series' own colors are handed out darkest first from the bottom segment up. In Advanced Mode, **Bars along** puts periods on the axis instead of locations, and **Color bars by** (shown when the bars have several comparisons and several periods) colors by comparison or period and groups the other inside each location. Vertical bars name both in one label, such as "San Francisco Latina Women"; horizontal bars put a bold header row above each location's rows.
 - **Order.** **Sort** chooses data order, largest first, or smallest first; a dragged location order wins and shows as Custom. A view saved with the old `sort: "value"` default draws in data order, as it always did. **Bar order within groups** is a drag list of the series (for example the years), which also orders each stack from its base up and the key; each series keeps its color.
 - **Labels.** Category labels wrap onto two lines, then angle 45 degrees when that is not enough, and turn 90 degrees only when the bars are too close for angled labels. Horizontal bars use left-aligned row labels, as PPIC's published charts do. **Show values** writes each value inside the bar (white or dark text, whichever reads better) or just past its end; Automatic places them outside for one series or when only some series are labeled, and moves any label that does not fit. **Stack totals** adds a bold total past each stack. Labels never overlap; a value that cannot be labeled stays in hover and View Data.
 - **Key.** The key sits above the chart by default. With one series, its entry names what the bars measure and the value axis title is not repeated above the axis (unless the key is hidden). With **Automatic**, stacked vertical bars name each series beside the last stack instead, falling back to a key on the right when the names do not fit.
@@ -515,7 +515,7 @@ A saved or built-in view stores the declarative version 3 specification, not a r
 
 ### View Data
 
-On a topic workbench, **View Data** loads the entire cleaned dataset, including all rows and columns, only when the reader opens it. It is not the narrowed table under the current chart.
+On a topic workbench, **View Data** shows the cleaned dataset with every column, loaded when the reader first opens it. It is not the narrowed table under the current chart. A dataset with more than 1,000 rows shows its first 1,000, says how many there are, and links to a CSV of all of them. Search and sorting cover only the rows shown.
 
 On the standalone tool, the full imported table is already present, so no server request is needed.
 
@@ -847,7 +847,8 @@ These are intentional current boundaries, not hidden fallback behavior:
 - Sections or panels and highlighting one series in a pasted-data chart wait for renderer Workstream P.
 - Browser-saved views are a standalone Visualization Tool feature.
 - Old version 1 and version 2 views are unsupported.
-- A topic's **View Data** table shows the full cleaned dataset, not only the chart's filtered rows.
+- A topic's **View Data** table shows the first 1,000 rows of the cleaned dataset, not the chart's filtered rows. The full dataset is a CSV download.
+- An Excel sheet holds 1,048,576 rows. The full Projections dataset is larger, so it exports as CSV, or as Excel for chosen years.
 - Chart availability varies by topic, calculation, field roles, and geometry.
 - Image export of a visx chart (currently the line, bar, range, dot plot, scatter, and bubble charts) is not available yet; the image dialog says so.
 

@@ -1,4 +1,4 @@
-/** Phase 3 footer availability contract. */
+/** Footer availability contract. */
 
 import React from "react";
 

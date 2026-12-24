@@ -14,7 +14,7 @@ function show(type, appearance = {}, advanced = false) {
   return render(<AdvancedModeProvider defaultAdvanced={advanced}><AppearanceSection /></AdvancedModeProvider>);
 }
 
-// Owner decisions 2026-10-12 (renderer plan L): maps color by class, five
+// Maps color by class, five
 // quantiles unless chosen otherwise, with Continuous as a choice.
 it("shows five quantile classes for a choropleth when nothing is saved", () => {
   show("choroplethMap");
@@ -41,7 +41,7 @@ it.each(["line", "bar", "heatmap", "pie"])("shows no class controls on a %s char
   expect(screen.queryByRole("combobox", { name: "Class breaks" })).not.toBeInTheDocument();
 });
 
-// Advanced Mode custom breaks (owner, 2026-10-12).
+// Advanced Mode custom breaks.
 it("offers Custom breaks in Advanced Mode only", () => {
   const { unmount } = show("choroplethMap");
   fireEvent.click(screen.getByRole("combobox", { name: "Class breaks" }));

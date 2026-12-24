@@ -42,7 +42,7 @@ def find_decimal_fraction_rates(housing_df, year_col, rate_col, level_col, min_y
     # rescale a real 0.4% to 40%. A vintage is fraction-encoded only if the
     # *median* of its rates is below 1.0 (all its rates live in the 0-1 band).
     # Within such a vintage, only rows still below 1.0 are scaled, so an already
-    # percent-scaled outlier is never multiplied again (refactor guide B5).
+    # percent-scaled outlier is never multiplied again.
     mask = pd.Series(False, index=housing_df.index)
     for year in years[eligible].dropna().unique():
         year_mask = eligible & years.eq(year)

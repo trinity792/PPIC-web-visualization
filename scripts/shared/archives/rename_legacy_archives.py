@@ -3,8 +3,8 @@ rename_legacy_archives.py — one-off migration of pre-existing archive filename
 
 Not part of any pipeline. Run once against the repository-local archive (there is no external
 drive yet) so every file in data/archive/ sorts correctly under the new
-{module_id}_{prefix}_{YYYY-MM-DD}.csv convention introduced by dataset_archive.py. Full context:
-docs/archive/shared-archive-and-save-guide.md, Workstream E.
+{module_id}_{prefix}_{YYYY-MM-DD}.csv convention from dataset_archive.py. Background:
+docs/archive/shared-archive-and-save-guide.md.
 
 Data sources:
     - {archive_root}/{DIRECTORY}/*.csv — existing archived datasets under their legacy names
@@ -29,10 +29,8 @@ from pathlib import Path
 
 from scripts.shared.archives.dataset_archive import build_archive_filename
 
-# Three of six archive directories do not match their module id (see the refactor guide's
-# table), so the mapping is written down literally rather than derived from
-# archive_directory.name — deriving it would be wrong in half the cases and would collapse
-# the two housing-stress writers onto one name.
+# Some archive directories do not match their module id, and housing stress has two writers
+# in one directory, so the mapping is written out instead of derived from the folder name.
 _DIRECTORY_MODULE_IDS = {
     "building-permits": "building-permits",
     "demographic-projections": "projections",
@@ -83,7 +81,7 @@ def _module_id_for(directory_name, file_name):
     """Resolve the module id for one archived file. Test file: scripts/unit_tests/shared/archives/test_rename_legacy_archives.py"""
     if directory_name == _HOUSING_STRESS_DIRECTORY:
         # The only directory holding two writers' archives; the historical seed (backfill's
-        # sole writer) must never collide with the live pipeline's archive (guide Workstream C).
+        # sole writer) must never collide with the live pipeline's archive.
         if file_name.startswith("HousingStress_Historical"):
             return "housing-stress-backfill"
         if file_name.startswith("HousingStress_Current"):

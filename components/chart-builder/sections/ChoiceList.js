@@ -3,7 +3,7 @@
 /**
  * ChoiceList.js — a list of choices that is checkboxes when several may be picked and radio buttons when only one may.
  *
- * Owner rule (2026-11-20): a checkbox always means multi-select. A list that
+ * A checkbox always means multi-select. A list that
  * keeps one value uses radio buttons instead, so its look matches what it does.
  * Every chooser in the editor's popovers and inline lists renders through this
  * component so the rule holds in one place.

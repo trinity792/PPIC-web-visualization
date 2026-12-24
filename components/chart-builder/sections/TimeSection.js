@@ -146,7 +146,7 @@ function PeriodPopover({ periods, selected, multiple = false, onChange }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const filtered = periods.filter((period) => String(period).includes(query.trim()));
-  // The chosen years themselves (owner, 2026-09-30), truncated when long.
+  // The chosen years themselves, truncated when long.
   const summary = multiple
     ? selected.length
       ? selected.join(", ")

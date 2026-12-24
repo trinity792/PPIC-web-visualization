@@ -25,7 +25,7 @@ function preview(comparisons) {
   };
 }
 
-// Owner, 2026-10-12: a lone "Selected locations" tab above a map had nothing to
+// A lone "Selected locations" tab above a map had nothing to
 // switch to, so the comparison tabs show only for two or more comparisons.
 it("shows no comparison tab for a single comparison", () => {
   state.previews = [preview(["Selected locations"])];

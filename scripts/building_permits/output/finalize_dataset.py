@@ -57,6 +57,4 @@ def prepare_output(df, schema_config):
     return result.sort_values(_SORT_COLUMNS, ignore_index=True)
 
 
-# archive_and_save is the shared helper (scripts.shared.archives.dataset_archive), imported
-# above rather than reimplemented here — see docs/refractor-guide/
-# shared-archive-and-save-guide.md, Workstream B.
+# archive_and_save is the shared helper from scripts.shared.archives.dataset_archive.

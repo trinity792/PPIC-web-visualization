@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { buildChartModel } from "@/lib/visualization/models";
 import { input } from "@/tests/fixtures/visualization-v3/renderer";
 
-// Axis range (Advanced mode, 2026-10-12): every numeric axis a chart draws
+// Axis range (Advanced Mode): every numeric axis a chart draws
 // takes the reader's range exactly, and its ticks stay inside it.
 const RANGE = [-1000, 123456];
 const domainOf = {

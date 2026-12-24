@@ -205,7 +205,7 @@ def test_clean_metro_permits_invalid_measure_raises_value_error():
 def test_clean_metro_permits_renames_survive_float_typed_codes():
     # xlrd often reads numeric .xls cells as floats; the code-based rename and the
     # micropolitan filter must still fire when CBSA / Metro-Micro codes arrive as
-    # floats (41860.0, 5.0) rather than ints (guide B2).
+    # floats (41860.0, 5.0) rather than ints.
     raw = _raw_metro_frame()
     san_francisco = raw.iloc[[7]].copy()
     san_francisco.iloc[0, 1] = 41860

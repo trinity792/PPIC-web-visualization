@@ -1,11 +1,11 @@
 /**
- * Workstream Q - lib/visualization/pairOutcomes.js.
+ * Tests for lib/visualization/pairOutcomes.js.
  *
  * A module scatter's rows arrive one per measure: y rows untagged, the others
  * tagged `measureRole: "x"` / `"size"`. This helper groups them back into one
  * point per comparison, place, category, and period, for both renderers.
  *
- * Interpretation of the plan: `pairOutcomes(rows)` returns every group with
+ * `pairOutcomes(rows)` returns every group with
  * each role's `{ value, status }`; `pairOutcomes(rows, { required: ["x"] })`
  * returns only groups whose required roles are available, which is how the
  * chart models leave a point out rather than draw it at zero.

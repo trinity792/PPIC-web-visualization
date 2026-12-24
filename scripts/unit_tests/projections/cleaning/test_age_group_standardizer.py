@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.projections.cleaning.age_group_standardizer import (
     assign_age_group_from_single_year,
     get_age_bin_edges,

@@ -3,15 +3,8 @@
 /**
  * ChartSidebar.js — saved-view actions for the chart editor.
  *
- * What remains of the original 1,500-line sidebar after the workbench overhaul's
- * phase 0 split. The section registry now lives in
- * `lib/visualization/sidebarSections.js`, each section in
- * `components/chart-builder/sections/`, and the accordion in
- * `components/chart-builder/sections/SidebarSections.js`. The old default export
- * — a resizable, position-fixed Radix sidebar shell — was already unmounted
- * everywhere and has been removed; `ModuleSidebar` replaces it.
- *
- * This module deliberately has NO default export.
+ * The sidebar itself is `ModuleSidebar.js`; its sections are listed in
+ * `lib/visualization/sidebarSections.js`.
  *
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider

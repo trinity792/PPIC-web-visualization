@@ -63,7 +63,7 @@ def _raise_phase_error(phase_name, error) -> NoReturn:
 
 
 def _acquire_live_census(source_settings):
-    """Return a callable that discovers and downloads the live Census file with one fetch (B5)."""
+    """Return a callable that discovers and downloads the live Census file with one fetch."""
 
     def _acquire():
         url, response = discover_census_components(source_settings)
@@ -113,7 +113,7 @@ def build_components_dataset(config=None, logger=None):
         columns_config = (config or {}).get("columns_config") or get_columns_config()
         geography_config = (config or {}).get("geography_config") or get_components_geography()
         # Change-detection baseline and last-saved fallback come from the current
-        # output; the immutable seed only supplements deep history (guide A1).
+        # output; the immutable seed only supplements deep history.
         current_df = load_canonical_dataset(paths["current_data_path"])
         baseline_df = load_historical_baseline(paths.get("historical_data_path"))
         historical_df = combine_history_sources(baseline_df, current_df)
@@ -205,7 +205,7 @@ def build_components_dataset(config=None, logger=None):
         )
         log_data_quality_check(logger, "Components dataset validation", data_is_valid)
         for warning_message in validation_warnings:
-            # Soft anomalies are recorded but do not block the save (guide B1).
+            # Soft anomalies are recorded but do not block the save.
             log_data_quality_check(logger, f"Components soft check: {warning_message}", False)
         if not data_is_valid:
             raise ValueError("Components data validation failed: " + "; ".join(validation_messages))

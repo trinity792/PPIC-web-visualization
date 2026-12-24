@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 
 import pandas as pd
 
-from scripts.shared.downloads.http_downloads import HTTPDownloadError, fetch_response
+from scripts.shared.downloads.http_downloads import HTTPDownloadError, fetch_response, is_missing_file_error
 from scripts.shared.logging.pipeline_logging import log_message
 
 """
@@ -35,21 +35,6 @@ Acquisition Errors
 
 class ACSTableUnavailableError(RuntimeError):
     """Raised when a requested (year, table id) is not published (HTTP 404 / missing file), as distinct from a parse failure. Test file: scripts/unit_tests/housing_stress/acquisition/test_acs_sf_downloader.py"""
-
-
-def _is_missing_file_error(error):
-    """
-    Return True when an HTTP failure indicates a missing file rather than a transient fault.
-
-    Prefers the structured status code carried by HTTPDownloadError (error.status_code
-    == 404); falls back to a message substring only when the status code is absent (a
-    timeout / connection fault carries no status and is therefore treated as transient).
-    """
-    status_code = getattr(error, "status_code", None)
-    if status_code is not None:
-        return status_code == 404
-    message = str(error)
-    return "404" in message or "Not Found" in message
 
 
 def _read_pipe_delimited(content):
@@ -116,7 +101,7 @@ def download_national_table(tblid, year, dataset, source_settings, headers, time
         data_content = _fetch_content(data_url, headers, timeout, cache_dir, cache_max_age_days)
         geo_content = _fetch_content(geo_url, headers, timeout, cache_dir, cache_max_age_days)
     except HTTPDownloadError as error:
-        if _is_missing_file_error(error):
+        if is_missing_file_error(error):
             raise ACSTableUnavailableError(f"ACS table {tblid} unavailable for {year}: {error}") from error
         raise
 

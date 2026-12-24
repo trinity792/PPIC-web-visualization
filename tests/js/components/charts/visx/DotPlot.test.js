@@ -25,7 +25,6 @@ it("draws dots at the chosen marker size", () => {
   for (const dot of dots) expect(dot).toHaveAttribute("r", "7");
 });
 
-// Renderer plan G, as built 2026-10-05.
 it("joins each row's dots with a light band", () => {
   const { container } = draw();
   expect(container.querySelectorAll('[data-mark="band"]')).toHaveLength(2);
@@ -43,7 +42,7 @@ it("names every value in a hovered row, missing ones included", () => {
   expect(container.querySelectorAll('[data-mark="hover-label"]')).toHaveLength(2);
 });
 
-// Owner, 2026-10-05: hover starts only with the pointer over a dot, not over
+// Hover starts only with the pointer over a dot, not over
 // the row label, band, or empty row.
 it("shows a row's values only while the pointer is over one of its dots", () => {
   const { container } = draw();

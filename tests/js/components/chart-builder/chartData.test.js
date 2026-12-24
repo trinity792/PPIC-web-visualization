@@ -1,8 +1,7 @@
 /**
  * Tests for components/chart-builder/chartData.js — the v3 request boundary:
  * one POST per question, validated against the observation contract, plus the
- * map geometry fetched beside it. (The chart-shaped GET loader's tests moved
- * with it to `.trash/visualization-backend/` at the 2026-09-14 cutover.)
+ * map geometry fetched beside it.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -58,7 +57,7 @@ describe("loadObservationGeometry — v3 Symbol Map layers", () => {
     await loadObservationGeometry("choroplethMap", subset, undefined);
     expect(fetchMock).toHaveBeenCalledWith(`/api/geography?level=${level}`, { signal: undefined });
   });
-  // A metro map draws California's counties underneath (owner, 2026-11-25).
+  // A metro map draws California's counties underneath.
   it("loads the county base layer under a metro map", async () => {
     vi.resetModules();
     const { loadObservationGeometry } = await import("@/components/chart-builder/chartData");
@@ -76,7 +75,7 @@ describe("loadObservationGeometry — v3 Symbol Map layers", () => {
     });
   });
 
-  // County maps draw the counties under themselves (owner, 2026-11-25), so an
+  // County maps draw the counties under themselves, so an
   // unpicked county shows as plain land. One fetch serves both layers.
   it("uses the county shapes as their own base layer without fetching twice", async () => {
     vi.resetModules();

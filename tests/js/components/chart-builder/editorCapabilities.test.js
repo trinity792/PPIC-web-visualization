@@ -1,4 +1,4 @@
-/** Workstream F: editor features are declared by each surface. */
+/** Editor features are declared by each surface. */
 
 import React from "react";
 

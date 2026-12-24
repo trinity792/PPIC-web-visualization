@@ -1,14 +1,7 @@
-/**
- * Workstream E - value ramps stay separate from comparison colours.
- *
- * Was `toPlotly.palette.v3.test.js`; renamed when `toPlotly.js` and its own
- * palette tests were retired (renderer plan O). Nothing here used `toPlotly`.
- */
-
 import { describe, expect, it } from "vitest";
 
 /**
- * Workstream E - value ramps stay separate from comparison colours.
+ * Value ramps stay separate from comparison colours.
  *
  * A choropleth and a heatmap spend colour on the value itself. If the
  * comparison palette leaked into their scale, a reader would be looking at a

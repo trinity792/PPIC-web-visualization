@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { adaptObservations } from "@/lib/visualization/adapters";
 import { geometryFor, input } from "@/tests/fixtures/visualization-v3/renderer";
-// Owner decisions 2026-10-12 (renderer plan L): maps color places by discrete
+// Maps color places by discrete
 // class (quantile, 5 by default) as PPIC's published maps do, with Continuous
 // as a choice; the key is drawn by ChartKey in the PPIC frame, not by Plotly's
 // colorbar. The fixture's two places hold 50,000 and 2,520,000; the class
 // cases use ten places valued 10 to 100, enough for five quantile classes.
-// Owner, 2026-11-25: maps start at the palest published orange, not the guide
+// Maps start at the palest published orange, not the guide
 // example's near-white neutral, which read as "no data" next to the gray land
 // of the base layer. Five published shades, palest to darkest.
 const GUIDE_MAP_CLASSES = ["#F9E1D9", "#FFCEBD", "#E9632A", "#CA4F1A", "#8F3811"];
@@ -82,7 +82,7 @@ it.each(["choroplethMap", "symbolMap"])("formats the color scale key with the ch
   expect([continuous.minLabel, continuous.maxLabel]).toEqual(["10.0", "100.0"]);
 });
 // Plotly's fitbounds fits a map inside the world's 2:1 frame, leaving empty
-// bands; explicit ranges make the frame the places' own shape (2026-10-12).
+// bands; explicit ranges make the frame the places' own shape.
 it.each(["choroplethMap", "symbolMap"])("fits the map frame to the drawn places: %s", type => {
   const geo = adaptObservations(input(type)).layout.geo;
   expect(geo.projection).toEqual({ type: "mercator" });
@@ -93,7 +93,7 @@ it.each(["choroplethMap", "symbolMap"])("fits the map frame to the drawn places:
   expect(geo.lataxis.range[0]).toBeLessThan(34);
   expect(geo.lataxis.range[1]).toBeGreaterThan(38);
 });
-// Advanced Mode custom breaks (owner, 2026-10-12): the reader's own values
+// Advanced Mode custom breaks: the reader's own values
 // set the classes; breaks that do not fit the class count fall back to quantiles.
 it("draws the reader's custom class breaks", () => {
   const figure = adaptObservations(tenPlaces("choroplethMap", { classification: "custom", bins: 3, classBreaks: [25, 75] }));
@@ -107,7 +107,7 @@ it("reports the map's own shape", () => {
   expect(adaptObservations(input("choroplethMap")).aspectRatio).toBeGreaterThan(0);
 });
 
-// Owner, 2026-11-25: a metro map drew only the metros, so California outside
+// A metro map drew only the metros, so California outside
 // them vanished and the frame cropped to the metros. Levels that don't cover
 // the state draw a plain base layer (the county shapes) underneath, the frame
 // fits the base, and the key names the base so it can't pass for the lowest
@@ -158,7 +158,7 @@ it("draws a symbol map's base outlines from the base layer too", () => {
   expect(figure.key.entries.at(-1)).toMatchObject({ id: "basemap", label: "Outside metro areas" });
 });
 
-// Owner, 2026-11-25: a shape the dataset doesn't cover (Bishop, on a Zillow
+// A shape the dataset doesn't cover (Bishop, on a Zillow
 // metro map) answers a hover with "Not in dataset" instead of staying silent.
 // Only when the map shows the whole level: with places picked, an unpicked
 // shape is simply not shown, not missing from the data.
@@ -184,7 +184,7 @@ it("stays silent about shapes the reader didn't pick", () => {
   expect(unknown.data.some(trace => trace.meta?.role === "not-in-dataset")).toBe(false);
 });
 
-// Owner, 2026-11-25: county maps get the same base layer. Counties cover the
+// County maps get the same base layer. Counties cover the
 // state, so the base only shows where a county isn't drawn: one the reader
 // didn't pick, or one the dataset doesn't cover. The key names the blank land
 // by which of the two it is, and only when there is some.

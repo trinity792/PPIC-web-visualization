@@ -98,7 +98,7 @@ describe("built-in views", () => {
   });
 
   it("every built-in view uses the outcomes list", () => {
-    // Workstream Q: shipped views are written in the new shape, not opened
+    // Shipped views are written in the new shape, not opened
     // through the old-outcome migration.
     for (const viewId of SHIPPED_VIEW_IDS) {
       const { question } = getBuiltInView(viewId);

@@ -155,7 +155,7 @@ def get_schema_config():
                 not in {"Location", "Geographic Level", "Year"}
             ],
         },
-        # Acceptance gate for the immutable pre-2020 E-8 baseline (A1). Shared by
+        # Acceptance gate for the immutable pre-2020 E-8 baseline. Shared by
         # the main pipeline's Phase 1 and the Phase 0 builder so both hold the
         # baseline to one contract.
         "historical_validation": {

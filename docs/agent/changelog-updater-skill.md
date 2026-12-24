@@ -5,7 +5,7 @@ Content Type: agent instructions
 pinned: false
 description: "How an agent adds an entry to the /logs Changelog: edit the curated overlay keyed by commit hash, then rebuild the merged data file."
 Date Published: July 17, 2026
-Last Updated: 09/18/2026 - 02:50 PM
+Last Updated: 12/23/2026 - 01:30 PM
 Status: Updating
 ---
 
@@ -30,7 +30,7 @@ The Changelog tab on `/logs` is a **hybrid** of `git log` and hand-curated judgm
 1. Get the short hash of the commit to log: `git log --oneline -10`.
 2. Add one entry to `data/changelog-overlay.json`, keyed by that short hash (see schema below).
 3. Regenerate: `node scripts/changelog/build-changelog.mjs`.
-4. Commit both `changelog-overlay.json` and the regenerated `changelog.json`.
+4. Report what changed. Both `changelog-overlay.json` and the regenerated `changelog.json` need committing, but leave that to the user unless they asked for it.
 
 > [!important] Only overlaid commits appear
 > A commit is invisible to the changelog until it has an overlay entry. The overlay is the curation gate, not a mirror of every commit.

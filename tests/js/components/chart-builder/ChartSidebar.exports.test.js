@@ -1,4 +1,4 @@
-/** Phase 0 extraction boundary for ChartSidebar. */
+/** Extraction boundary for ChartSidebar. */
 
 /* global process */
 

@@ -43,7 +43,7 @@ const trend = [
   { year: "2026", housing: 14.9, population: 39.5 },
 ];
 
-// Drawn by the production line chart (renderer plan O). The visx line has one
+// Drawn by the production line chart. The visx line has one
 // value axis, so both series share it, in millions.
 const housing = { id: "housing", label: "Total Housing Units" };
 const population = { id: "population", label: "Total Population" };

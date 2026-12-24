@@ -1,5 +1,5 @@
 /**
- * Workstream C - the v3 POST handler on app/api/projections/route.js, verified
+ * The v3 POST handler on app/api/projections/route.js, verified
  * end to end against the committed Projections CSV.
  *
  * Why POST: ten comparisons, each with its own dimension selections and

@@ -41,7 +41,7 @@ def get_paths():
         "archive_directory": Path(ARCHIVE_DATA_PATH),
         "current_data_path": Path(CURRENT_DATA_PATH),
         # Immutable pre-2020 E-8 baseline; read-only for the main pipeline,
-        # written only by the Phase 0 builder (see refactor guide, A1/A2).
+        # written only by the Phase 0 builder.
         "historical_data_path": Path(HISTORICAL_DATA_PATH),
         "historical_baseline_metadata_path": Path(HISTORICAL_BASELINE_METADATA_PATH),
         "deletion_log_directory": Path(DELETION_LOG_DIR),

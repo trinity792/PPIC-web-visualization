@@ -89,7 +89,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/components/ui/utils";
 
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
-import { fullTableUrl } from "@/components/chart-builder/chartData";
+import {
+  datasetUrl,
+  loadDatasetCsv,
+  loadDatasetPreview,
+  loadDatasetRecords,
+} from "@/components/chart-builder/chartData";
 import { serializeWorkspace } from "@/components/chart-builder/savedViews";
 import {
   exportCombinedImage,
@@ -154,9 +159,9 @@ const IMAGE_SIZE_PRESETS = Object.freeze([
   { id: "monitor", label: "Monitor", width: 1920, icon: Monitor },
 ]);
 // The size of PPIC's interactive embeds at desktop width (measured on
-// ppic.org/interactive/poverty-trends-in-california, 2026-10-12: PPIC's embed
+// ppic.org/interactive/poverty-trends-in-california: PPIC's embed
 // code sets height = width × 0.75 for an 835px column). A single chart's image
-// dialog opens at this size (owner, 2026-10-12).
+// dialog opens at this size.
 const STANDARD_IMAGE_SIZE = Object.freeze({ width: 835, height: 626 });
 // The style guide's three chart widths (pp. 18–21), drawn at that exact width.
 const STANDARD_IMAGE_WIDTHS = Object.freeze([950, 650, 330]);
@@ -265,10 +270,9 @@ function useExportCharts(previews, config, loaded) {
   }, [previews, config, loaded]);
 }
 
-// visx charts export from their drawn SVG (renderer plan, Workstream M), one
+// visx charts export from their drawn SVG, one
 // chart type at a time (SVG_EXPORT_CHART_TYPES). Until a type is checked, say
-// so plainly rather than fail. Owner decisions 2026-09-29 (line), 2026-09-30
-// (bar), and 2026-10-01 (range).
+// so plainly rather than fail.
 const VISX_IMAGE_EXPORT_NOTICE =
   "Image export for the new forest plot is coming soon. Use Export data for the numbers, or Embed chart to share the live chart.";
 
@@ -319,7 +323,7 @@ function embedInfo(config, workspace, selection = "standard") {
 }
 
 /**
- * The size choices the image and embed dialogs share (owner, 2026-10-12): PPIC's
+ * The size choices the image and embed dialogs share: PPIC's
  * standard embed size and the style guide's three widths. `fullWidth` adds the
  * embed's "Full width" (no cap). Selections are "standard", "standard-<width>",
  * or "full".
@@ -1089,9 +1093,6 @@ export function ExportDataButton({
   disabled = false,
 }) {
   const { config, schema } = useChartConfig();
-  // Full-source tables are fetched on demand and cached by URL so repeated
-  // exports (and the CSV/XLSX pair) don't re-hit the API.
-  const originalTableCache = useRef(new Map());
   const exportCharts = useExportCharts(previews, config, loaded);
   const multi = exportCharts.length > 1;
 
@@ -1104,7 +1105,7 @@ export function ExportDataButton({
     () =>
       exportCharts.some(
         (chart) =>
-          Boolean(fullTableUrl(chart.config, schema)) ||
+          Boolean(datasetUrl(chart.config, schema, "csv")) ||
           Boolean(originalTable(chart.config, chart.result)),
       ),
     [exportCharts, schema],
@@ -1119,34 +1120,25 @@ export function ExportDataButton({
   const chartDataReady = !disabled;
   const triggerDisabled = disabled && !hasOriginal;
 
-  // Resolve a chart's "original" table: the entire cleaned CSV for a module
-  // (fetched full, filters ignored), or the pasted table for BYOD. `null` when
-  // neither exists. Cached by URL.
-  async function resolveOriginalTable(chartConfig, chartResult) {
-    const url = fullTableUrl(chartConfig, schema);
-    if (!url) return originalTable(chartConfig, chartResult);
-    const cache = originalTableCache.current;
-    if (cache.has(url)) return cache.get(url);
-    const response = await fetch(url);
-    const body = await response.json();
-    if (!response.ok) {
-      throw new Error(body.error || "The full dataset could not be loaded.");
-    }
-    const table = originalTable(chartConfig, { response: { records: body.records || [] } });
-    cache.set(url, table);
-    return table;
-  }
-
   // The module's own time-column names, tried first when finding a table's
   // year column (e.g. Building Permits' "Date", RHNA's "Snapshot Date").
   const yearColumns = useMemo(() => temporalColumnNames(schema), [schema]);
 
+  // Every chart in a topic's workspace reads the same dataset, so its original
+  // data is one file, fetched from the server already narrowed to `years`.
+  const isDataset = (sourceId) =>
+    sourceId === "original" && Boolean(datasetUrl(config, schema, "csv"));
+
   // One resolver for both export sources: the chart's own answer, or the
   // original full-source table. `years` (null = every year) narrows the rows.
   async function tableFor(sourceId, chartConfig, chartResult, years = null) {
+    if (isDataset(sourceId)) {
+      const records = await loadDatasetRecords(chartConfig, schema, { years });
+      return originalTable(chartConfig, { response: { records } });
+    }
     const table =
       sourceId === "original"
-        ? await resolveOriginalTable(chartConfig, chartResult)
+        ? originalTable(chartConfig, chartResult)
         : displayTable(chartConfig, chartResult);
     return filterTableByYears(table, years, yearColumns);
   }
@@ -1159,6 +1151,18 @@ export function ExportDataButton({
   async function onExportCsv(sourceId, years = null) {
     const suffix = DATA_SUFFIX[sourceId] + yearsSuffix(years);
     try {
+      if (isDataset(sourceId)) {
+        // The server's file goes straight to disk; it can be too large to parse here.
+        const blob = await loadDatasetCsv(config, schema, { years });
+        downloadBlob(blob, `${exportBase(config)}${suffix}.csv`);
+        logEditorEvent({
+          severity: "info",
+          code: "EXPORT_DATA",
+          summary: `Exported the cleaned dataset as CSV${yearsNote(years)}`,
+          source: "ExportMenu",
+        });
+        return;
+      }
       if (multi) {
         // CSV holds one table, so each chart downloads as its own file.
         let count = 0;
@@ -1205,7 +1209,7 @@ export function ExportDataButton({
   async function onExportXlsx(sourceId, years = null) {
     const suffix = DATA_SUFFIX[sourceId] + yearsSuffix(years);
     try {
-      if (multi) {
+      if (multi && !isDataset(sourceId)) {
         // One workbook, one sheet per chart.
         const sheets = [];
         for (const chart of exportCharts) {
@@ -1277,6 +1281,7 @@ export function ExportDataButton({
     setYearOptions({ status: "loading", years: [], error: null });
     yearAnchor.current = null;
     (async () => {
+      if (isDataset(yearSource)) return (await loadDatasetPreview(config, schema)).years;
       const found = new Set();
       for (const chart of exportCharts) {
         const table = await tableFor(yearSource, chart.config, chart.result);
@@ -1300,7 +1305,7 @@ export function ExportDataButton({
     return () => {
       cancelled = true;
     };
-    // tableFor reads only exportCharts, schema-derived values, and refs.
+    // The rest is read from exportCharts and the schema.
   }, [yearsOpen, yearSource, exportCharts, yearColumns]);
 
   function onYearClick(year, event) {

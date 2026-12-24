@@ -1,8 +1,7 @@
 /**
  * Presentation rules every chart model keeps, whichever library draws it.
  *
- * Ported from the Plotly adapter tests (`adapters/comparisonPresentation.test.js`)
- * when renderer plan O removed the non-map Plotly adapters. A model may group,
+ * A model may group,
  * order, or pivot validated observations. It may not calculate: no change, no
  * average, no rank, and no filling of a missing value. Tabs are presentation:
  * switching one shows a different slice of loaded observations and never

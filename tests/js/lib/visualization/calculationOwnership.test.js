@@ -1,32 +1,16 @@
 /**
- * Workstream B - the transform guarantees under their new owner.
- *
- * Belongs to `transformRegistry.test.js` and folds back into it - replacing the
- * blocks there - once `lib/data/visualization/calculationRegistry.js` and
- * `lib/tabular/toObservations.js` exist. Split out only so an unwritten module
- * does not stop the live transform tests from collecting.
+ * Tests that pasted data gets the same calculations as topic data.
  */
 
 import { describe, expect, it } from "vitest";
 
 /**
- * Workstream B - the same guarantees, moved to their new owner.
+ * Five guarantees of `lib/data/visualization/calculationRegistry.js`: null
+ * preservation, the zero base, immutability, the rate-unit rule, and benchmark
+ * alignment.
  *
- * The assertions above still describe `transformRegistry.js` while it is live.
- * The block below re-states the five that are load-bearing - null preservation,
- * the zero base, immutability, the rate-unit rule, and benchmark alignment -
- * against `lib/data/visualization/calculationRegistry.js`, which owns them once
- * the calculation moves to the backend.
- *
- * The point is NOT that the browser keeps doing the arithmetic. It is that
- * inline "bring your own data" runs the same functions locally, because there
- * is no server dataset to ask, and so must produce identical numbers. When
- * Workstream H retires `transformRegistry.js`, the blocks above are deleted and
- * this one is what remains.
- *
- * Dynamic imports keep this block failing on its own while the calculation
- * registry is still being written, instead of taking the live transform tests
- * down with it.
+ * Inline "bring your own data" runs the same functions in the browser, because
+ * there is no server dataset to ask, and so must produce identical numbers.
  */
 const calculationRegistry = () => import("@/lib/data/visualization/calculationRegistry");
 const toObservations = () => import("@/lib/tabular/toObservations");

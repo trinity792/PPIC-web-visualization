@@ -186,7 +186,7 @@ export default function LineChart({ model, width, height }) {
   // one clear at each edge; otherwise a label at the end is clipped.
   const periodLabelHalf = Math.ceil(Math.max(...periods.map((period) => textWidth(String(period), axisSize)), 0) / 2) + 2;
   // The widest value label starts at the drawing's left edge, in line with the
-  // title and the y-axis title above it (owner, 2026-10-12).
+  // title and the y-axis title above it.
   const left = Math.max(
     Math.ceil(Math.max(...tickText.map((label) => chartTextWidth(label, axisSize)), 0)) + Y_LABEL_GAP,
     periodLabelHalf,
@@ -195,7 +195,7 @@ export default function LineChart({ model, width, height }) {
   const xTitleBaseline = tickLabelTop + axisSize + TICK_GAP + axisSize;
   // The drawing ends at the lowest text's descent, so the frame's gap below it
   // (to the key or the source box) is measured from the text, as PPIC
-  // publishes it (owner, 2026-10-12).
+  // publishes it.
   const descent = Math.ceil(axisSize * CHART_STYLE.fontMetrics.descent);
   const bottom = (xTitle ? xTitleBaseline : tickLabelTop + axisSize) + descent;
   const plotHeight = Math.max(1, height - bottomNote - top - bottom) + spacing.horizontal * tickGaps;

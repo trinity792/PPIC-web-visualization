@@ -1,4 +1,4 @@
-/** Phase 3 named-export contract for independently placed export buttons. */
+/** Named-export contract for independently placed export buttons. */
 
 import React from "react";
 

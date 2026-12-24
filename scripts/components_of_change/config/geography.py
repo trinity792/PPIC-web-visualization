@@ -29,7 +29,7 @@ _STATE_TO_ABBREVIATION = {
     "Connecticut": "CT",
     "Delaware": "DE",
     # District of Columbia and Puerto Rico are carried as national rows alongside
-    # the fifty states so "all states" comparisons include them (refactor guide B7).
+    # the fifty states so "all states" comparisons include them.
     "District of Columbia": "DC",
     "Florida": "FL",
     "Georgia": "GA",

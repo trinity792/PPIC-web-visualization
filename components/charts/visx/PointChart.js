@@ -4,7 +4,7 @@
  * PointChart.js — the visx scatter and bubble charts, drawn from a point model
  * at an exact size.
  *
- * Drawn as the owner's reference scatter (2026-10-05) is:
+ * Drawn as PPIC's reference scatter is:
  *   - Small filled points in their comparison's color; bubbles are sized by
  *     area, a little translucent with a white outline, in data order.
  *   - Light grid lines at every labeled tick in both directions, and 1px axis
@@ -21,7 +21,7 @@
  *   - The key naming several comparisons is drawn by ChartFrame, on top.
  *
  * Hover starts only with the pointer over a point itself (its circle plus a
- * few px), not over its name or empty plot (owner, 2026-10-05). The label then
+ * few px), not over its name or empty plot. The label then
  * matches the line chart's, as PPIC's published charts do it: the point gets a
  * ring and a short tick to a boxless label
  * (its name in bold, in its color darkened if too pale to read; then each
@@ -132,14 +132,14 @@ export default function PointChart({ model, width, height }) {
 
   // ── Size ──
   // The widest value label starts at the drawing's left edge, in line with the
-  // title above it (owner, 2026-10-12).
+  // title above it.
   const left = Math.ceil(Math.max(0, ...yAxis.tickText.map((label) => chartTextWidth(label, axisSize)))) + Y_LABEL_NUDGE;
   const lastTickHalf = Math.ceil(textWidth(xAxis.tickText.at(-1) || "", axisSize) / 2);
   const right = Math.max(EDGE, lastTickHalf);
   const top = EDGE;
   // The x labels hang TICK_GAP below the plot and their box ends a fraction
   // past one font size lower; the drawing ends 1px after that, so the frame's
-  // gap below is measured from the text, as PPIC publishes it (owner, 2026-10-12).
+  // gap below is measured from the text, as PPIC publishes it.
   const bottom = TICK_GAP + axisSize + 1;
   const plotWidth = Math.max(MIN_PLOT, width - left - right);
   const plotHeight = Math.max(MIN_PLOT, height - top - bottom);

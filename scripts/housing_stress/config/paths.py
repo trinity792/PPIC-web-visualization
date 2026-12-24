@@ -43,7 +43,7 @@ def get_paths():
         # The set-aside legacy CSV (old sequence-based ACS Summary File format),
         # the only source of the pre-2022 years the table-based SF does not carry.
         # Read-only; the backfill bootstraps 2012-2021 from it.
-        "legacy_seed_path": cleaned_directory / "HousingStress_Current.legacy-2012-2023.csv.bak",
+        "legacy_seed_path": cleaned_directory / "HousingStress_LegacyRaceRows.csv",
         "download_directory": raw_directory,
         "archive_directory": archive_directory,
         "logs_directory": Path(project_paths["logs_directory"]),

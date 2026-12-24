@@ -4,7 +4,7 @@ Content Type: implementation plan
 pinned: false
 description: "Section outline for the Zillow housing-market topic implementation guide, structured on the project's refactoring-plan template and driven by the intended visualizations, with the real V3 file locations each phase touches."
 Date Published: July 17, 2026
-Last Updated: 09/18/2026 - 02:50 PM
+Last Updated: 12/23/2026 - 03:46 PM
 ---
 
 # Zillow Market Topic: Implementation Guide Outline
@@ -30,7 +30,7 @@ Before the phases, the guide fixes names against the patterns already in the cod
 | Server data layer | `lib/data/pop_housing.js`, `components_of_change.js`, `building_permits.js`, shared `lib/data/query_shapes.js` and `lib/data/apiParams.js` | `lib/data/housing_market.js` |
 | Client schema | `lib/visualization/moduleSchemas/pophousing.js` (camelCase file, `*_SCHEMA` export) | `lib/visualization/moduleSchemas/housingMarket.js` |
 | Schema registry | `lib/visualization/moduleRegistry.js` (`MODULE_SCHEMAS`) | Add one import + registry entry |
-| API route | `app/api/pophousing/route.js` + `app/api/pophousing/update/route.js` (note: sibling routes use kebab dirs like `app/api/housing-stress/`) | `app/api/housing-market/route.js` + `.../update/route.js` (slug to confirm) |
+| API route | `app/api/pophousing/route.js` (note: sibling routes use kebab dirs like `app/api/housing-stress/`) | `app/api/housing-market/route.js` (slug to confirm) |
 | Field-type + format helpers | `lib/visualization/fieldTypes.js`, `formatters.js` | Reused, not duplicated |
 
 > [!note] Two naming conventions coexist for API routes
@@ -116,11 +116,11 @@ The section that turns the cleaned CSV into charts, driven directly by the visua
 
 ### API routes
 
-`app/api/housing-market/route.js` as the thin orchestrator dispatching on `view` (patterned on the pophousing route's `VIEWS` switch and parameter validation) plus `app/api/housing-market/update/route.js` for the refresh trigger, since the topic is refreshable.
+`app/api/housing-market/route.js` as the thin orchestrator dispatching on `view` (patterned on the pophousing route's `VIEWS` switch and parameter validation).
 
 ### Client schema
 
-`lib/visualization/moduleSchemas/housingMarket.js` exporting `HOUSING_MARKET_SCHEMA` with `id`, `label`, `apiPath`, the `fields` catalog (each measure built via a `measure()` helper carrying `unit`, `comparisonGroup`, `transforms`, and `chartRoles`, gating growth/index transforms per measure and encoding roles per measure), `canonicalColumns`, `numericColumns`, `curatedMeasures`, `subsets` (the geographic levels), `refreshable: true`, and a monthly temporal range. Registered in `lib/visualization/moduleRegistry.js`.
+`lib/visualization/moduleSchemas/housingMarket.js` exporting `HOUSING_MARKET_SCHEMA` with `id`, `label`, `apiPath`, the `fields` catalog (each measure built via a `measure()` helper carrying `unit`, `comparisonGroup`, `transforms`, and `chartRoles`, gating growth/index transforms per measure and encoding roles per measure), `canonicalColumns`, `numericColumns`, `curatedMeasures`, `subsets` (the geographic levels), and a monthly temporal range. Registered in `lib/visualization/moduleRegistry.js`.
 
 ### Temporal control and presets
 

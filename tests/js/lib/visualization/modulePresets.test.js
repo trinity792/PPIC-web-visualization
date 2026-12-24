@@ -1,5 +1,5 @@
 /**
- * Tests for module-aware presets - Phase 6. A preset is data, not component
+ * Tests for module-aware presets. A preset is data, not component
  * code: module schemas may contribute schema.presets entries, and each preset's
  * embedded config should validate against that module schema.
  */

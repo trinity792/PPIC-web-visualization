@@ -53,7 +53,7 @@ it("asks for fewer categories when the minimum bar width cannot fit", () => {
   expect(container.querySelectorAll('[data-mark="bar"]')).toHaveLength(0);
 });
 it("draws no vertical grid lines", () => expect(draw().container.querySelectorAll('[data-grid="vertical"]')).toHaveLength(0));
-// Owner decision 2026-09-30: left-aligned, as PPIC's published charts show
+// Left-aligned, as PPIC's published charts show
 // (the style guide shows right-aligned).
 it("draws horizontal bars with left-aligned labels", () => {
   const { container } = draw({ orientation: "horizontal" });
@@ -87,7 +87,7 @@ it("shows the bar's value on hover", () => {
   expect(screen.getByRole("tooltip")).toHaveTextContent("Latina Women");
 });
 
-// ── Added 2026-09-30 (owner decisions from the PPIC bar references) ──
+// ── Layouts from the PPIC bar references ──
 const onlyLatina = () => ({ comparisons: [comparisons[0]] });
 const insideLabels = container => [...container.querySelectorAll('[data-mark="value-label"][data-placement="inside"]')];
 
@@ -143,11 +143,13 @@ it("draws the zero line as an axis line when values go negative", () => {
   expect(model.valueAxis.domain[0]).toBeLessThan(0);
   expect(container.querySelector('[data-mark="axis-line"]')).toHaveAttribute("data-value", "0");
 });
-it("draws divider lines between nested groups", () => {
+it("names the place and the group in one label row on vertical bars", () => {
   const rows = observations.filter(r => r.comparisonId !== "black" && [2020, 2025].includes(r.period));
   const { container } = draw({ barColorBy: "period" }, { observations: rows });
-  expect(container.querySelectorAll('[data-mark="group-label"]')).toHaveLength(2);
-  expect(container.querySelectorAll('[data-mark="group-divider"]').length).toBeGreaterThan(0);
+  const labels = [...container.querySelectorAll('[data-mark="category-label"]')];
+  expect(labels.map(l => l.textContent.replace(/\s+/g, ""))).toEqual(["SanFranciscoLatinaWomen", "SanFranciscoWhiteWomen", "LosAngelesLatinaWomen", "LosAngelesWhiteWomen"]);
+  expect(new Set(labels.map(l => l.getAttribute("y"))).size).toBe(1);
+  expect(container.querySelectorAll('[data-mark="group-label"], [data-mark="group-divider"]')).toHaveLength(0);
 });
 it("draws bold group headers for nested horizontal rows", () => {
   const rows = observations.filter(r => r.comparisonId !== "black" && [2020, 2025].includes(r.period));
@@ -200,7 +202,7 @@ it("moves between bars with the arrow keys", () => {
   expect(container).toBeTruthy();
 });
 
-// ── Hover, as PPIC's published bar charts do it (owner, 2026-09-30) ──
+// ── Hover, as PPIC's published bar charts do it ──
 // Several series: the hovered series stays, the others fade to a 30% tint,
 // and every bar of the hovered series shows its value. One series: the
 // hovered bar darkens (official orange to official red) and shows its value
@@ -247,7 +249,7 @@ it("fades the other series and labels every bar of the hovered one", () => {
   expect(screen.getByRole("tooltip")).toHaveTextContent("50,000");
   expect([...container.querySelectorAll('[data-mark="hover-label"]')].map(l => l.textContent)).toEqual(["2,520,000"]);
 });
-// Owner, 2026-09-30: hovering a stacked segment showed nothing when its value
+// Hovering a stacked segment showed nothing when its value
 // did not fit inside it.
 it("shows a stacked segment's value beside the segment when it does not fit inside", () => {
   const { container } = draw({ stackMode: "stacked" });
@@ -304,7 +306,7 @@ it.each([
   expect(screen.getByRole("tooltip").style.color).toBe("rgb(108, 112, 117)");
   expect(container.querySelector('[data-mark="hover-label"]')).toHaveTextContent("40%");
 });
-// Owner, 2026-09-30: hover numbers take the hovered bar's color.
+// Hover numbers take the hovered bar's color.
 it("writes hover numbers in the hovered bar's color", () => {
   const { container } = draw();
   hover(container, "latina|06075|2025");
@@ -324,7 +326,7 @@ it("fades the other series in the key, as on the bars", () => {
   const entries = [...container.querySelectorAll('[data-key-position="right"] li')];
   expect(entries.map(li => [li.textContent, li.hasAttribute("data-faded")])).toEqual([["Latina Women", true], ["White Women", false]]);
 });
-// Owner, 2026-09-30: the category labels are gray enough already, so only the
+// The category labels are gray enough already, so only the
 // hovered one changes.
 it("bolds the hovered category label and leaves the others as they are", () => {
   const { container } = draw({}, onlyLatina());
@@ -350,7 +352,7 @@ it("hides the faded series' value labels while another series is hovered", () =>
   expect(series.every(id => id === "latina::2025")).toBe(true);
 });
 
-// ── Owner, 2026-09-30: angle sparse labels; name one series' value in the key ──
+// ── Angle sparse labels; name one series' value in the key ──
 it("angles category labels 45 degrees when the bars have room", () => {
   const regions = ["Bay Area", "Central Coast", "Far North", "Inland Empire", "Los Angeles (Regional)", "North San Joaquin Valley", "Sacramento (Regional)", "San Diego (Regional)", "South San Joaquin Valley"];
   const rows = regions.map((name, i) => ({ ...input("bar").observations[0], geographyId: `r${i}`, geographyLabel: name, value: 1000000 + i * 100000 }));

@@ -227,7 +227,7 @@ describe("manual encoding (autoBind: false)", () => {
 });
 
 /**
- * Workstream D. A map-shaped chart can only draw a level we hold geometry for,
+ * A map-shaped chart can only draw a level we hold geometry for,
  * and the level lives in `filters.subset` — pinning the Geographic Level select
  * alone left the config on whatever level the reader was already on, and the
  * geography API answers 400 for a level with no shapes.
@@ -334,7 +334,7 @@ describe("reduceChartConfig — the geometry level a map needs", () => {
     expect(stayed.question.source).toBe("DoF");
   });
 
-  // 2026-09-29: Ranked values could not be switched off once set.
+  // Ranked values could not be switched off once set.
   it("removes a v3 ranking when SET_RANKING is Off (topN null)", () => {
     const v3 = {
       version: 3,
@@ -1021,7 +1021,7 @@ describe("reduceChartConfig — v2 actions", () => {
   });
 });
 
-// Workstream Q: a module question can hold extra measures for a chart's roles.
+// A module question can hold extra measures for a chart's roles.
 describe("reduceChartConfig — several measures (Workstream Q)", () => {
   const pointSpec = (chartType, outcomes, calculation = { id: "actual", params: {} }) => ({
     version: 3,

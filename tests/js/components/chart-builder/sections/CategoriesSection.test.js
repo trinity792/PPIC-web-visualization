@@ -1,4 +1,4 @@
-/** Standalone/non-geographic category controls retained by the overhaul. */
+/** Standalone/non-geographic category controls. */
 
 import React from "react";
 

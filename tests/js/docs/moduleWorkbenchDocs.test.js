@@ -1,4 +1,4 @@
-/** Phase 11 documentation and changelog acceptance contract. */
+/** Documentation and changelog acceptance contract. */
 
 /* global process */
 
@@ -52,8 +52,6 @@ describe("module workbench documentation", () => {
     expect(metadata["Content Type"]).toMatch(
       /implementation plan|as-built|specification|reference|guide/i,
     );
-    // Finalized for the 2026-07 overhaul; back to Updating since the
-    // 2026-09-14 v3 cutover, until its spec-v2 sections are rewritten.
     expect(["Finalized", "Updating"]).toContain(metadata.Status);
     expect(metadata["Date Published"]).toMatch(/July 27, 2026|2026-07-27/i);
   });
@@ -102,9 +100,6 @@ describe("module workbench documentation", () => {
   });
 });
 
-// Folded in from the retired graphEditorPhase7Docs.test.js. Its assertions about
-// the graph-editor guide's own body went with the guide, which was archived as a
-// digest on 2026-07-28; these projectSpec guarantees outlived it and still hold.
 describe("projectSpec Frontend Architecture", () => {
   const doc = fs.readFileSync(projectSpecPath, "utf8");
   const frontend = section(

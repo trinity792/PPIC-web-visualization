@@ -2,6 +2,7 @@ from unittest.mock import Mock
 
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.acquisition import source_fallback
 
 

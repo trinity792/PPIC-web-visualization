@@ -1,21 +1,14 @@
 ---
 name: markdown-skill
 description: >
-  Enforces structure, formatting, and consistency conventions for all Markdown documentation
-  files in the project. Use this skill for ANY documentation task -- writing new docs, editing
-  existing ones, creating refactoring plans, agent instructions, guides, or any .md file under
-  docs/. Triggers on: "write a doc", "create a guide", "document this", "write up notes",
-  "refactoring plan", "update the docs", ".md", "markdown", or any request to create or modify
-  a documentation file. This skill defines HOW documentation files are structured, HOW they
-  use frontmatter, callouts, and cross-references, and WHAT rendering constraints to respect.
-  Always consult this skill even for small doc edits -- consistent formatting matters at every
-  scale. Works alongside python-skill.md (which governs .py files) and
-  frontend-skill.md (which governs .js/.jsx files).
+  Conventions for this repository's documentation: frontmatter, headings, callouts, and
+  links that render in both Obsidian and the /documents page. Use when creating or
+  changing a .md file under docs/.
 Topic: Skill Guide
 Content Type: agent instructions
 pinned: false
 Date Published: July 04, 2026
-Last Updated: 09/18/2026 - 02:50 PM
+Last Updated: 12/23/2026 - 01:30 PM
 Status: Updating
 ---
 
@@ -194,7 +187,7 @@ When bullets are appropriate, each item should be at least one full sentence. Si
 
 ### Punctuation
 
-- Use standard hyphens (`-`), not em dashes, for parenthetical asides and ranges. This is a project-wide preference.
+- Use standard hyphens (`-`), not em dashes, for parenthetical asides and ranges. This applies to Markdown files; Python and JavaScript file headers keep their em dash.
 - Use the Oxford comma in lists.
 - Period-terminate list items that are full sentences. Fragment items (in tables, inventories) do not need periods.
 
@@ -430,68 +423,4 @@ Use GFM checkboxes (`- [ ]` / `- [x]`) for actionable task lists. Obsidian rende
 - **Orphan sections.** Every H2 should have content under it. An H2 followed immediately by an H3 with no introductory text reads as a structural accident. Add at least one sentence introducing what the section covers.
 - **Giant paragraphs without visual breaks.** Technical documentation benefits from tables, code blocks, callouts, and short paragraphs. A 15-line paragraph without any structural aid is hard to scan.
 - **Leaving `Last Updated` stale.** If you edit a document substantively, update the frontmatter timestamp. A reader who sees "Last Updated: 06/22/2026" on a document that discusses July events will not trust the rest of it.
-- **Em dashes.** Use hyphens for parenthetical asides and compound modifiers. This is a project-wide style preference.
-
----
-
-## Quick Reference: Frontmatter for Each Content Type
-
-### Refactoring Plan
-
-```yaml
----
-Topic: tbd
-Content Type: refractor plan
-pinned: false
-description: "Refactoring plan for migrating the legacy X topic into the V3 architecture."
-Date Published: June 30, 2026
-Last Updated: 06/30/2026 - 10:17 AM
-Status: Draft
----
-```
-
-A refactoring plan starts as `Draft` while it is being written against the legacy topic, moves to `Updating` once the migration is underway and the plan reflects what was actually built, and ends at `Finalized` when the topic ships.
-
-### Agent Instructions
-
-```yaml
----
-Topic: tbd
-Content Type: agent instructions
-pinned: false
-description: "Top-level orientation for AI agents working on the PPIC V3 migration."
-Date Published: June 22, 2026
-Last Updated: 06/30/2026 - 10:17 AM
-Status: Updating
----
-```
-
-### Human-Readable Guide
-
-```yaml
----
-Topic: AI
-Content Type: guide
-pinned: true
-description: "Comparative guide to AI tools for research and policy workflows."
-Date Published: June 30, 2026
-Last Updated: 07/02/2026 - 12:04 PM
-Status: Finalized
----
-```
-
-### Project Specification
-
-```yaml
----
-Topic: tbd
-Content Type: project specification
-pinned: true
-description: "The single source of truth for the project's specification, architecture, and API reference."
-Date Published: June 23, 2026
-Last Updated: 07/03/2026 - 08:45 PM
-Status: Updating
----
-```
-
----
+- **Em dashes.** Use hyphens for parenthetical asides and compound modifiers in Markdown files.

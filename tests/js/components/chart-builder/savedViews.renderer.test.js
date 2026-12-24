@@ -22,7 +22,7 @@ it("ignores removed settings in an old view", () => {
   expect(restored).not.toHaveProperty("ok", false);
   expect(restored.question.comparisons[0]).toMatchObject({ customLabel: "Latina Women", color: "Orange" });
   // The drawing-side no-effect assertion lives in settingsCoverage.test.js;
-  // preserving inert legacy keys here is allowed by the plan.
+  // preserving inert old keys here is allowed.
   expect(restored.presentation.comparisonVisibility?.latina).not.toBe(false);
 });
 it.each(["dumbbell", "dotPlot", "forest"])("keeps hidden settings through save and reopen: %s", type => {

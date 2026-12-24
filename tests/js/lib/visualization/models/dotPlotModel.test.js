@@ -15,7 +15,6 @@ it("labels only the chosen series", () => {
 });
 it("uses the standard dot size when none is saved", () => expect(buildDotPlotModel(input("dotPlot")).points.map(p => p.radius)).toEqual([4.5,4.5,4.5,4.5]));
 
-// Renderer plan G, as built 2026-10-05.
 it("draws one dot per period, Navy then Orange, when one comparison spans two periods", () => {
   const rows = observations.filter(r => r.comparisonId === "latina" && [2020, 2030].includes(r.period));
   const model = buildDotPlotModel(input("dotPlot", { observations: rows, comparisons: [comparisons[0]] }));

@@ -57,7 +57,7 @@ describe("DatasetsSection", () => {
   it("selects exactly one dataset with one SET_FILTER dispatch", async () => {
     const user = userEvent.setup();
     render(<DatasetsSection />);
-    // One dataset at a time: radio buttons, never checkboxes (owner rule, 2026-11-20).
+    // One dataset at a time: radio buttons, never checkboxes.
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     const dof = screen.getByRole("radio", { name: "CA Department of Finance" });
     const census = screen.getByRole("radio", { name: "US Census" });

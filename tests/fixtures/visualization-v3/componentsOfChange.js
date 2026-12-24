@@ -1,6 +1,5 @@
 /**
- * Shared Components of Change fixture for the v3 visualization backend
- * (implementation plan, Workstream F).
+ * Shared Components of Change fixture for the visualization tests.
  *
  * Companion to `projections.js`. Where the Projections fixture carries the
  * demographic strata, aggregates, and projected values, this one carries the

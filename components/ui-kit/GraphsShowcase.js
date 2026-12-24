@@ -5,7 +5,7 @@
  * and their visual properties.
  *
  * Each specimen goes through the same model builders, ChartFrame, and
- * ChartRenderer as the editor (renderer plan O), so the UI Kit shows exactly
+ * ChartRenderer as the editor, so the UI Kit shows exactly
  * what users get. The key swatches below each chart are read from the built
  * model, so they cannot drift from the drawing.
  *

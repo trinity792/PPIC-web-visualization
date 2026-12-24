@@ -2,12 +2,12 @@ from datetime import date
 
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.enrichment.pace_metrics import (
-    parse_date_column,
     derive_pace_metrics,
     derive_time_elapsed,
+    parse_date_column,
 )
-
 from scripts.unit_tests.rhna_progress.helpers import long_frame, long_row, schema_config
 
 

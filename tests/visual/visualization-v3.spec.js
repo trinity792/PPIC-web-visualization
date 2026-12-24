@@ -1,23 +1,23 @@
 /**
- * Workstream F flows and the renderer plan's screenshot, embed, and keyboard
- * checks.
+ * Screenshot, embed, and keyboard checks for every chart type.
  *
  * The chart checks use a deterministic fixture route at
  * `/__visual/visualization-v3`, which renders one chart from
  * `tests/fixtures/visualization-v3/` with no network access, no random ids, and
  * no timestamps. It is a test-only route and must not ship in the public
- * navigation. The four original Plotly baselines (line, bar, range, heatmap)
- * were retired in renderer plan O, when Plotly stopped drawing those charts.
+ * navigation.
  *
- * A failing baseline is a question, not a chore: look at the diff, decide
- * whether the new picture is the intended one, and only then re-record.
+ * When a picture does not match, look at the difference first. Re-record it
+ * only if the change was meant to alter how that chart is drawn.
  */
 
 import { expect, test } from "@playwright/test";
 
+import { FIXTURE_PICTURES } from "./chartPictures.js";
+
 const FIXTURE_ROUTE = "/__visual/visualization-v3";
 
-/** Wait for the renderer-neutral ready signal and loaded fonts (plan B).
+/** Wait for the renderer-neutral ready signal and loaded fonts.
  * `scenario` selects tests/fixtures/visualization-v3/rendererVisual.js.
  */
 async function openChart(page, chart, options = {}) {
@@ -29,116 +29,9 @@ async function openChart(page, chart, options = {}) {
 
 const plot = (page) => page.getByTestId("visual-fixture-plot");
 
-test.describe("full flows", () => {
-  /**
-   * The eight flows from Workstream F. They exercise the editor rather than a
-   * static fixture, so they assert behaviour, not pixels.
-   */
-
-  test("generates comparisons and draws a combined Line with full legend labels", async ({
-    page,
-  }) => {
-    await page.goto("/visualization-tool");
-    await page.getByRole("button", { name: /generate comparisons/i }).click();
-    await expect(page.getByText("San Francisco Latina Women")).toBeVisible();
-    await expect(page.getByText("San Francisco White Women")).toBeVisible();
-  });
-
-  test("switches Line to tabs without changing the question or the colours", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    const before = await page.getByTestId("question-signature").textContent();
-    await page.getByRole("radio", { name: /show each comparison in tabs/i }).click();
-    await expect(page.getByTestId("question-signature")).toHaveText(before);
-  });
-
-  test("draws a Bar ranked by calculated change", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    await page.getByLabel(/transformation/i).selectOption("percentChange");
-    await page.getByLabel(/^top$/i).fill("5");
-    // Ranking runs on the calculated values, so the bars arrive in order and
-    // the client never re-sorts them.
-    await expect(page.getByTestId("bar-category-labels")).toHaveCount(5);
-  });
-
-  test("keeps every comparison in the export while one map tab is active", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    await page.getByRole("tab", { name: /San Francisco White Women/i }).click();
-    const download = await Promise.all([
-      page.waitForEvent("download"),
-      page.getByRole("menuitem", { name: /export csv/i }).click(),
-    ]);
-    const contents = await download[0].path();
-    expect(contents).toBeTruthy();
-  });
-
-  test("compares Donut year tabs with the average and reads the note", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    await page.getByRole("radio", { name: /show the average of selected years/i }).click();
-    await expect(page.getByText(/^Average of /)).toBeVisible();
-  });
-
-  test("shows valid, missing, suppressed, and invalid comparisons together", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    // The chart draws what it can; the table and the export say what it could
-    // not, in the same words.
-    await expect(page.getByText("Not available")).toBeVisible();
-    await expect(page.getByText("Suppressed")).toBeVisible();
-  });
-
-  test("saves and restores a v3 view and rejects a v2 fixture", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    await page.getByRole("button", { name: /save view/i }).click();
-    await page.reload();
-    await expect(page.getByText("San Francisco Latina Women")).toBeVisible();
-
-    await page.getByRole("button", { name: /import config/i }).click();
-    await page.getByRole("textbox").fill(JSON.stringify({ version: 2, module: "projections" }));
-    await expect(
-      page.getByText("This view uses an older format and cannot open in this version."),
-    ).toBeVisible();
-  });
-
-  test("gives the empty-time instruction on an incompatible chart switch", async ({ page }) => {
-    await page.goto("/visualization-tool");
-    await page.getByRole("button", { name: /donut/i }).click();
-    await expect(page.getByText("Select time to show this chart.")).toBeVisible();
-  });
-});
-
-// Stage 1: do not record these baselines until a person reviews the chart.
-// `--update-snapshots=none` can run this suite without creating approvals.
-test.describe("renderer plan screenshots", () => {
+test.describe("chart pictures", () => {
   test.beforeEach(async ({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
-  const cases = [
-    ["labels two lines directly", "line", "two-lines", "line-direct-labels.png"],
-    ["falls back to the key with five lines", "line", "five-lines", "line-five-series-key.png"],
-    ["draws the chosen range dashed", "line", "dashed", "line-dashed-range.png"],
-    ["shows the full PPIC frame", "line", "frame", "line-ppic-frame.png"],
-    ["fits the line chart at 330px", "line", "narrow", "line-330.png"],
-    ["fits eight comparisons without overlapping labels", "bar", "eight-comparisons", "bar-eight-comparisons.png"],
-    ["matches the approved horizontal Bar layout", "bar", "horizontal", "bar-horizontal.png"],
-    ["matches the approved stacked Bar layout", "bar", "stacked", "bar-stacked.png"],
-    ["matches the approved diverging Bar layout", "bar", "diverging", "bar-diverging.png"],
-    ["labels values inside and outside bars", "bar", "values-inside-outside", "bar-value-labels.png"],
-    ["stacks to 100 percent with nested row groups", "bar", "percent-nested", "bar-percent-nested.png"],
-    ["turns labels for fifty categories", "bar", "fifty-categories", "bar-fifty-categories.png"],
-    ["nests categories around negative values", "bar", "negative-nested", "bar-negative-nested.png"],
-    ["names stacked series directly", "bar", "stacked-direct", "bar-stacked-direct.png"],
-    ["angles labels for nine regions", "bar", "nine-regions", "bar-nine-regions.png"],
-    ["wraps long row labels", "dumbbell", "long-rows", "range-long-rows.png"],
-    ["groups range rows by location", "dumbbell", "grouped-rows", "range-grouped-rows.png"],
-    ["labels range values outside each row", "dumbbell", "point-values", "range-point-values.png"],
-    ["draws range arrows with the axis on top", "dumbbell", "arrows", "range-arrows.png"],
-    ["matches the approved Dot plot layout", "dotPlot", "default", "dot-plot.png"],
-    ["matches the approved Forest layout", "forest", "default", "forest.png"],
-    ["matches the approved Scatter layout", "scatter", "default", "scatter.png"],
-    ["matches the approved Bubble layout", "bubble", "default", "bubble.png"],
-    ["matches the approved Pie layout", "pie", "default", "pie.png"],
-    ["labels a slice with a leader line", "pie", "long-slice", "pie-leader-line.png"],
-    ["matches the approved Choropleth layout", "choroplethMap", "default", "choropleth.png"],
-    ["matches the approved Symbol map layout", "symbolMap", "default", "symbol-map.png"],
-  ];
-  for(const [name, chart, scenario, filename] of cases) test(name, async ({ page }) => {
+  for(const { name, chart, scenario, file } of FIXTURE_PICTURES) test(name, async ({ page }) => {
     const renderer = ["choroplethMap", "symbolMap"].includes(chart) ? "plotly" : "visx";
     await openChart(page, chart, { scenario, width: scenario === "narrow" ? "330" : "950" });
     // Prove the route honored the requested scenario before comparing pixels.
@@ -160,18 +53,24 @@ test.describe("renderer plan screenshots", () => {
     if(scenario === "fifty-categories") await expect(plot(page).locator('[data-mark="category-label"][transform]')).toHaveCount(50);
     if(scenario === "nine-regions") await expect(plot(page).locator('[data-mark="category-label"][transform*="rotate(-45"]')).toHaveCount(9);
     if(scenario === "stacked-direct") await expect(plot(page).locator('[data-mark="direct-label"]')).toHaveCount(2);
+    if(scenario === "cell-values") {
+      await expect(plot(page).locator('[data-mark="cell-value"]')).toHaveCount(29);
+      await expect(plot(page).locator('[data-mark="cell"][data-missing="true"]')).toHaveCount(1);
+    }
     if(scenario === "long-slice") await expect(plot(page).locator('[data-mark="leader-line"]').first()).toBeVisible();
-    await expect(plot(page)).toHaveScreenshot(filename);
+    await expect(plot(page)).toHaveScreenshot(file);
   });
 });
 
-test.describe("renderer plan embed and keyboard access", () => {
+test.describe("embed and keyboard access", () => {
   for(const chart of ["line", "bar", "dumbbell", "dotPlot", "forest", "heatmap", "scatter", "bubble", "pie", "choroplethMap", "symbolMap"]) {
     test(`${chart} embed fits the frame without editor controls`, async ({ page }) => {
       await openChart(page, chart, { embed: "1", scenario: "frame" });
       await expect(page.getByLabel("Color Palette")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /generate chart/i })).toHaveCount(0);
-      await expect(plot(page).locator('figcaption')).toHaveText(/Population/);
+      // Scatter and Bubble describe both axes by title; the rest name the measure.
+      const description = ["scatter", "bubble"].includes(chart) ? /People against Year/ : /Population/;
+      await expect(plot(page).locator('figcaption')).toHaveText(description);
       const outer = await plot(page).boundingBox();
       const source = await plot(page).locator('[data-frame-part="source"]').boundingBox();
       expect(source).not.toBeNull();

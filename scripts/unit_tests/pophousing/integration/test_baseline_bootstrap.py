@@ -10,13 +10,13 @@ the seed logic surfaces here.
 
 import pandas as pd
 
+from lib.pophousing_config import HISTORICAL_FILE_CONFIG
 from scripts.pophousing.config.schemas import get_schema_config
 from scripts.pophousing.historical import build_baseline as bb
 from scripts.pophousing.historical.baseline_metadata import check_baseline_freshness
 from scripts.pophousing.validation.historical_data_validator import (
     validate_historical_housing_data,
 )
-from lib.pophousing_config import HISTORICAL_FILE_CONFIG
 
 
 def _fixture_current_output():

@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.projections.cleaning.race_ethnicity_mapping import (
     P3_RACE7_CODE_MAP,
     get_canonical_race_groups,

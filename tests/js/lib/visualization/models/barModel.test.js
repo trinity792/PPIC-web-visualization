@@ -35,7 +35,7 @@ it("colors bars by threshold", () => {
   expect(model.bars.find(b => b.value === 63000).color).toBe("#293B54");
 });
 
-// ── Added 2026-09-30 (owner decisions from the PPIC bar references) ──
+// ── Layouts from the PPIC bar references ──
 // Fixture values, 2025: San Francisco Latina 50,000 and White 63,000;
 // Los Angeles Latina 2,520,000 and White 1,188,000.
 const twoPeriods = () => observations.filter(r => r.comparisonId !== "black" && [2020, 2025].includes(r.period));
@@ -62,7 +62,7 @@ it("sorts stacked bars by their totals", () => {
   expect(buildBarModel(input("bar", { observations: crossingRows, appearance: { sort: "descending" } })).categories).toEqual(["B", "A"]);
   expect(buildBarModel(input("bar", { observations: crossingRows, appearance: { sort: "descending", stackMode: "stacked" } })).categories).toEqual(["A", "B"]);
 });
-// Owner, 2026-09-30: the order of the bars within each group is the reader's.
+// The order of the bars within each group is the reader's.
 it("orders the series within each group by a dragged order, keeping their colors", () => {
   const model = buildBarModel(input("bar", { appearance: { seriesOrder: ["White Women", "Latina Women"] } }));
   expect(model.series.map(s => [s.label, s.color])).toEqual([["White Women", "#293B54"], ["Latina Women", "#CA4F1A"]]);
@@ -85,22 +85,35 @@ it("puts periods along the axis when Bars along is Periods", () => {
   expect(model.categories).toEqual(["2020", "2025"]);
   expect(model.series.map(s => s.label)).toEqual(["San Francisco Latina Women", "Los Angeles Latina Women", "San Francisco White Women", "Los Angeles White Women"]);
 });
-it("nests the inner category under each location", () => {
+it("names the place and the inner category in one label on vertical bars", () => {
   const byPeriod = buildBarModel(input("bar", { observations: twoPeriods(), appearance: { barColorBy: "period" } }));
   expect(byPeriod.series.map(s => s.label)).toEqual(["2020", "2025"]);
-  expect(byPeriod.groups.map(g => g.label)).toEqual(["San Francisco", "Los Angeles"]);
-  expect(byPeriod.categories).toEqual(["Latina Women", "White Women", "Latina Women", "White Women"]);
+  expect(byPeriod.groups).toEqual([]);
+  expect(byPeriod.categories).toEqual(["San Francisco Latina Women", "San Francisco White Women", "Los Angeles Latina Women", "Los Angeles White Women"]);
   const byComparison = buildBarModel(input("bar", { observations: twoPeriods(), appearance: { barColorBy: "comparison" } }));
   expect(byComparison.series.map(s => s.label)).toEqual(["Latina Women", "White Women"]);
-  expect(byComparison.categories).toEqual(["2020", "2025", "2020", "2025"]);
+  expect(byComparison.categories).toEqual(["San Francisco 2020", "San Francisco 2025", "Los Angeles 2020", "Los Angeles 2025"]);
   expect(byComparison.series.map(s => s.color)).toEqual(["#CA4F1A", "#293B54"]);
+});
+it("lists the inner categories under a header per location on horizontal bars", () => {
+  const model = buildBarModel(input("bar", { observations: twoPeriods(), appearance: { barColorBy: "period", orientation: "horizontal" } }));
+  expect(model.groups.map(g => g.label)).toEqual(["San Francisco", "Los Angeles"]);
+  expect(model.categories).toEqual(["Latina Women", "White Women", "Latina Women", "White Women"]);
+});
+it("names a place once: not when it is the only one, and not when the comparison's label starts with it", () => {
+  const appearance = { barColorBy: "period" };
+  const onePlace = twoPeriods().filter(r => r.geographyLabel === "San Francisco");
+  expect(buildBarModel(input("bar", { observations: onePlace, appearance })).categories).toEqual(["Latina Women", "White Women"]);
+  const named = input("bar", { observations: twoPeriods(), appearance });
+  named.comparisons = named.comparisons.map((c, i) => (i ? c : { ...c, customLabel: "San Francisco Latina Women" }));
+  expect(buildBarModel(named).categories[0]).toBe("San Francisco Latina Women");
 });
 it("keeps today's series and colors when Color bars by is not saved", () => {
   const value = input("bar", { observations: twoPeriods() });
   const model = buildBarModel(value);
   expect(model.series.map(s => s.label)).toEqual(["Latina Women · 2020", "Latina Women · 2025", "White Women · 2020", "White Women · 2025"]);
   expect(model.groups).toEqual([]);
-  // The colors the Plotly bar drew before renderer plan O removed it.
+  // One palette color per comparison and period, in order.
   expect(model.series.map(s => s.color)).toEqual(["#CA4F1A", "#293B54", "#CCCB74", "#44AFD0"]);
 });
 it("labels only the chosen series", () => {
@@ -133,7 +146,7 @@ it("gives every bar a stable key", () => {
 });
 // Pasted data fills geographyId with the comparison's label, so a key built
 // geography-first repeated across every category of one comparison (a React
-// duplicate-key error on a Job × Nation table, 2026-10-14).
+// duplicate-key error on a Job × Nation table).
 const TIPPING = {
   columns: [{ name: "Job", type: "text" }, { name: "Nation", type: "text" }, { name: "Tip", type: "number" }],
   rows: [["Waiters", "Britain", "59"], ["Waiters", "USA", "77"], ["Barbers", "Britain", "38"], ["Barbers", "USA", "65"]],
@@ -164,7 +177,7 @@ it("ignores a saved mirror setting", () => {
   expect(JSON.stringify(buildBarModel(input("bar", { appearance: { mirror: true } })))).toBe(JSON.stringify(buildBarModel(input("bar"))));
 });
 
-// ── Owner, 2026-09-30: one series' key names what the bars measure ──
+// ── One series' key names what the bars measure ──
 it("names a single series' key entry after the value axis", () => {
   const one = buildBarModel(input("bar", { comparisons: [comparisons[0]] }));
   expect(one.key.entries.map(e => e.label)).toEqual(["People"]);

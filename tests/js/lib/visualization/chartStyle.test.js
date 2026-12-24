@@ -2,7 +2,6 @@ import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHART_STYLE } from "@/lib/visualization/chartStyle";
 import { COLORS } from "@/lib/constants";
-// The object shape below is the proposed public contract for Workstream A.
 describe("PPIC chart style", () => {
   it("uses Proxima Nova for every chart text role", () => {
     for (const role of ["title", "subtitle", "keyTitle", "key", "eyebrow", "axis", "dataLabel", "source"]) expect(CHART_STYLE.text[role].fontFamily).toBe("proxima-nova, sans-serif");

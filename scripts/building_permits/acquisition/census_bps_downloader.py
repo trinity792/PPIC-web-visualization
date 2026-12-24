@@ -19,7 +19,7 @@ from io import BytesIO
 
 import pandas as pd
 
-from scripts.shared.downloads.http_downloads import HTTPDownloadError, fetch_response
+from scripts.shared.downloads.http_downloads import HTTPDownloadError, fetch_response, is_missing_file_error
 
 """
 ========================================================================================================================
@@ -32,21 +32,6 @@ class BPSMonthUnavailableError(RuntimeError):
     """Raised when a requested month's file is not published (HTTP 404 / missing file). Distinct from a parse failure. Test file: scripts/unit_tests/building_permits/acquisition/test_census_bps_downloader.py"""
 
 
-def _is_missing_file_error(error):
-    """Return True when an HTTP failure indicates a missing file rather than a transient fault.
-
-    Prefers the structured status code carried by HTTPDownloadError (error.status_code == 404)
-    so a "not published" month is distinguished from a transient network fault by the actual
-    HTTP status rather than by sniffing the message text. Falls back to a message match only
-    when no status code is present (e.g. a hand-built error in a test).
-    """
-    status_code = getattr(error, "status_code", None)
-    if status_code is not None:
-        return status_code == 404
-    message = str(error)
-    return "404" in message or "Not Found" in message
-
-
 def _download_month(url_pattern_key, year, month, source_settings, headers, timeout):
     """Download and parse one monthly spreadsheet, translating a 404 into BPSMonthUnavailableError."""
     yyyymm = f"{year}{month:02d}"
@@ -55,7 +40,7 @@ def _download_month(url_pattern_key, year, month, source_settings, headers, time
     try:
         response = fetch_response(url, headers, timeout)
     except HTTPDownloadError as error:
-        if _is_missing_file_error(error):
+        if is_missing_file_error(error):
             raise BPSMonthUnavailableError(f"BPS file unavailable for {yyyymm}: {error}") from error
         raise
 

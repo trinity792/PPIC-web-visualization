@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.geography.jurisdiction_crosswalk import (
     build_jurisdiction_crosswalk,
     load_jurisdiction_crosswalk,

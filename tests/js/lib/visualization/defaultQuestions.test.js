@@ -47,7 +47,7 @@ describe("the default v3 question every module opens on", () => {
         // rhnaProgress.js `time` comment) — resolves server-side instead.
         expect(spec.question.time, moduleId).toEqual({ contract: "snapshot" });
       } else if (moduleId === "zillow-affordability") {
-        // The owner's chosen opening view starts in 2015-01, not the 2012 series start.
+        // The opening view starts in 2015-01, not the 2012 series start.
         expect(spec.question.time).toEqual({
           contract: "range",
           startYear: "2015-01",

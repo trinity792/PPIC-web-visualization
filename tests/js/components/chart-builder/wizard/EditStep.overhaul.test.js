@@ -1,4 +1,4 @@
-/** Workstream F: the wizard Edit step mounts the shared editor sidebar. */
+/** The wizard Edit step mounts the shared editor sidebar. */
 
 import React from "react";
 

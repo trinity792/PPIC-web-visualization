@@ -58,12 +58,11 @@ Import the schema and add one `[<CONST_NAME>_SCHEMA.id]: <CONST_NAME>_SCHEMA` en
 
 ### 3. Server reader: `lib/data/<topic_snake>.js` (new)
 
-Server-only. Copy `lib/data/housing_stress.js` and drop what the topic doesn't need, such as its legacy-file merge:
+Server-only. Copy `lib/data/zillow_affordability.js` (about 40 lines) and change the names. It holds three things:
 
-- the data path `data/data-cleaned/<topic-slug>/<PascalName>_Current.csv`, read once and cached;
-- numeric parsing driven by the schema's `numericColumns`;
-- `queryLocations({ subset })` using `buildLocationList` from `lib/data/query_shapes.js`;
-- `queryFullTable({ subset, locations, full })` returning `{ records, … }`. The generic adapter loads every row through it with `full: true`.
+- the data path `data/data-cleaned/<topic-slug>/<PascalName>_Current.csv`, written out as literal strings so Next.js bundles the file;
+- `createCsvLoader` (`lib/data/csv.js`), which reads the file once and converts the schema's `numericColumns`. `Year` is read as a whole number by default; pass `integerColumns: []` when the topic has no `Year` column;
+- `createTopicQueries` (`lib/data/topicQueries.js`), which returns `queryLocations`, `queryPreview`, and `queryCsv`; export the result as `topicQueries`. Pass `yearOf` when the time column is not `Year`.
 
 ### 4. Adapter: `lib/data/visualization/moduleAdapters.js`
 
@@ -71,9 +70,10 @@ Add `export const <camelName>Adapter = genericModuleAdapter(<CONST_NAME>_SCHEMA,
 
 ### 5. API route: `app/api/<topic-slug>/route.js` (new)
 
-- `POST` → `handleQuestionPost(request, <camelName>Adapter)`. This is the path every chart uses.
-- `GET` supports only `view=locations` and `view=table` (the location picker and the full-table download), validates `subset` with `invalid()` from `lib/data/apiParams.js`, and returns errors as `{ error, source: "<topic-slug> API: …" }`.
-- Don't add the older chart-shaped GET views other topics still carry. They exist only for backward compatibility.
+Copy `app/api/zillow-affordability/route.js` and change the names. The two handlers it calls own all the validation and error responses:
+
+- `POST` → `handleQuestionPost(request, <camelName>Adapter)`. Every chart uses this.
+- `GET` → `handleTopicGet(request, { id, subsets, queries: topicQueries })`. It serves the location picker, the View Data preview, and the CSV download.
 
 ### 6. Default question: `lib/visualization/defaultQuestions.js`
 
@@ -110,7 +110,7 @@ Frontend tests live in `tests/js/`. Add the new topic wherever existing tests en
 | `tests/js/lib/visualization/topicRegistry.test.js` | add the expected registry entry |
 | `tests/js/lib/data/generic_modules_v3_route.test.js` | add `["<topic-slug>", <PASCAL>_POST]` to the default-question `it.each`, plus map-join rows if the topic has `Counties`, `Regions`, or `States` subsets |
 | `tests/js/lib/data/locations_view.test.js` | add the new route to the locations-view checks |
-| `tests/js/lib/data/<topic_snake>_route.test.js` (new) | model on `rhna_progress_route.test.js`: locations, table, subset validation, and the error envelope |
+| `tests/js/lib/data/<topic_snake>_route.test.js` (new) | model on `zillow_affordability_route.test.js`: locations, preview, subset validation, and the error envelope |
 
 Then run, from the project root:
 
@@ -135,7 +135,7 @@ All must pass. Run the backend suite too, as a guard that nothing on the data si
 
 ## Out of scope: record as hand-off items
 
-- Maps for geography the app has no shapes for. Shared map geometry covers California counties, PPIC regions, and US states only; cities, metros, and jurisdictions have no map.
+- Maps for geography the app has no shapes for. Shared map geometry covers California counties, metros, PPIC regions, and US states; cities and jurisdictions have no map.
 - A custom adapter, a new chart family, or a new editor setting.
 - Built-in views (`lib/visualization/builtInViews.js`) and landing-dashboard widgets.
-- Updating `projectSpec.md` (topic inventory, references, the "six topics" wording) and `docs/agent/AGENTS.md` (topic list).
+- Updating `projectSpec.md` (topic inventory, references, the topic count) and `AGENTS.md` (topic list).

@@ -1,5 +1,5 @@
 /**
- * Workstream A - lib/visualization/observationContract.js.
+ * Tests for lib/visualization/observationContract.js.
  *
  * One response shape serves every chart family, the data table, the exports,
  * and the accessible description. The contract's whole job is to keep two

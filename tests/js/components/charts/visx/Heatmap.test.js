@@ -14,7 +14,7 @@ it("shows no cell values by default", () => expect(draw().container.querySelecto
 it("shows each cell's value in the readable text color when on", () => {
   // The guide's Gray family, lightest to darkest: custom diverging stops must
   // be published shades (customDivergingScale), so #FFFFFF/#808080/#000000
-  // were ignored for the default ramp (renderer plan I, 2026-10-12).
+  // were ignored for the default ramp.
   const { container } = draw({ showCellValues: true, colorScale: "diverging", divergingStops: ["#EFF0F2", "#AFAEAD", "#191918"], decimalPlaces: 0 });
   const labels = container.querySelectorAll('[data-mark="cell-value"]');
   expect(labels).toHaveLength(4);

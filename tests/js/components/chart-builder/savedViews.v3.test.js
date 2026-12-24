@@ -1,11 +1,5 @@
 /**
- * Workstream H - the v3 saved-view namespace.
- *
- * Belongs to `savedViews.test.js` and folds back into it once
- * `lib/visualization/questionSpec.js` exists. It is a separate file only
- * because Vite resolves a dynamic import's static specifier at transform time,
- * so an unwritten module here would take the live v1/v2 saved-view tests down
- * with it - and those still protect shipping code.
+ * The v3 saved-view namespace.
  */
 
 import { beforeEach as v3BeforeEach, describe, expect, it } from "vitest";
@@ -17,7 +11,7 @@ v3BeforeEach(() => {
 });
 
 /**
- * Workstream H - the v3 namespace and the end of legacy conversion.
+ * The v3 namespace and the end of legacy conversion.
  *
  * `chartSpec.js` migrated v1 into v2 and preserved retired chart types so old
  * links kept rendering. That was correct for the prior requirement. It is not

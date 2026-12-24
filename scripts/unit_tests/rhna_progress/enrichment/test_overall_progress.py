@@ -2,11 +2,11 @@ from datetime import date
 
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.enrichment.overall_progress import (
     derive_overall_progress,
     mark_most_recent,
 )
-
 from scripts.unit_tests.rhna_progress.helpers import (
     INCOME_LEVELS,
     TIER_LEVELS,

@@ -51,7 +51,7 @@ it("includes a caption for screen readers", () => {
   expect(caption).not.toHaveAttribute("aria-hidden", "true");
 });
 
-// Owner decisions 2026-09-29: the source box can be switched off, and it cites
+// The source box can be switched off, and it cites
 // the topic's dataset rather than the Source filter value.
 it("leaves out the whole source and notes box when Show source and notes is off", () => {
   const { container } = render(frame({ appearance: { showSource: false } }));
@@ -64,7 +64,7 @@ it("cites the topic's dataset from its source citations", () => {
   expect(screen.queryByText(/DoF P-3/)).not.toBeInTheDocument();
 });
 
-// Owner decision 2026-09-29: the box matches PPIC's published (Datawrapper)
+// The box matches PPIC's published (Datawrapper)
 // standard, measured from ppic.org embeds.
 it("formats the source box as PPIC publishes it", () => {
   render(frame({ observations: [...lineRows, { ...lineRows[0], source: "Census cc-est" }] }));
@@ -95,7 +95,7 @@ it("fades the other series in the frame's key", () => {
   expect([...container.querySelectorAll('[data-key-position="top"] li')].map(li => li.hasAttribute("data-faded"))).toEqual([true, false]);
 });
 
-// Owner, 2026-10-01: tighter spacing than the guide's 48px, as PPIC publishes.
+// Tighter spacing than the guide's 48px, as PPIC publishes.
 it("puts 20px below the title block and 12px between a top key and the chart", () => {
   const legend = { position: "top", entries: [{ id: "a", label: "2020", color: "#2D4059" }] };
   const { container } = render(frame({ legend, height: 400 }));

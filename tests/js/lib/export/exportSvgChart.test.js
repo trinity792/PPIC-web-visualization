@@ -49,7 +49,7 @@ it.each([950,650,330])("draws at the chosen standard width: %s", async width => 
   expect(svg.documentElement.getAttribute("viewBox").split(/\s+/).map(Number)[2]).toBe(width);
 });
 it.each(VISX_TYPES)("exports every visx chart type: %s", async chartType => {
-  // The title lives in ChartFrame (Workstream C), so export the frame the
+  // The title lives in ChartFrame, so export the frame the
   // preview pane mounts, sized by a ResizeObserver stub as ChartFrame.test.js does.
   vi.stubGlobal("ResizeObserver", class { constructor(callback) { this.callback = callback; } observe(target) { this.callback([{ target, contentRect: { width: 650, height: 400 }, contentBoxSize: [{ inlineSize: 650, blockSize: 400 }] }]); } unobserve() {} disconnect() {} });
   const chartInput = input(chartType);

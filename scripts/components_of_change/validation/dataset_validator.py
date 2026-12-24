@@ -40,8 +40,7 @@ _NONNEGATIVE_COLUMNS = ("Total Population", "Births", "Deaths")
 def validate_components_dataset(dataframe, columns_config, geography_config=None, minimum_year=None, maximum_year=None):
     """Validate a Components dataset, blocking on hard errors and warning on soft anomalies. Test file: scripts/unit_tests/components_of_change/validation/test_dataset_validator.py"""
     # Hard messages block the save because they would corrupt the self-perpetuating
-    # history; soft messages are surfaced but do not stop an otherwise-good update
-    # (guide B1: block-on-hard, warn-on-soft).
+    # history; soft messages are surfaced but do not stop an otherwise-good update.
     hard_messages = []
     soft_messages = []
 

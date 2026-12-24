@@ -2,8 +2,8 @@
 build_baseline.py — Phase 0 builder for the immutable historical E-8 baseline.
 
 The main Population & Housing pipeline reads a committed, read-only pre-2020
-baseline (PopHousing_Historical_E8.csv) and never writes it (see refactor guide
-A1/A2). This driver is the only writer of that file. It runs in two modes:
+baseline (PopHousing_Historical_E8.csv) and never writes it. This driver is the only writer of
+that file. It runs in two modes:
 
     --from-current   Seed the baseline once by copying the current pipeline
                      output's <= 2020 rows. Use this to migrate an existing

@@ -1,4 +1,4 @@
-/** Chart-type tile drawings (owner, 2026-10-12). */
+/** Chart-type tile drawings. */
 
 import fs from "node:fs";
 import path from "node:path";

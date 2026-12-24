@@ -1,4 +1,4 @@
-/** Workstream F: one sidebar body serves both editor shells. */
+/** One sidebar body serves both editor shells. */
 
 import React from "react";
 

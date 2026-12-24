@@ -92,7 +92,7 @@ def _acquire_live_frames(year, source_settings, headers, timeout, cache_dir, log
     Each of the 9 national .dat files is fetched a single time (through the on-disk cache) and
     both the state-summary rows (GEO_ID prefix "0400000US") and the California rows (STUSAB
     "CA", which carry the PUMA rows the county/region rollups need) are sliced from the same
-    frames — replacing the former two independent download passes (B1).
+    frames.
 
     Returns a dict {"state": state_frames, "ca": ca_frames}.
     """
@@ -171,7 +171,7 @@ def build_housing_stress_dataset(config=None, logger=None):
         current = load_canonical_dataset(paths["current_data_path"])
         baseline = load_historical_baseline(paths.get("historical_data_path"))
         # Union the immutable deep-history seed with the current output, preferring
-        # current rows, so retained history survives a rebuild of the current file (A7).
+        # current rows, so retained history survives a rebuild of the current file.
         historical = combine_history_sources(baseline, current)
         headers = source_settings["request_headers"]
         timeout = source_settings["timeout"]

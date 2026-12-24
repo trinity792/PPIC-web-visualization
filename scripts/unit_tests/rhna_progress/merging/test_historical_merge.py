@@ -2,6 +2,7 @@ from datetime import date
 
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.merging.historical_merge import (
     combine_snapshots,
     detect_new_snapshot,
@@ -9,7 +10,6 @@ from scripts.rhna_progress.merging.historical_merge import (
     load_historical_seed,
     summarize_revisions,
 )
-
 from scripts.unit_tests.rhna_progress.helpers import GRAIN_KEYS, OUTPUT_COLUMNS, long_frame, long_row
 
 
@@ -157,7 +157,7 @@ def test_detect_new_snapshot_returns_true_for_changed_measure():
 
 
 def test_combine_snapshots_collapses_a_recaptured_snapshot_across_dtypes():
-    # The 2026-08-07 corruption: `existing` comes back from CSV as strings while a fresh
+    # Regression: `existing` comes back from CSV as strings while a fresh
     # capture carries pd.Timestamp, so the same logical snapshot compared unequal and every
     # row doubled. Both representations of one snapshot must collapse to a single row.
     stamp = "2026-08-07 15:48:49.003781"

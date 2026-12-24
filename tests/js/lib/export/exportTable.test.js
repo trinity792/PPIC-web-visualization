@@ -1,8 +1,7 @@
 /**
  * Tests for lib/export/exportTable.js - the canonical displayed-data export
  * path. The CSV/XLSX export and the chart data share the exact same table
- * object. The R/Stata generators read it too until they were deleted
- * 2026-08-03; see .trash/code-editor.md.
+ * object.
  */
 
 import { describe, expect, it, vi } from "vitest";
@@ -145,9 +144,6 @@ describe("displayTable", () => {
   });
 
   it("returns a table whose headers and rows survive CSV serialization", () => {
-    // This case also pinned the R/Stata generators, which read the same table
-    // and its filename. They were deleted 2026-08-03 (see .trash/code-editor.md);
-    // the CSV half is the contract that remains.
     const spec = {
       ...baseSpec,
       chartType: "scatter",
@@ -282,6 +278,11 @@ describe("toXlsxBlob", () => {
 });
 
 describe("tablesToXlsxBlob", () => {
+  it("says so when a table has more rows than an Excel sheet holds", async () => {
+    const table = { columns: [{ name: "Year" }], rows: { length: 1048576 } };
+    await expect(tablesToXlsxBlob([{ name: "Data", table }])).rejects.toThrow(/export it as csv/i);
+  });
+
   it("writes one worksheet per chart with sanitized, de-duplicated names", async () => {
     const table = {
       columns: [{ name: "Location" }, { name: "Value" }],
@@ -325,7 +326,7 @@ describe("copyText", () => {
 });
 
 /**
- * Workstream E - one table object behind the chart, the Data view, the CSV, and
+ * One table object behind the chart, the Data view, the CSV, and
  * the XLSX.
  *
  * Three things the v2 export could not say, and now must:

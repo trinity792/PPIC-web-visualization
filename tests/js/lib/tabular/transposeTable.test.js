@@ -1,4 +1,4 @@
-/** Workstream G: transposition preserves reader-forced column types. */
+/** Transposition preserves reader-forced column types. */
 
 import { describe, expect, it } from "vitest";
 

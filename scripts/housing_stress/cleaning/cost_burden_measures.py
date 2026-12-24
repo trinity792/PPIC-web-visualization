@@ -1,8 +1,7 @@
 """
 cost_burden_measures.py — derives the four cost-burden measures for each tenure label from B25140 estimate columns.
 
-This is the single shared implementation of the tenure/burden math that the legacy module
-copy-pasted into all three geographic builders. It consumes a frame whose estimate columns
+All three geographic builders share this tenure and burden math. It consumes a frame whose estimate columns
 (E001..E013) have already been aggregated to the target geography, and emits one row per
 (input row) x (tenure label).
 

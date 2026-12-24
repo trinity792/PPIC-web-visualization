@@ -1,9 +1,8 @@
 /**
- * Phase 7 field-binding and tabbing contract, extended by Workstream A (the
- * Outcome reframe): an implied role renders as a hint sentence rather than a
+ * Field-binding and tabbing contract: an implied role renders as a hint sentence rather than a
  * dropdown, the measure role reads "Outcome" for chart types that imply
  * anything, and bar/diverging bar's orientation toggle lives here now. Also
- * covers Workstream B's Diverging bars switch and the Transform controls that
+ * covers the Diverging bars switch and the Transform controls that
  * Outcome now inherits.
  */
 
@@ -394,8 +393,8 @@ describe("OutcomeSection", () => {
   it("keeps a pasted line's X-Axis temporal-only, offering no dimension", async () => {
     // The standalone tool stays temporal-only: `buildLineShape` coerces the x
     // column to a number, so a categorical x draws an empty chart, and offering
-    // one suppresses inlineMapping's "retype it as Date" hint. Workstream D
-    // widened this and it was reverted — see chartRegistry.js's line descriptor.
+    // one suppresses inlineMapping's "retype it as Date" hint. See
+    // chartRegistry.js's line descriptor.
     const user = userEvent.setup();
     state.schema = BYOD_SCHEMA;
     const inlineLine = (columns) =>
@@ -525,7 +524,7 @@ describe("OutcomeSection", () => {
 });
 
 /**
- * Workstream D - Outcome keeps its name and its place, and gains Transformation.
+ * Outcome keeps its name and its place, and gains Transformation.
  *
  * The section stays directly after Chart Type, and the Transformation control sits
  * directly below the outcome measure, because "what am I measuring" and "what
@@ -761,7 +760,7 @@ describe("Workstream D Outcome and Transformation", () => {
 });
 
 /**
- * Workstream Q - a module scatter or bubble asks for its extra measures here.
+ * A module scatter or bubble asks for its extra measures here.
  * Pasted data keeps its column mapping (InlineRoles); other charts keep the
  * single "Outcome" select.
  */

@@ -123,7 +123,7 @@ def _load_saved_source(paths, source, historical=None):
 def _try_clean(source, clean_fn, schema_config, logger):
     """Clean one source and gate it through validate_cleaning_output; return the frame or None.
 
-    Wiring the post-clean validator here (A4) means a cleaner that returns
+    Wiring the post-clean validator here means a cleaner that returns
     structurally-wrong output triggers the fallback cascade instead of surfacing a
     deep traceback later in the merge phase.
     """
@@ -222,7 +222,7 @@ def _dof_live_strategies(source_settings, paths, offline):
             source_settings["timeout"],
             source_settings["p3_cache_max_age_days"],
         )
-        # Fail fast on a malformed download (A4): a bad header raises here so the
+        # Fail fast on a malformed download: a bad header raises here so the
         # fallback cascade tries the next strategy instead of a deep cleaner trace.
         validate_p3_csv(csv_path, source_settings["p3_expected_csv_columns"])
         return csv_path
@@ -244,7 +244,7 @@ def _census_live_strategies(source_settings, paths, offline):
             source_settings["ccest_download_timeout"],
             source_settings["ccest_cache_max_age_days"],
         )
-        # Fail fast on a malformed download (A4) so the fallback cascade engages.
+        # Fail fast on a malformed download so the fallback cascade engages.
         validate_ccest_headers(csv_path, source_settings["ccest_expected_columns"])
         return csv_path
 
@@ -287,8 +287,8 @@ def build_projections_dataset(config=None, logger=None):
         source_settings = get_source_settings()
         schema_config = get_schema_config()
         # Union the immutable deep-history seed (if any) with the current output,
-        # preferring current rows (A5). On a fresh checkout both may be absent and
-        # the pipeline cold-starts on live data alone (B5).
+        # preferring current rows. On a fresh checkout both may be absent and
+        # the pipeline cold-starts on live data alone.
         historical_current = load_canonical_dataset(paths["current_data_path"])
         historical_seed = load_historical_baseline(paths["historical_data_path"])
         historical = combine_history_sources(historical_seed, historical_current)

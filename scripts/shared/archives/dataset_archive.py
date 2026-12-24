@@ -1,9 +1,8 @@
 """
 dataset_archive.py — shared conditional archive-and-save for module dataset write paths.
 
-Collapses the six module-local archive-and-write implementations (building_permits,
-projections, rhna_progress, housing_stress, components_of_change, pophousing) into one
-mechanism, per docs/archive/shared-archive-and-save-guide.md.
+Every topic writes its cleaned CSV through archive_and_save. Design notes:
+docs/archive/shared-archive-and-save-guide.md.
 
 Data sources:
     - pandas.DataFrame — the prepared output frame, already through the module's prepare_output

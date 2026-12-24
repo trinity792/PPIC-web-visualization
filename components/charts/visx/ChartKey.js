@@ -12,8 +12,8 @@
  *
  * While the reader hovers one series (the chart's focus), the other entries'
  * samples fade exactly as their bars do, so the key still names every series
- * and matches what the chart shows. Labels stay at full strength (owner,
- * 2026-09-30: hiding them made the key too dim).
+ * and matches what the chart shows. Labels stay at full strength (fading
+ * them made the key too dim).
  *
  * Props:
  *   entries        {Array<Object>} — [{ id, label, color, kind?, dashed? }];

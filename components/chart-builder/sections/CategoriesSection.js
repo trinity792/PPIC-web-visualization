@@ -4,11 +4,11 @@
  * CategoriesSection.js — ordering, visibility, and ranking for values that are
  * not places.
  *
- * The fallback half of decision 3. When a chart's categories *are* places,
+ * When a chart's categories *are* places,
  * `GeographySection` owns these controls and shows them inline with the location
  * list. When they are not — a pie of housing types, a heatmap of age groups, any
  * bring-your-own-data table — they live here instead, behind a collapsed
- * disclosure so the sidebar's default state stays close to the mockup.
+ * disclosure to keep the sidebar short.
  *
  * Categories come from `config.categoryNames`, which the preview writes back
  * after each load, so the list always names what the chart actually drew.

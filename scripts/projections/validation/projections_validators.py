@@ -41,9 +41,7 @@ def validate_cleaning_output(df, schema_config):
     if missing:
         messages.append(f"Missing required columns: {missing}")
 
-    # cleaning_validation_config defines "critical_columns" (not "key_columns");
-    # reading the wrong key made this a permanent no-op (A4). Fall back to the old
-    # name for compatibility, but prefer the one the config actually defines.
+    # The config key is "critical_columns"; "key_columns" is accepted as an older name.
     null_check_columns = config.get("critical_columns", config.get("key_columns", []))
     null_counts = validate_null_counts(df, null_check_columns)
     if null_counts:

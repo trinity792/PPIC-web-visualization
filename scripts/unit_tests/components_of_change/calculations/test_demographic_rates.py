@@ -13,7 +13,7 @@ def test_add_crude_rates_uses_population_denominator():
 
 
 def test_add_crude_rates_guards_zero_population():
-    # Arrange: a zero-population aggregate row must yield 0, not inf (guide B6).
+    # Arrange: a zero-population aggregate row must yield 0, not inf.
     dataframe = pd.DataFrame({"Total Population": [0], "Births": [12], "Deaths": [8]})
 
     # Act

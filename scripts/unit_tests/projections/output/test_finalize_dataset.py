@@ -267,7 +267,7 @@ def test_archive_and_save_does_not_modify_dataframe(tmp_path):
 
 
 def test_archive_and_save_leaves_no_temp_file(tmp_path):
-    # B1: the atomic write stages to a sibling .tmp then os.replace()s it; no
+    # The atomic write stages to a sibling .tmp then os.replace()s it; no
     # temp file may remain after a successful write.
     # Arrange
     current_path = tmp_path / "DemographicProjections_Current.csv"
@@ -286,7 +286,7 @@ def test_archive_and_save_leaves_no_temp_file(tmp_path):
 
 
 def test_archive_and_save_keeps_original_intact_on_write_failure(tmp_path, monkeypatch):
-    # B1: a crash mid-write must not corrupt the contract file (which doubles as
+    # A crash mid-write must not corrupt the contract file (which doubles as
     # the next run's history). The prior good copy stays intact and no temp
     # fragment is left behind.
     # Arrange

@@ -4,7 +4,7 @@ Content Type: topic specification
 pinned: false
 description: "Technical topic specification for the RHNA Progress Report topic"
 Date Published: July 15, 2026
-Last Updated: 09/18/2026 - 02:50 PM
+Last Updated: 12/23/2026 - 02:45 PM
 Status: Updating
 Footnote: Document generated and updated by Claude Opus 4.8 on command. Outlined and verified by Trinity Jones.
 ---
@@ -241,8 +241,8 @@ The rest of this document is the per-script, per-function reference. Because thi
 ## Frontend files
 
 - `lib/visualization/moduleSchemas/rhnaProgress.js` - the client-safe field catalog (temporal `Snapshot Date`; dimensions `Location` [aliased from `Jurisdiction`], `Geographic Level`, `Region`, `Cycle`, `Income Level`, `Status`, `Overall Category`; the measure family with `On Track Score` curated headline), subsets, the `Income Level` filter dimension (default `Total`), `defaultPreset`, and `supportedChartTypes`. Registered in `moduleRegistry.js`.
-- `lib/data/rhna_progress.js` - server-only data access. Carries its **own** snapshot-aware shaping (like Building Permits, not the Year-based shared `query_shapes`): CSV parse (aliasing `Location = Jurisdiction`), `filteredRows` (subset + Income Level pin + most-recent + latest-cycle-per-jurisdiction defaults), the chart shapes (`queryCategoryValues`, `queryLineSeries`, `queryFullTable`), and the dashboard shapes (`queryBestWorst`, `queryRegionalOnTrack` median-by-region, `queryDataSources`).
-- `app/api/rhna-progress/route.js` - views `category`, `line`, `table`, `bestWorst`, `regional`, validating subset/income-level/measure.
+- `lib/data/rhna_progress.js` - server-only data access: the CSV path, the `Location = Jurisdiction` alias, and the shared location and full-table queries.
+- `app/api/rhna-progress/route.js` - `POST` answers chart questions; `GET` serves `view=locations`, `view=preview`, and `view=csv`.
 - Dashboard: `RHNAProgressDashboard.js` (+ registered in `dashboards/index.js`), `RegionalOnTrackBars.js` (client diverging bar), `GraphTabs.js` (reusable pill selector), and the `DashboardShell.js` `sources` footnote.
 - Shared editor mechanisms added for this topic (general, other topics can use them): `schema.defaultPreset` (honored in `chartConfigStore.createChartConfig`) and `schema.supportedChartTypes` (gated in `wizard/steps/ChartTypeStep.js`).
 

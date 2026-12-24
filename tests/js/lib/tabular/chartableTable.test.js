@@ -1,5 +1,5 @@
 /**
- * Import overhaul, phase 1: ignored columns and marked rows stay in the grid
+ * Ignored columns and marked rows stay in the grid
  * but never reach a chart, a ranking, or the mapping.
  */
 

@@ -3,12 +3,7 @@
 /**
  * GraphTabs.js — general single-select "visualize by group" control (pill buttons).
  *
- * A reusable, chart-agnostic group/facet selector, extracted from the income-
- * level toggle of the retired RHNA landing dashboard (RegionalOnTrackBars.js,
- * now in `.trash/landing-overhaul/`).
- * Renders one pill button per group and is intended to be wired into the module
- * graph editors and the standalone Visualization Tool as the common facet
- * selector — so those graphs get one control, not several.
+ * A reusable group selector that knows nothing about the chart it filters.
  *
  * Controlled or uncontrolled, and always keeps exactly one option selected
  * (re-clicking the active button is a no-op, never a deselect).
@@ -27,7 +22,7 @@
  *   - Selection state via props from the consuming chart/dashboard
  *
  * UI Kit reference:
- *   - Segmented pill selector (the landing dashboards' group toggle)
+ *   - Segmented pill selector
  */
 
 import React, { useCallback, useId, useState } from "react";

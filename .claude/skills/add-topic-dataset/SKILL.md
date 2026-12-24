@@ -60,7 +60,7 @@ Work through these stages in order. The **checkpoints** are hard stops. Do not m
 
 1. Confirm the working copy is clean and up to date: `git status`, then `git switch main && git pull`. If there are uncommitted changes you did not make, stop and tell the researcher the project has unsaved work in it and a developer or programmer should look before you start.
 2. Confirm the tools exist: `web-viz-venv/bin/python -m pytest -q` should run. If the environment is missing or broken, stop. That is a setup issue for a developer or programmer, not something to fix in this session (installing dependencies is on the project's ask-first list).
-3. Read `docs/agent/AGENTS.md` (project rules) and skim `docs/specifications/projectSpec.md` → "Data Pipeline Architecture" and "Extending the Project". Those are the source of truth. This skill tells you how to run the collaboration on top of them.
+3. Read `AGENTS.md` (project rules) and skim `docs/specifications/projectSpec.md` → "Data Pipeline Architecture" and "Extending the Project". Those are the source of truth. This skill tells you how to run the collaboration on top of them.
 
 ### Stage 1: Intake conversation
 

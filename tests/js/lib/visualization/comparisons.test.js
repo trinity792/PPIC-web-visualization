@@ -1,5 +1,5 @@
 /**
- * Workstream A - lib/visualization/comparisons.js.
+ * Tests for lib/visualization/comparisons.js.
  *
  * A comparison is the unit the whole refactor turns on: it is what the user
  * builds, what the server answers, what a trace is named after, and what a
@@ -33,8 +33,7 @@ import {
 } from "@/lib/visualization/comparisons";
 
 /**
- * Label metadata the Projections schema is expected to declare (Workstream A,
- * "Derived labels and defaults"). Written out here rather than imported so this
+ * Label metadata the Projections schema is expected to declare. Written out here rather than imported so this
  * test states the expectation instead of reading it back off the schema.
  */
 const projectionsLabelMeta = {

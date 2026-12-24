@@ -28,7 +28,6 @@ describe("PalettePicker legend items", () => {
     state.config = { appearance: {} };
   });
 
-  // Renderer plan C replaces the retired list/rename/search behavior.
   it.each([[], ["California"], LEGEND_ITEMS].map(names => [names]))("keeps palette selection without the per-series list: %j", names => {
     render(<PalettePicker seriesNames={names} />);
     expect(screen.getByLabelText(/color palette/i)).toBeInTheDocument();

@@ -136,8 +136,8 @@ function findingsToText(findings) {
 export default function ValidationNotice() {
   const { autoBind, config } = useChartConfig();
   const [copied, setCopied] = useState(false);
-  // Recommendations are advisory and no longer belong in the editor UI. Keep
-  // them in the validation model for diagnostics/compatibility, while showing
+  // Recommendations are advisory, so the editor does not show them. They stay
+  // in the validation model for diagnostics. Show
   // only errors that require the user's attention before rendering.
   //
   // Where nothing is bound on the reader's behalf (`autoBind: false`, the module

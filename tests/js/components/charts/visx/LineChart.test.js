@@ -51,7 +51,7 @@ it("breaks the line at suppressed values", () => {
   // There is no drawable segment connecting 2020 to 2030 across 2025.
   for (const path of container.querySelectorAll('[data-mark="series-line"]')) expect(path.getAttribute("d")).not.toMatch(/L|C/);
 });
-// Owner decision 2026-09-29: match PPIC's published (Datawrapper) charts - the
+// Match PPIC's published (Datawrapper) charts - the
 // label names only the one point nearest the pointer, in both directions.
 function hover(container, fractionX, fractionY) {
   const surface = container.querySelector('[data-chart-interaction]');
@@ -118,7 +118,7 @@ it("clears the tooltip when the data changes", () => {
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });
 
-// 2026-09-29: line spacing added margin at the plot edges instead of room
+// Line spacing added margin at the plot edges instead of room
 // between values. Fixture: 3 periods (2 gaps), gridlines 0-80,000 (4 gaps).
 function gridYs(container) {
   return [...container.querySelectorAll('[data-grid="horizontal"]')].map(l => Number(l.getAttribute("y1"))).sort((a, b) => a - b);

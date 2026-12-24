@@ -159,7 +159,7 @@ def test_summarize_source_revisions_on_cold_start_reports_additions_only():
 
 def test_combine_source_with_historical_deduplicates_saved_history():
     # Arrange: the saved CSV carries a legacy duplicate (Alameda 2020) that would
-    # otherwise wedge the merge's uniqueness guard forever (guide B8).
+    # otherwise wedge the merge's uniqueness guard forever.
     historical = pd.DataFrame(
         [_row("Alameda", 2020, "DoF", 100), _row("Alameda", 2020, "DoF", 999)]
     )
@@ -183,7 +183,7 @@ def test_combine_source_with_historical_handles_empty_history():
 
 def test_load_canonical_dataset_missing_file_returns_empty(tmp_path):
     # Arrange / Act: a missing canonical CSV must not crash Phase 1, and must warn
-    # loudly (guide A1).
+    # loudly.
     with pytest.warns(UserWarning, match="proceeding on live data only"):
         result = load_canonical_dataset(tmp_path / "does_not_exist.csv")
 

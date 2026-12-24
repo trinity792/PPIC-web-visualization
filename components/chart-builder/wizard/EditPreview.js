@@ -3,8 +3,7 @@
 /**
  * EditPreview.js — the Visualization Tool's Edit-step preview: the chart, or,
  * one toggle away, the same data grid as the Import step bound to the same
- * table (import overhaul, phase 4). Fixing a misread no longer means leaving
- * the chart: an edit here goes through SET_DATA_SOURCE, which keeps the chart
+ * table. An edit here goes through SET_DATA_SOURCE, which keeps the chart
  * unless it can no longer draw the table, and View Chart shows the result.
  *
  * In Edit Data each column header carries a badge naming what the current

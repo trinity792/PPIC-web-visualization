@@ -309,7 +309,7 @@ The full filenames live in `config/sources.py`; this table abbreviates the repea
 | Piece | File |
 |---|---|
 | Client schema (fields, subsets, comparison dimension, monthly periods) | `lib/visualization/moduleSchemas/zillowAffordability.js` |
-| Server reader (CSV parse, `queryLocations`, `queryFullTable`) | `lib/data/zillow_affordability.js` |
+| Server reader (CSV parse, location list, preview, CSV download) | `lib/data/zillow_affordability.js` |
 | Adapter | `zillowAffordabilityAdapter` in `lib/data/visualization/moduleAdapters.js` (generic adapter, no custom code) |
 | API route (POST charts; GET `locations` and `table` only) | `app/api/zillow-affordability/route.js` |
 | Default question | `lib/visualization/defaultQuestions.js`: Total Monthly Payment, Buy (10% down), San Francisco / Los Angeles / Sacramento / US, 2015-01 to latest (owner's chosen view, 2026-11-20, unchanged by the 2026-11-25 expansion); title reads "Total monthly payment over time by metro" via `labelMeta.subsetScopes` |
@@ -408,7 +408,7 @@ Cells confirmed wrong in Zillow's own files are listed in `known_source_errors` 
 - [ ] Confirm Zillow's terms allow republishing on the PPIC site.
 - [ ] Decide where snapshot files live long term (committed, or external storage). About 8.3 MB per release since the 2026-11-25 expansion (was 2 MB).
 - [ ] Consider adding Zillow's forecasts (metro home value growth; US rent growth) as a separate design: base month, horizon and % growth.
-- [ ] Add the topic to `projectSpec.md` and the `docs/agent/AGENTS.md` topic list.
+- [ ] Add the topic to `projectSpec.md` and the `AGENTS.md` topic list.
 - [ ] Confirm what Building Permits' post-2023 "Fresno" covers (see [Metro Map Geometry](#metro-map-geometry)).
 - [ ] Consider moving `availableFor` and the self-formatting units into `projectSpec.md`'s shared field-catalog docs, since other topics can use them.
 - [ ] Derive the schema's latest month from the data, or bump `LATEST_MONTH` with each refresh (shared issue with Building Permits).

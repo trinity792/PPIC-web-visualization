@@ -1,33 +1,17 @@
 "use client";
 
 /**
- * editorCapabilities.js — what an editor shell can support (Workstream F).
+ * editorCapabilities.js — what an editor shell can support.
  *
- * Four booleans — presets, savedViews, activityLog, multiChart —
- * describing a fact about the *surface* (can it support this tool at all),
- * not a guess about the reader (which is what the withdrawn settings-tier
- * registry tried to do; see advancedMode.js). Each capability is combined
- * with `useAdvancedMode()` by the section that owns the tool: a capability
- * says whether a block may exist; Advanced Mode says whether this reader
- * wants to see it right now.
- *
- * The two surfaces' sets live here rather than in the shells that supply them.
- * `WORKBENCH_CAPABILITIES` in particular has two consumers — `ModuleWorkbench`
- * provides it for the workspace bar and the two-column grid below it, and
- * `ModuleSidebar`'s boundary re-supplies it when the rail is mounted alone —
- * and two hand-written copies of one fact drift without failing anything.
+ * A capability says whether a surface can support a tool at all. Advanced Mode
+ * (advancedMode.js) says whether this reader wants to see it. The section that
+ * owns the tool checks both.
  *
  * Exports:
- *   EditorCapabilitiesProvider  — { capabilities } wraps one editor shell
- *   useEditorCapabilities()     — the active capability set (all false
- *                                 outside a provider — a tool nobody declared
- *                                 is a tool nobody can support)
- *   EditorCapabilitiesBoundary  — provides only where no ancestor already
- *                                 does (Workstream F4; see its own doc comment)
- *   NO_CAPABILITIES             — every capability off; the outside-a-provider
- *                                 default, also useful as a test baseline
- *   WORKBENCH_CAPABILITIES      — the module workbench's set
- *   STANDALONE_CAPABILITIES     — the standalone Visualization Tool's set
+ *   EditorCapabilitiesProvider  — supplies a set to one editor shell
+ *   EditorCapabilitiesBoundary  — supplies one only when no ancestor has
+ *   useEditorCapabilities()     — the active set (all false outside a provider)
+ *   NO_CAPABILITIES, WORKBENCH_CAPABILITIES, STANDALONE_CAPABILITIES
  *
  * Data sources:
  *   - None (component state / props only)
@@ -46,12 +30,9 @@ export const NO_CAPABILITIES = Object.freeze({
 });
 
 /**
- * The module workbench. No presets, because seeding bindings from nothing is
- * the opposite of the surface's manual-encoding rule — Advanced Mode does not
- * change that, it is a rule and not a complexity tier. No saved views (a module
- * chart is reproducible from its URL). No activity log, which
- * only ever recorded wizard-only events. Multi-chart is the one it supports,
- * through the workspace bar `ModuleWorkbench` puts above the grid.
+ * The module workbench. No presets, because this surface never chooses a setting
+ * for the reader. No saved views, because a module chart is reproducible from its
+ * URL. No activity log, because it records only wizard events.
  */
 export const WORKBENCH_CAPABILITIES = Object.freeze({
   ...NO_CAPABILITIES,
@@ -61,8 +42,7 @@ export const WORKBENCH_CAPABILITIES = Object.freeze({
 /**
  * The standalone Visualization Tool. Everything, because bring-your-own-data
  * has no server dataset to fall back on: a saved view is the only way a chart
- * survives a refresh. (Trace layers were a fifth capability until the v3
- * cutover; a v3 question's comparisons do that job.)
+ * survives a refresh.
  */
 export const STANDALONE_CAPABILITIES = Object.freeze({
   presets: true,

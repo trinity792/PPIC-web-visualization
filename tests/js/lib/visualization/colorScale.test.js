@@ -62,7 +62,7 @@ describe("classesFor", () => {
 });
 
 describe("custom breaks", () => {
-  // Advanced Mode (owner, 2026-10-12): the reader types where each class starts.
+  // Advanced Mode: the reader types where each class starts.
   it("uses the reader's breaks as typed and labels them to their precision", () => {
     const { thresholds, classes } = classesFor([13, 14.5, 16, 17.9, 19], {
       count: 5, stops: STOPS, breaks: [14.1, 15.6, 17.4, 18.4], format: plain,

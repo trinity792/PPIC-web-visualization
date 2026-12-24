@@ -1,4 +1,4 @@
-/** Import overhaul, phase 2: the Excel-lite data grid. */
+/** The Excel-lite data grid. */
 
 import React, { useState } from "react";
 

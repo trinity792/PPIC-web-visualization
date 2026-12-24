@@ -1,5 +1,5 @@
 /**
- * UI Kit chart specimens draw with the production renderers (renderer plan O):
+ * UI Kit chart specimens draw with the production renderers:
  * every example goes through buildChartModel, ChartFrame, and ChartRenderer,
  * so the UI Kit shows what editor users get, never a hand-built Plotly figure.
  */

@@ -102,8 +102,8 @@ _AFFORDABILITY_SERIES = [
 # Home values and rents. `geography` picks the rows to keep (California metros + the US,
 # California counties, or the California state row); `places` names the schemas.py place set
 # the file must contain. The home value is the same home whatever the down payment, so it
-# lands on all three Buy scenarios. Rents are the seasonally adjusted ZORI only (owner
-# decision 2026-11-25, matching the affordability series).
+# lands on all three Buy scenarios. Rents are the seasonally adjusted ZORI only,
+# matching the affordability series.
 # (key, folder, filename, contract column, housing scenarios, geography, place set)
 _VALUE_AND_RENT_SERIES = [
     ("home_value_metro", "zhvi", f"Metro_zhvi_{_BUY_SUFFIX}", "Typical Home Value", _BUY_SCENARIOS, "metro", "metros"),

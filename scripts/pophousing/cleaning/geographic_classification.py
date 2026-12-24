@@ -29,12 +29,8 @@ Geographic Classification
 
 def classify_ambiguous_location(location, county_context, population, config):
     """Classify an ambiguous California location using row context. Test file: scripts/unit_tests/pophousing/cleaning/test_geographic_classification.py"""
-    # NOTE: A prior ten-row "County Total" lookahead was removed (refactor guide
-    # A5): the E-5 hierarchy already promotes County/State rows via resolve_county_
-    # total_rows/normalize_state_total_rows before this runs, so the neighbor scan
-    # was redundant in the wired path. To restore it, pass the frame and the row
-    # index in, find the row's position, and return "County" when any of the next
-    # ten Location values equals "County Total".
+    # resolve_county_total_rows and normalize_state_total_rows run first, so County and State
+    # rows are already labeled and no neighboring rows need checking.
     if location == "County Total":
         return "County"
     if location == "State Total":
@@ -119,7 +115,7 @@ def assign_missing_geographic_levels(
     result = housing_df.copy()
     if level_col not in result.columns:
         result[level_col] = pd.NA
-    # Build config once and pass it through, rather than rebuilding it per row (A6).
+    # Build config once and pass it through, rather than rebuilding it per row.
     if geography_config is None:
         geography_config = get_geography_config()
 
@@ -137,7 +133,7 @@ def assign_missing_geographic_levels(
     # Vectorize the unambiguous cascade (parity with assign_geographic_level_with_
     # context: State/Region/County/Town/default), which is boolean-mask work over the
     # bulk of rows. Only genuinely ambiguous names — a small minority after the
-    # county/state promotion — fall through to the per-row classifier (B6).
+    # county/state promotion — fall through to the per-row classifier.
     levels = pd.Series(default_level, index=locations.index, dtype="object")
     levels = levels.mask(locations.isin(town_names), "Town")
     levels = levels.mask(locations.eq("County Total"), "County")

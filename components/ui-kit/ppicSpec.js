@@ -9,10 +9,10 @@
  * sections of the UI Kit, which document the source-of-truth guidance rather
  * than the app's adapted implementation.
  *
- * The colour RAMPS moved to `lib/visualization/ppicRamps.js` and are
+ * The colour RAMPS live in `lib/visualization/ppicRamps.js` and are
  * re-exported below: `palettes.js` renders from them, and `lib/` must not
- * import from `components/`. They are still the same guide-verbatim values;
- * this module remains the place the UI Kit reads them from.
+ * import from `components/`. The UI Kit
+ * reads them from here.
  *
  * Consumers:
  *   - OfficialSpecShowcase.js

@@ -1,4 +1,4 @@
-/** Workstream 3. The specification wins over the plan's null fallback. */
+/** Copying from the grid and reading pasted cells. */
 import { expect, it } from "vitest";
 import { parseClipboard, rangeToClipboard, selectionToClipboard } from "@/lib/tabular/gridClipboard";
 import { gridTable, range, selection } from "@/tests/fixtures/spreadsheet-grid";

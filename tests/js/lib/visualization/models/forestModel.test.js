@@ -13,7 +13,7 @@ it("centers the value axis on the chosen value", () => {
 it.each([0, 1, null])("draws the line of no effect at the chosen value: %s", noEffectValue => expect(buildForestModel(input("forest", { appearance: { noEffectValue } })).referenceLine).toEqual(noEffectValue === null ? null : { value: noEffectValue }));
 it("hides the line of no effect when no value is set", () => expect(buildForestModel(input("forest")).referenceLine).toBeNull());
 
-// Owner review, 2026-10-10: a pasted forest table with no time column names
+// A pasted forest table with no time column names
 // each part's period after its column, and the model drew only the lower bound.
 it("draws every part of a pasted row when no time column is bound", () => {
   const table = {

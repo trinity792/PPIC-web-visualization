@@ -36,7 +36,7 @@ def standardize_location_column(housing_df, location_col, geo_col, only_levels, 
     if missing_columns:
         raise KeyError(f"Missing columns: {', '.join(missing_columns)}")
 
-    # Accept a prebuilt config so callers that already hold one avoid rebuilding it (A6).
+    # Accept a prebuilt config so callers that already hold one avoid rebuilding it.
     config = geography_config if geography_config is not None else get_geography_config()
     city_mappings = config["city_name_mappings"]
     historical_mappings = config["historical_name_standardization"]

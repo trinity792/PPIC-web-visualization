@@ -75,7 +75,7 @@ def compose_baseline(baseline_df, current_df):
     current_df is concatenated last so keep="last" prefers the live output on any
     overlapping (Date, Geographic Level, Location) key, while the seed still supplies
     any deep-history months a truncated or lost Current.csv would otherwise miss. This
-    makes the deep history recoverable from the committed seed alone (guide A1/A2).
+    makes the deep history recoverable from the committed seed alone.
 
     Test file: scripts/unit_tests/building_permits/merging/test_historical_merge.py
     """
@@ -136,8 +136,8 @@ def detect_new_data(candidate_df, current_df):
     Shares one definition of "changed" with the write gate in archive_and_save: both
     compare the *serialized CSV text*, so the change flag can never disagree with whether
     a byte-different file is actually written. Comparing serialized text (rather than
-    DataFrame.equals) also sidesteps the int-vs-CSV-inferred dtype drift that previously
-    reported spurious "new data" on an unchanged dataset (guide A7). Row order and index
+    DataFrame.equals) also avoids int-vs-CSV-inferred dtype differences being
+    reported as new data on an unchanged dataset. Row order and index
     are ignored by sorting both frames to the canonical contract grain first.
 
     Test file: scripts/unit_tests/building_permits/merging/test_historical_merge.py

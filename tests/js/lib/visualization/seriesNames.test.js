@@ -1,8 +1,7 @@
 /**
- * seriesNamesFor — the editor's series names, which used to be the Plotly
- * adapter's trace names (renderer plan O). Each case pins the name the old
- * Plotly trace carried, and the line and bar cases also check that the names
- * match what the visx drawing labels.
+ * seriesNamesFor — the editor's series names, Each case
+ * pins the names, and the line and bar cases also check that they match what
+ * the visx drawing labels.
  */
 
 import { describe, expect, it } from "vitest";

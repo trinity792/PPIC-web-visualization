@@ -61,9 +61,8 @@ def repair_truncated_county_names(e6_df, repair_mapping=None):
     # The remaining bare stubs are assigned by position, valid only because DoF
     # lists counties alphabetically within each year block. Verify the expected
     # count of each stub before assigning so a layout, ordering, or count shift in
-    # the E-6 export fails loudly instead of silently mislabeling a county (guide
-    # A2). A failed repair drops the DoF pull to the fallback cascade rather than
-    # writing mislabeled rows.
+    # the E-6 export fails loudly instead of silently mislabeling a county. A failed repair
+    # drops the DoF pull to the fallback cascade rather than writing mislabeled rows.
     positional_repairs = (
         ("San", ["San Francisco", "San Joaquin"]),
         ("Santa", ["Santa Barbara", "Santa Clara"]),
@@ -91,7 +90,7 @@ def forward_fill_locations_by_year_block(e6_df, location_col, year_col):
     # Each county name appears once at the top of its year block; the rows beneath it
     # carry a blank location. Forward-fill bounded by the next non-null name rather
     # than by a fixed year span, so a location with a shorter or longer series is
-    # handled correctly instead of over-running into the next block (guide B3).
+    # handled correctly instead of over-running into the next block.
     result[location_col] = result[location_col].ffill()
     # A missing/blank name row would merge two blocks under one location, producing a
     # duplicate (location, year). Footnote rows have no valid year, so restricting the
@@ -111,7 +110,7 @@ def clean_e6(raw_e6_df, columns_config, geography_config):
     result = forward_fill_locations_by_year_block(result, "Location", "Year")
     # Drop each location's own earliest year (its percent change has no prior year to
     # difference against); computing the minimum per location keeps this correct even
-    # if DoF ever ships a location with a different start year (guide A7). The dropped
+    # if DoF ever ships a location with a different start year. The dropped
     # year is a rolling-window edge supplied by saved history downstream.
     earliest_year_by_location = result.groupby("Location")["Year"].transform("min")
     result = result.loc[result["Year"].ne(earliest_year_by_location)].copy()
@@ -120,7 +119,7 @@ def clean_e6(raw_e6_df, columns_config, geography_config):
         raise ValueError("Could not find final Yuba row in E-6 data")
     # Scope the drop to the columns that define a real row so a county-year with a
     # single blank component survives with that field null, rather than the whole row
-    # being discarded (guide B2). Trailing footnote rows lack a Location or Year.
+    # being discarded. Trailing footnote rows lack a Location or Year.
     result = result.loc[: yuba_indexes[-1]].dropna(subset=["Location", "Year"]).reset_index(drop=True)
     result = coerce_numeric_columns(result, columns_config["numeric_columns"])
     result["Year"] = pd.to_numeric(result["Year"], errors="raise").astype(int)

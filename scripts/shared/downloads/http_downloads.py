@@ -41,6 +41,20 @@ class HTTPDownloadError(RuntimeError):
         self.status_code = status_code
 
 
+def is_missing_file_error(error):
+    """
+    Return True when a download failed because the file is not published (HTTP 404).
+
+    An error without a status code, such as a timeout, counts as missing only when its
+    message says so. Test file: scripts/unit_tests/shared/downloads/test_http_downloads.py
+    """
+    status_code = getattr(error, "status_code", None)
+    if status_code is not None:
+        return status_code == 404
+    message = str(error)
+    return "404" in message or "Not Found" in message
+
+
 def fetch_response(url, headers, timeout):
     """Return a successful HTTP response or raise a normalized error. Test file: scripts/unit_tests/shared/downloads/test_http_downloads.py"""
     if timeout <= 0:

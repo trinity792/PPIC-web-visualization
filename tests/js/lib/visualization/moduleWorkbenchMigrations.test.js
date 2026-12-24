@@ -117,10 +117,6 @@ describe("retired chart and state shape", () => {
       );
     });
 
-    // Two checks that drew the migrated view through toPlotly and compared it
-    // with a hand-built diverging bar retired with toPlotly.js (renderer plan
-    // O). The migration itself is still pinned by the two tests above.
-
     it("announces the retirement via parseSpec", () => {
       const { spec, errors } = parseSpec(
         JSON.stringify(oldDivergingBarView),

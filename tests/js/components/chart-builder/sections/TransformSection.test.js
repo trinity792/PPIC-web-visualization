@@ -1,4 +1,4 @@
-/** Phase 8 transform radio and base-year guardrail contract. */
+/** Transform radio and base-year guardrail contract. */
 
 import React from "react";
 

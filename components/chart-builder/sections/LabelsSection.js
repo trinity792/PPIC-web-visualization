@@ -10,8 +10,7 @@
  * changes, a typed one deliberately stops.
  *
  * The key (legend) is not controlled here. Its only setting is Legend Position
- * in the Appearance section, whose "Hidden" choice replaced the Legend switch
- * that used to sit here (renderer plan C). A saved `showLegend` is ignored.
+ * in the Appearance section. A saved `showLegend` is ignored.
  *
  * Props:
  *   None.
@@ -41,8 +40,8 @@ const LABEL_FIELDS = [
   ["yAxis", "Y-Axis Label", "showYAxisLabel", "Show Y-axis label"],
 ];
 const AXIS_LABELS = new Set(["xAxis", "yAxis"]);
-// A map has no axes, so its axis label fields could only do nothing
-// (owner, 2026-10-12); its key title names the measure instead.
+// A map has no axes, so its axis label fields could only do nothing; its key
+// title names the measure instead.
 const CHARTS_WITHOUT_AXES = new Set(["choroplethMap", "symbolMap"]);
 
 export default function LabelsSection() {

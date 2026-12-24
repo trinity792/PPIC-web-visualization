@@ -102,7 +102,7 @@ def main(logger=None):
             download_directory=paths["download_directory"],
             archive_directory=paths["archive_directory"],
             # Retention window tracks the cache window; the fallback reaches
-            # archived-out workbooks via its wider window (refactor guide B1).
+            # archived-out workbooks via its wider window.
             max_age_days=source_settings["e5_cache_max_age_days"],
             filename_pattern=source_settings["e5_filename_pattern"],
             warning_days=(15, 10, 5, 1),
@@ -113,7 +113,7 @@ def main(logger=None):
         if not historical_baseline_path.is_file():
             # Cold start: the immutable E-8 baseline is a prerequisite, not
             # something the pipeline can bootstrap for itself. Fail with an
-            # actionable message instead of a bare FileNotFoundError (A1/A2).
+            # actionable message instead of a bare FileNotFoundError.
             raise FileNotFoundError(
                 f"Historical E-8 baseline not found at {historical_baseline_path}. "
                 "This immutable pre-2020 history must exist before the pipeline can run. "
@@ -166,9 +166,8 @@ def main(logger=None):
                 )
             except (HTTPDownloadError, ValueError, OSError, BadZipFile):
                 # A failed download OR a corrupt/unreadable fresh workbook must
-                # both fall back to a cached copy rather than abort the run
-                # (refactor guide B2). A missing openpyxl (RuntimeError) is a
-                # dependency fault and is intentionally not caught here.
+                # both fall back to a cached copy rather than abort the run. A missing openpyxl
+                # (RuntimeError) is a dependency fault and is intentionally not caught here.
                 raw_e5_df = None
                 acquisition_flags["e5_download_failed"] = True
         if raw_e5_df is None:
@@ -256,10 +255,8 @@ def main(logger=None):
         _raise_phase_error("Phase 5", error)
 
     try:
-        # No missing-level classifier runs here: by Phase 6 every row already
-        # carries a level (Phases 3-5), and the old pass referenced a "County"
-        # context column that Phase 3 dropped, so it could only misclassify
-        # (refactor guide B4). Enforce the invariant loudly instead.
+        # Phases 3-5 give every row a geographic level, so a missing one here is a bug
+        # to report, not a gap to classify.
         levels = enriched_housing_df["Geographic Level"]
         missing_level_mask = levels.isna() | levels.astype("string").str.strip().eq("")
         if missing_level_mask.any():
@@ -298,10 +295,8 @@ def main(logger=None):
             )
         # Copies (never moves) the prior canonical file before writing the new one atomically,
         # so the canonical CSV exists and is valid at every instant, and no-ops when the data is
-        # unchanged (refactor guide, shared-archive-and-save Workstream D). The return value is
-        # the output path on a write and None on a no-op, and the summary reports it verbatim:
-        # reporting the path unconditionally was accurate while this module always wrote, but
-        # now it would record a write that never happened in logs/pipeline-runs.jsonl.
+        # unchanged. It returns the output path on a write and None on a no-op; the summary
+        # reports that value as is, so the run log never records a write that did not happen.
         output_path = archive_and_save(
             finalized_housing_df,
             paths["current_data_path"],
@@ -322,7 +317,7 @@ def main(logger=None):
             ].value_counts().to_dict(),
         }
         # Surface any degraded-acquisition flags so run_records marks the run
-        # "recovered" instead of a clean "success" (refactor guide B2 / A3).
+        # "recovered" instead of a clean "success".
         summary.update(acquisition_flags)
         return summary
     except Exception as error:

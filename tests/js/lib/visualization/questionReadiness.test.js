@@ -153,7 +153,7 @@ describe("v3 question readiness", () => {
   });
 });
 
-// Workstream Q: the editor never chooses the extra measures for the reader, so
+// The editor never chooses the extra measures for the reader, so
 // the preview's prompt names each one that is still empty.
 describe("v3 question readiness for extra measures", () => {
   const ready = {

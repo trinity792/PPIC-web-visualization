@@ -1,5 +1,5 @@
 /**
- * Workstream D - the Comparisons section.
+ * The Comparisons section.
  *
  * The section replaces the v2 scalar stratification filters, which could pin
  * exactly one value per dimension and so could never express "Black women
@@ -117,7 +117,7 @@ function config(overrides = {}) {
 const cards = () => screen.getAllByRole("group", { name: /^comparison \d+$/i });
 
 // Drafts that add comparisons are multi-select (checkboxes); starter drafts and
-// existing cards hold one value (radio buttons). Owner rule, 2026-11-20.
+// existing cards hold one value (radio buttons).
 async function chooseDraftValue(user, draft, label, value) {
   await user.click(within(draft).getByRole("combobox", { name: label }));
   await user.click(screen.queryByRole("radio", { name: value }) || screen.getByRole("checkbox", { name: value }));
@@ -271,7 +271,7 @@ describe("draft authoring", () => {
 });
 
 describe("starter drafts", () => {
-  // Projections opens with Women vs Men already filled in (owner, 2026-10-12).
+  // Projections opens with Women vs Men already filled in.
   // They stay drafts until Create Chart, so no chart appears unasked.
   const starters = [
     { "Race/Ethnicity": "All", Sex: "Female", "Age Group": "All Ages" },

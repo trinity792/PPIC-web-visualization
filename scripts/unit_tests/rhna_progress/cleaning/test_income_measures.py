@@ -1,9 +1,9 @@
 import pandas as pd
+
 from scripts.rhna_progress.cleaning.income_measures import (
     coerce_income_measures,
     stamp_provenance,
 )
-
 from scripts.unit_tests.rhna_progress.helpers import schema_config, wide_income_frame
 
 

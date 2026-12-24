@@ -4,7 +4,7 @@
  * PieChart.js — the visx pie chart (and donut), drawn from a pie model at an
  * exact size.
  *
- * Follows the PPIC style guide (renderer plan K): every slice is labeled
+ * Follows the PPIC style guide: every slice is labeled
  * directly, outside the slice, with its name and its value, and no key is
  * needed. A label sits beside its slice. When a label is too long to sit
  * there (its name wraps onto several lines) or labels beside neighbouring
@@ -19,7 +19,7 @@
  * over the top or bottom slice. A model with nothing to draw says so instead
  * of leaving the area blank.
  *
- * Hover, in the bar chart's style (owner, 2026-09-30): the hovered slice keeps
+ * Hover, in the bar chart's style: the hovered slice keeps
  * its color and shows its share of the total beside its value; the other
  * slices fade to a 30% tint, and the key (when shown) fades the same entries
  * through chartFocus.js. No floating box. The hovered slice's text is carried

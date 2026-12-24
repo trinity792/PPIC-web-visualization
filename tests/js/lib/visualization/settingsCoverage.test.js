@@ -7,18 +7,18 @@ const SHARED = [
   ["showTitle", false], ["showSubtitle", false], ["showSource", false], ["legendPosition", "bottom"],
   ["titleFontSize", 24], ["subtitleFontSize", 22], ["legendFontSize", 18], ["dataLabelFontSize", 18], ["decimalPlaces", 1],
 ];
-// Axis ranges (Advanced mode, 2026-10-12) sit with the tick increments: a chart
+// Axis ranges (Advanced Mode) sit with the tick increments: a chart
 // that drops one axis's increment drops that axis's range too.
 const AXES = [["showXAxisLabel", false], ["showYAxisLabel", false], ["axisFontSize", 18], ["horizontalTickIncrement", 5], ["verticalTickIncrement", 10000], ["horizontalAxisRange", [-1000, 123456]], ["verticalAxisRange", [-1000, 123456]]];
-// Row labels are left-aligned by default (owner, 2026-09-30), so a saved "left"
-// is the default; "right" is the change to test (renderer plan F).
+// Row labels are left-aligned by default, so a saved "left"
+// is the default; "right" is the change to test.
 const ROWS = [["groupLabelAlignment", "right"], ["variableLabelAlignment", "center"], ["hideXAxis", true], ["showPointLabels", false]];
-// Hide grid lines (2026-10-14) applies to every chart that draws a grid.
+// Hide grid lines applies to every chart that draws a grid.
 const GRID = [["hideGridLines", true]];
 const TABLE = {
   line: [...SHARED, ...AXES.filter(([key]) => key !== "horizontalAxisRange"), ["verticalNumberType", "usd"], ["categoryOrder", ["Los Angeles", "San Francisco"]], ["dashedRange", { from: 2025, to: 2030, label: "Forecast" }], ["hideGridLines", false]],
   bar: [...SHARED, ...AXES.filter(([key]) => !["horizontalTickIncrement", "horizontalAxisRange"].includes(key)), ["horizontalTickIncrement", 10000, { orientation: "horizontal" }], ["horizontalAxisRange", [-1000, 123456], { orientation: "horizontal" }], ["verticalNumberType", "usd"], ["horizontalNumberType", "usd", { orientation: "horizontal" }], ["orientation", "horizontal"], ["stackMode", "stacked"], ["groupGap", 2], ["categoryOrder", ["Los Angeles", "San Francisco"]], ["diverging", true], ["center", 60000, { diverging: true }], ["referenceValue", 0, { diverging: true }], ["referenceLabel", "Benchmark", { diverging: true, referenceValue: 0 }], ["valueRange", [-100,3000000], { diverging: true }], ["colorBuckets", [{ at: 60000, color: "Navy" }, { at: null, color: "Orange" }], { diverging: true }],
-    // Owner decisions 2026-09-30 (PPIC bar references). Track rail and Minimal
+    // PPIC bar references. Track rail and Minimal
     // axis now work on ordinary bars, so they need no diverging prerequisite.
     ["trackRail", true], ["minimalAxis", true],
     ["showValueLabels", true], ["valueLabelSeries", { "White Women": false }, { showValueLabels: true }],
@@ -27,21 +27,21 @@ const TABLE = {
     ["showStackTotals", true, { stackMode: "stacked" }],
     // Data order is San Francisco first; Los Angeles has the larger values.
     ["sort", "descending"],
-    // Owner, 2026-09-30: the order of the bars within each group.
+    // The order of the bars within each group.
     ["seriesOrder", ["White Women", "Latina Women"]], ...GRID],
-  // Owner decisions 2026-10-01 (PPIC range references).
+  // PPIC range references.
   dumbbell: [...SHARED, ...AXES.filter(([key]) => !key.startsWith("vertical")), ...ROWS, ["horizontalNumberType", "usd"], ["pointLabelsFirstLineOnly", true],
     ["rangeStyle", "arrow"], ["valueAxisPosition", "top"], ["pointLabelEnds", "start"], ...GRID],
   dotPlot: [...SHARED, ...AXES.filter(([key]) => !key.startsWith("vertical")), ...ROWS, ["horizontalNumberType", "usd"], ["pointLabelSeries", { "White Women": false }], ["markerSize", 14], ...GRID],
   forest: [...SHARED, ...AXES.filter(([key]) => !key.startsWith("vertical")), ...ROWS, ["horizontalNumberType", "usd"], ["endpointStyle", "diamonds"], ["pointStyle", "dot"], ["noEffectValue", 0], ["center", 45000], ...GRID],
   heatmap: [...SHARED, ...AXES.filter(([key]) => !key.endsWith("TickIncrement") && !key.endsWith("AxisRange")), ["invertScale", true], ["categoryOrder", ["5-9", "0-4", "10-14"]], ["hiddenCategories", ["0-4"]], ["showCellValues", false]],
-  // The vertical axis starts at zero (owner, 2026-10-05), so the fixture's
+  // The vertical axis starts at zero, so the fixture's
   // 0-50,000 axis already steps by 10,000; 5,000 is the increment that differs.
-  // Point labels and Fit both axes are the scatter family's own (renderer plan J).
+  // Point labels and Fit both axes are the scatter family's own.
   scatter: [...SHARED, ...AXES.filter(([key]) => key !== "verticalTickIncrement"), ["verticalTickIncrement", 5000], ["horizontalNumberType", "usd"], ["verticalNumberType", "percent"], ["pointLabels", "off"], ["fitAxes", true], ...GRID],
   bubble: [...SHARED, ...AXES.filter(([key]) => key !== "verticalTickIncrement"), ["verticalTickIncrement", 5000], ["horizontalNumberType", "usd"], ["verticalNumberType", "percent"], ["pointLabels", "off"], ["fitAxes", true], ...GRID],
   pie: [...SHARED, ["categoryOrder", ["5-9", "0-4", "10-14"]], ["hiddenCategories", ["0-4"]], ["hole", 0.4]],
-  // Owner decisions 2026-10-12 (renderer plan L): maps color by discrete class
+  // Maps color by discrete class
   // (`classification`, `bins`), and the key is drawn in the frame. A symbol
   // map has a color key only with its Color gradient on.
   // The class count (`bins`) has its own case below, on ten places.
@@ -94,7 +94,7 @@ describe("bar, extra cases", () => {
   });
 });
 // The fixture's two places can only make two classes, so the class count is
-// tested on ten places (renderer plan L, owner 2026-10-12).
+// tested on ten places.
 describe("maps, extra cases", () => {
   it.each(MAP_TYPES)("%s: bins and classBreaks change the chart", (type) => {
     const base = fixture(type, { symbolGradient: true });
@@ -104,7 +104,7 @@ describe("maps, extra cases", () => {
     const ten = { ...base, observations: places, geometry: type === "symbolMap" ? { ...base.geometry, points } : geometryFor(places.map(entry => entry.geographyId)) };
     const changed = { ...ten, appearance: { ...ten.appearance, bins: 3 } };
     expect(picture(draw(type, changed))).not.toBe(picture(draw(type, ten)));
-    // Advanced Mode custom breaks (owner, 2026-10-12).
+    // Advanced Mode custom breaks.
     const quantile = { ...ten, appearance: { ...ten.appearance, bins: 3 } };
     const custom = { ...ten, appearance: { ...ten.appearance, bins: 3, classification: "custom", classBreaks: [15, 95] } };
     expect(picture(draw(type, custom))).not.toBe(picture(draw(type, quantile)));

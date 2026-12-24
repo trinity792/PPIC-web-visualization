@@ -165,7 +165,7 @@ def test_resolve_latest_month_steps_across_year_boundary(monkeypatch):
 
 def test_resolve_latest_month_retries_transient_fault_then_succeeds(monkeypatch):
     # A transient network blip on the newest-month probe must not abort Phase 2; the
-    # bounded retry recovers before failing loud (guide A4).
+    # bounded retry recovers before failing loud.
     cbsa_download = Mock(side_effect=[HTTPDownloadError("timeout", status_code=None), CBSA_DF])
     state_download = Mock(return_value=STATE_DF)
 
@@ -177,7 +177,7 @@ def test_resolve_latest_month_retries_transient_fault_then_succeeds(monkeypatch)
 
 def test_resolve_latest_month_fails_loud_on_persistent_transient_fault(monkeypatch):
     # A genuine outage (not a 404) still fails the run rather than silently capping the
-    # series at a stale month (guide A4 — fail-loud-with-retry).
+    # series at a stale month (fail-loud-with-retry).
     cbsa_download = Mock(side_effect=HTTPDownloadError("connection refused", status_code=None))
     state_download = Mock(return_value=STATE_DF)
 
@@ -251,7 +251,7 @@ def test_acquire_months_prefers_live_monthly_frames():
 
 def test_acquire_months_reuses_prefetched_month_without_redownloading():
     # The latest-month probe already downloaded its files; acquire_months must reuse
-    # them rather than fetch the same month a second time (guide B3).
+    # them rather than fetch the same month a second time.
     cbsa_download = Mock(return_value=CBSA_DF)
     state_download = Mock(return_value=STATE_DF)
     prefetched_cbsa = pd.DataFrame({"Location": ["prefetched-cbsa"]})

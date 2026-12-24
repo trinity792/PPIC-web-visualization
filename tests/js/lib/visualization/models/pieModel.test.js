@@ -12,7 +12,7 @@ it("labels every slice even when an old showValueLabels setting is false", () =>
 it("draws a full pie when no hole is saved", () => expect(buildPieModel(input("pie")).hole).toBe(0));
 it.each([0, 0.4, 0.6])("draws a donut at the chosen hole size: %s", hole => expect(buildPieModel(input("pie", { appearance: { hole } })).hole).toBe(hole));
 
-// Owner review, 2026-10-10: a module pie of one comparison across several
+// A module pie of one comparison across several
 // regions drew every slice as "Selected locations", all in one color.
 const regionRows = ["Bay Area", "Central Coast", "Far North"].map((place, i) => ({
   ...lineRows[0], period: 2025, comparisonId: "selected", comparisonLabel: "Selected locations",

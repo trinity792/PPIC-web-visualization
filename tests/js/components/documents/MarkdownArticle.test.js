@@ -37,7 +37,7 @@ describe("MarkdownArticle", () => {
 });
 
 /**
- * Workstream G - the Settings Reference's additional-information toggle.
+ * The Settings Reference's additional-information toggle.
  *
  * The generated reference is long by design: every setting the editor can show,
  * with its section, applicability, valid values, and configuration key. A

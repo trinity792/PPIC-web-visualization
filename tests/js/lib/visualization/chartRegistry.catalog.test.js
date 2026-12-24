@@ -1,7 +1,6 @@
 /**
- * Tests for lib/visualization/chartRegistry.js - Phase 6 catalog growth.
- * The overhaul adds three base chart ids and moves named visual forms into
- * descriptor variants rather than separate one-off components.
+ * Tests for lib/visualization/chartRegistry.js.
+ * Named visual forms are descriptor variants rather than separate chart types.
  */
 
 import { describe, expect, it } from "vitest";
@@ -40,8 +39,7 @@ describe("Phase 6 catalog ids", () => {
   });
 
   it("no longer registers divergingBar, but still resolves the id", () => {
-    // Deleted 2026-08-03, one release after the migration shipped. The
-    // descriptor is gone; RETIRED_CHART_TYPES is what keeps a bookmarked link
+    // It has no descriptor; RETIRED_CHART_TYPES is what keeps a bookmarked link
     // working, by rewriting the id to "bar" in normalizeSpec before anything
     // asks the registry about it. That entry is permanent.
     expect(getChartType("divergingBar")).toBeUndefined();
@@ -87,9 +85,8 @@ describe("descriptor metadata", () => {
   });
 
   it("a line accepts only a temporal on x", () => {
-    // Workstream D widened this to admit a DIMENSION and it was reverted: no
-    // loader or shape builder honours a categorical line x, and admitting one
-    // suppressed inlineMapping's "retype your year column as Date" hint. A
+    // No loader or shape builder honours a categorical line x, and admitting one
+    // would hide inlineMapping's "retype your year column as Date" hint. A
     // dimension is allowed back only in module mode, for a schema-marked
     // ordered dimension — see the descriptor comment in chartRegistry.js.
     expect(getChartType("line").roleConstraints.x).toEqual([FIELD_KINDS.TEMPORAL]);
@@ -203,8 +200,7 @@ describe("descriptor metadata", () => {
         "area",
       ]),
     );
-    // The population pyramid (`mirror`) was removed by the owner on
-    // 2026-09-30 (renderer plan E); stacking stays a bar variant.
+    // Stacking is a bar variant; the population pyramid (`mirror`) is not offered.
     expect(getChartType("bar").defaults).toEqual(
       expect.objectContaining({ stackMode: expect.any(String) }),
     );
@@ -216,7 +212,7 @@ describe("descriptor metadata", () => {
 });
 
 /**
- * Workstream A - the capability matrix.
+ * The capability matrix.
  *
  * Standard Mode hides chart choices the resolved question cannot support, and
  * Advanced Mode may expose a crowded presentation but never a mathematically
@@ -226,10 +222,6 @@ describe("descriptor metadata", () => {
  * The matrix is written out by hand. A test that reads the registry and then
  * asserts what it just read proves nothing: adding a chart type has to change a
  * table a person reviews.
- *
- * `getChartCapabilities` is resolved with a dynamic import so this block fails
- * on its own while the descriptor is still being written, instead of taking the
- * whole catalog file down with it.
  */
 async function capabilitiesFor(chartTypeId) {
   const registry = await import("@/lib/visualization/chartRegistry");
@@ -462,8 +454,7 @@ describe("Workstream A capability matrix", () => {
   });
 });
 
-// Renderer plan B/M/O: final defaults. There is no preview override since plan
-// O; dataTable remains the existing accessible table path, not a visx drawing.
+// The two maps draw with Plotly and the rest with visx. dataTable remains the existing accessible table path, not a visx drawing.
 import * as rendererRegistry from "@/lib/visualization/chartRegistry";
 describe("renderer catalog", () => {
   it("every chart type declares a renderer", () => {

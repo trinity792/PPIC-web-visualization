@@ -1,4 +1,4 @@
-// Renderer plan F (range chart): row label alignment shows for every version 3
+// Row label alignment shows for every version 3
 // range chart, Group alignment only when the chart draws groups, and Hide
 // X-Axis reads an old view's showValueAxis: false as on.
 import React from "react";
@@ -56,7 +56,7 @@ it.each([
   show(appearance);
   expect(screen.getByLabelText("Hide X-Axis")).toHaveAttribute("aria-checked", String(checked));
 });
-// Owner, 2026-10-01: no Automatic legend position for range charts; Top by default.
+// No Automatic legend position for range charts; Top by default.
 it("offers no Automatic legend position and shows Top by default", async () => {
   const user = userEvent.setup();
   show();

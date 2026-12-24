@@ -1,5 +1,4 @@
 from scripts.rhna_progress.config.schemas import get_schema_config
-
 from scripts.unit_tests.rhna_progress.helpers import (
     GRAIN_KEYS,
     INCOME_LEVELS,

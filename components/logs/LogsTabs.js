@@ -3,8 +3,7 @@
 /**
  * LogsTabs.js — page shell for /logs: shared header plus Pipeline Logs / Changelog tabs.
  *
- * Owns the hero band (title + subtitle) and the two-tab switcher that used to be
- * folded into LogsBrowser. The Pipeline Logs tab renders LogsBrowser (pipeline run
+ * Owns the hero band (title + subtitle) and the two-tab switcher. The Pipeline Logs tab renders LogsBrowser (pipeline run
  * records); the Changelog tab renders ChangelogBrowser (curated changes derived
  * from commit history). Pipeline Logs is the default tab. Each browser owns its own
  * filter/sort state, so tab state lives here and the data arrives as prop bundles.

@@ -1,8 +1,7 @@
 """
 geographic_levels.py — builds State, Region, and County frames and applies the shared cleaning transforms.
 
-Replaces the three legacy closures (build_state_dataset / build_region_dataset /
-build_county_dataset). Each builder maps estimate columns to its geography, then applies the
+Each builder maps estimate columns to its geography, then applies the
 shared cost_burden_measures transform, reconciles race labels, and tags the geographic level.
 All three share one code path except for the geography step.
 

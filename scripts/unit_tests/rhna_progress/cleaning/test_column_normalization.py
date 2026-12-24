@@ -1,11 +1,11 @@
 import pandas as pd
 import pytest
+
 from scripts.rhna_progress.cleaning.column_normalization import (
     normalize_columns,
     parse_planning_period,
     standardize_jurisdiction_names,
 )
-
 from scripts.unit_tests.rhna_progress.helpers import (
     raw_cycle_5_frame,
     raw_cycle_6_frame,

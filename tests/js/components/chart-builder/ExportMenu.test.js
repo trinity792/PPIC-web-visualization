@@ -187,7 +187,7 @@ describe("ExportMenu", () => {
       screen.getByRole("radiogroup", { name: /image export quality/i }),
     ).toBeInTheDocument();
     expect(preview).toHaveAttribute("src", expect.stringContaining("image/png"));
-    // A single chart opens at PPIC's interactive embed size (owner, 2026-10-12).
+    // A single chart opens at PPIC's interactive embed size.
     expect(renderImagePreviewMock).toHaveBeenCalledWith(
       graphDiv,
       expect.objectContaining({ scale: 1, width: 835, height: 626 }),
@@ -407,7 +407,7 @@ describe("ExportMenu", () => {
     await user.click(screen.getByRole("button", { name: /copy embed code/i }));
 
     const code = exportTableMocks.copyText.mock.calls.at(-1)[0];
-    // One chart fills its iframe at PPIC's standard embed size (owner, 2026-10-12).
+    // One chart fills its iframe at PPIC's standard embed size.
     expect(code).toContain('height="626"');
     expect(code).toContain("max-width:835px;");
     const view = decodeURIComponent(code.match(/view=([^"&]+)/)[1]);
@@ -491,33 +491,57 @@ describe("ExportMenu — module full-source export", () => {
     primeTableMocks();
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ view: "table", records: [{ Location: "Alameda", Year: 2020, Value: 100 }] }),
+      blob: async () => new Blob(["Location,Year,Value\r\nAlameda,2020,100\r\n"], { type: "text/csv" }),
+      json: async () => ({ records: [], rowCount: 1, years: [2019, 2020] }),
     });
   });
 
-  it("fetches the entire cleaned dataset (full=1) for the original-data export", async () => {
+  it("saves the server's whole CSV for the original-data export", async () => {
     const user = userEvent.setup();
     renderModuleMenu();
 
     await user.click(screen.getByRole("button", { name: /export data/i }));
     await user.click(screen.getAllByRole("menuitem", { name: "CSV" })[1]);
 
-    // Full-table URL: ignores the chart's row filters, keeps subset, full=1.
-    const url = globalThis.fetch.mock.calls.at(-1)[0];
-    expect(url).toContain("/api/widgets?");
-    expect(url).toContain("view=table");
-    expect(url).toContain("full=1");
-    expect(url).toContain("subset=Counties");
-
-    // The fetched records — not the filtered loaded result — build the table.
-    expect(exportTableMocks.originalTable).toHaveBeenCalledWith(
-      expect.objectContaining({ version: 3 }),
-      { response: { records: [{ Location: "Alameda", Year: 2020, Value: 100 }] } },
-    );
+    // The chart's own filters do not apply.
+    expect(globalThis.fetch.mock.calls.at(-1)[0]).toBe("/api/widgets?view=csv");
     expect(chartDataMocks.loadChartExportData).not.toHaveBeenCalled();
     expect(exportTableMocks.downloadBlob).toHaveBeenCalledWith(
       expect.any(Blob),
       "widgets-original.csv",
+    );
+  });
+
+  it("builds the original-data workbook from the CSV, typed by the schema", async () => {
+    const user = userEvent.setup();
+    renderModuleMenu();
+
+    await user.click(screen.getByRole("button", { name: /export data/i }));
+    await user.click(screen.getAllByRole("menuitem", { name: /excel|xlsx/i })[1]);
+
+    await waitFor(() =>
+      expect(exportTableMocks.originalTable).toHaveBeenLastCalledWith(
+        expect.objectContaining({ version: 3 }),
+        { response: { records: [{ Location: "Alameda", Year: 2020, Value: expect.anything() }] } },
+      ),
+    );
+  });
+
+  it("asks the server for its years, then for only the years picked", async () => {
+    const user = userEvent.setup();
+    renderModuleMenu();
+
+    await user.click(screen.getByRole("button", { name: /export data/i }));
+    await user.click(screen.getByRole("menuitem", { name: /choose years/i }));
+    await user.click(await screen.findByRole("radio", { name: /original data/i }));
+    await waitFor(() =>
+      expect(globalThis.fetch.mock.calls.at(-1)[0]).toBe("/api/widgets?view=preview"),
+    );
+    await user.click(await screen.findByRole("button", { name: "2019" }));
+    await user.click(screen.getByRole("button", { name: /^download/i }));
+
+    await waitFor(() =>
+      expect(globalThis.fetch.mock.calls.at(-1)[0]).toBe("/api/widgets?view=csv&years=2020"),
     );
   });
 
@@ -533,9 +557,7 @@ describe("ExportMenu — module full-source export", () => {
     await user.click(screen.getAllByRole("menuitem", { name: "CSV" })[1]);
 
     // The request is built from config + schema, so it needs no rendered chart.
-    const url = globalThis.fetch.mock.calls.at(-1)[0];
-    expect(url).toContain("view=table");
-    expect(url).toContain("full=1");
+    expect(globalThis.fetch.mock.calls.at(-1)[0]).toBe("/api/widgets?view=csv");
     expect(exportTableMocks.downloadBlob).toHaveBeenCalledWith(
       expect.any(Blob),
       "widgets-original.csv",
@@ -611,10 +633,8 @@ describe("ExportMenu — multi-chart workspace", () => {
   });
 });
 
-// Owner decisions 2026-09-29, 2026-09-30, 2026-10-01, and 2026-10-05: the
-// line, bar, range, dot plot, scatter, and bubble charts default to visx
-// before image export works from the drawn SVG (Workstream M), so the image
-// dialog says so plainly instead of failing inside Plotly.
+// A visx chart exports from its drawn SVG. A type whose exported file has not
+// been checked says so plainly instead of failing.
 describe("image export for a visx chart", () => {
   function renderVisx(renderer, chartType = "forest") {
     const previews = [{ id: "c1", name: "Chart 1", config: initialConfig, result: loadedResult, plotly: { renderer, chartType } }];
@@ -637,7 +657,6 @@ describe("image export for a visx chart", () => {
     // Embedding still works.
     expect(screen.getByRole("button", { name: /embed chart/i })).toBeEnabled();
   });
-  // Owner: line 2026-10-11; bar, range, the Scatter tile's variants, and pie 2026-10-12.
   it.each(["line", "bar", "dumbbell", "dotPlot", "scatter", "bubble", "pie"])("previews a visx %s chart from its export handle (Workstream M)", async (chartType) => {
     const user = userEvent.setup();
     const handle = renderVisx("visx", chartType);

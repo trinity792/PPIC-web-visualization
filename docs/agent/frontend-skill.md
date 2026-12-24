@@ -1,21 +1,14 @@
 ---
 name: frontend-skill
 description: >
-  Enforces structure, documentation, and reuse conventions for React/Next.js components and
-  frontend files. Use this skill for ANY frontend coding task — new components, page routes,
-  data-fetching hooks, chart wrappers, or any .js/.jsx file in the web project. Triggers on:
-  "create a component", "add a page", "build a chart", "frontend", "React", ".jsx", or any
-  request to create or modify a frontend file. Also trigger when the user asks to refactor,
-  document, or style an existing component. This skill defines HOW component files are
-  structured internally, HOW they're documented, and WHEN to create vs. reuse. Always consult
-  this skill even for single-component tasks — consistent documentation matters at every scale.
-  Works alongside web-architecture (which defines WHERE files go) and frontend-design (which
-  defines visual aesthetics).
+  Conventions for this repository's React and Next.js files: component reuse, headers,
+  styling tokens, charts, and accessibility. Use when creating or changing a .js file
+  under app/, components/, or lib/.
 Topic: Skill Guide
 Content Type: agent instructions
 pinned: false
 Date Published: June 30, 2026
-Last Updated: 10/18/2026 - 04:00 PM
+Last Updated: 12/23/2026 - 03:00 PM
 Status: Finalized
 ---
 
@@ -27,27 +20,26 @@ Conventions for writing well-structured, self-documenting React/Next.js componen
 
 ## Guiding Principle
 
-**Reuse what exists before building something new.** The first step for any frontend task is to check the UI Kit page and the existing `components/` tree. If an existing component can serve the need (with or without minor extension), use it. A new component is created only after confirming with the user that nothing existing fits.
+**Reuse what exists before building something new.** The first step for any frontend task is to check the UI Kit page and the existing `components/` tree. If an existing component can serve the need (with or without minor extension), use it. If you add one, say why nothing existing fit.
 
 ---
 
-## Component Reuse Policy (Required)
+## Component Reuse Policy
 
-Before creating any new component, follow this checklist in order:
+Before creating a component:
 
-1. **Check the UI Kit page** on the main website for an existing pattern that fits (see [UI Kit Reference](#ui-kit-reference))
-2. **Search `components/`** for an existing component that does the same or similar thing
-3. **Evaluate extension** — can an existing component be extended with a new prop or variant rather than duplicated?
-4. **Confirm with the user** — if none of the above apply, describe what the new component will do and ask for approval before creating it
+1. **Check the UI Kit page** for an existing pattern that fits (see [UI Kit Reference](#ui-kit-reference))
+2. **Search `components/`** for one that does the same or a similar thing
+3. **Consider extending it** with a new prop or variant
 
-Only after step 4 gets a clear yes should a new component file be created.
+If none of these work, create the component and say in your summary why nothing existing fit.
 
 ### When Reuse Applies
 
 - A button with different text is not a new component — it is a prop
 - A card with a slightly different layout is a variant, not a new component — add a `variant` prop
 - A chart wrapper that filters differently is a configuration change — parameterize the existing wrapper
-- A completely new interaction pattern with no existing analog is a legitimate new component — confirm first
+- A completely new interaction pattern with no existing analog is a legitimate new component
 
 ### Anti-patterns
 
@@ -66,12 +58,8 @@ The project maintains a **UI Kit as a page on the main website** (not a standalo
 
 - **Before building any UI element**, check the UI Kit page to see if the pattern already exists
 - **Match the UI Kit's implementation** — use the same component, the same props, the same class names. Do not approximate it with fresh markup
-- **When the UI Kit lacks a pattern you need**, flag it to the user. The correct response is to add the pattern to the UI Kit first, then use it — not to build a one-off and skip the Kit
+- **When the UI Kit lacks a pattern you need**, add it to the Kit along with the feature and mention it in your summary, instead of leaving a one-off
 - **When the UI Kit and `constants.js` conflict**, `constants.js` is the source of truth for token values (colors, spacing, fonts), and the UI Kit is the source of truth for how those tokens are composed into components
-
-### Keeping the Kit Current
-
-Any new shared component that gets approved through the reuse policy should eventually be documented on the UI Kit page. This is not a blocker for shipping, but it is a follow-up task.
 
 ---
 
@@ -86,20 +74,19 @@ Every component file begins with a JSDoc block containing these sections in orde
 
 ```js
 /**
- * RegionLineChart.js — time-series line chart for a selected set of regions.
+ * GraphTabs.js — single-select "visualize by group" control (pill buttons).
  *
  * Props:
- *   data          {Array<Object>}  — rows from PopHousing_Current, pre-filtered by the page
- *   locations     {Array<string>}  — selected location names to plot
- *   parameter     {string}         — column name to chart (e.g., "Total Population")
- *   baseYear      {number|null}    — if set, index all series to 100 at this year
- *   yearRange     {[number,number]} — start and end year for the x-axis
+ *   options       {Array<string | {value, label?, disabled?}>} — the selectable groups
+ *   value         {string}   — controlled active value (omit for uncontrolled)
+ *   onValueChange {Function} — called with the newly selected value
+ *   label         {string}   — optional leading label (also the group's accessible name)
  *
  * Data sources:
- *   - /api/pophousing (Next.js API route, sourced from PopHousing_Current.csv)
+ *   - Via props from parent
  *
  * UI Kit reference:
- *   - Implements the "Chart Container" pattern from the UI Kit page
+ *   - Segmented pill selector
  */
 ```
 
@@ -108,6 +95,7 @@ Every component file begins with a JSDoc block containing these sections in orde
 - The **first line** is always `ComponentName.js — short description`
 - **Props** lists every prop the component accepts, with its type in braces and a brief annotation
 - **Data sources** names where the data originates — an API route, a static JSON file, a parent component's fetch, or props drilled from a page orchestrator
+- Keep the header to what a reader needs to use the file. Leave out dates, plan names, and what the file used to do
 - **UI Kit reference** states which UI Kit pattern this component implements, or `None — unique to this page` if it has no Kit analog
 - Server components that load data directly should list those sources under **Data sources**; client components that receive data via props should say `Via props from parent`
 
@@ -151,61 +139,7 @@ Component files follow this top-to-bottom order:
 7. Sub-components (if tightly coupled and not reused elsewhere)
 ```
 
-### Example Skeleton
-
-```js
-"use client";
-
-/**
- * LocationSelector.js — multi-select dropdown for choosing geographic locations.
- *
- * Props:
- *   locations       {Array<string>}  — available location names
- *   selected        {Array<string>}  — currently selected locations
- *   onSelectionChange {Function}     — callback with updated selection array
- *   geoLevel        {string}         — geographic level filter ("County"|"City"|"Region")
- *   presets         {Object|null}    — named preset groups (e.g., { "Major Counties": [...] })
- *
- * Data sources:
- *   - Via props from parent (page orchestrator fetches location list from API)
- *
- * UI Kit reference:
- *   - Implements the "Multi-Select Dropdown" pattern from the UI Kit page
- */
-
-import { useState, useMemo } from "react";
-
-import { REGIONS_MAPPING } from "@/lib/constants";
-
-// ── Helpers ──────────────────────────────────────────────────────────
-
-function filterByGeoLevel(locations, geoLevel) {
-  // Filter logic...
-}
-
-// ── Component ────────────────────────────────────────────────────────
-
-export default function LocationSelector({
-  locations,
-  selected,
-  onSelectionChange,
-  geoLevel,
-  presets = null,
-}) {
-  const [searchTerm, setSearchTerm] = useState("");
-
-  const filtered = useMemo(
-    () => filterByGeoLevel(locations, geoLevel),
-    [locations, geoLevel]
-  );
-
-  return (
-    <div className="flex flex-col gap-2">
-      {/* Component JSX */}
-    </div>
-  );
-}
-```
+For a complete example, read `components/charts/GraphTabs.js`.
 
 ---
 
@@ -213,7 +147,7 @@ export default function LocationSelector({
 
 ### Tailwind CSS First
 
-All styling uses Tailwind CSS utility classes. No inline `style` objects except for truly dynamic values that Tailwind cannot express (e.g., a computed width from data, a Plotly chart dimension).
+All styling uses Tailwind CSS utility classes. No inline `style` objects except for truly dynamic values that Tailwind cannot express (e.g., a width computed from data).
 
 ```jsx
 // Correct — Tailwind utilities
@@ -232,8 +166,7 @@ Colors, fonts, spacing values, and brand tokens come from `lib/constants.js`. Ne
 
 ```js
 // Correct
-import { colors } from "@/lib/constants";
-// ... then use colors.primary in Plotly config or rare inline styles
+import { COLORS } from "@/lib/constants";
 
 // Wrong
 const HIGHLIGHT_COLOR = "#CA4F1A"; // defined inside the component file
@@ -259,10 +192,10 @@ Always destructure props in the function signature, not inside the body. This ma
 
 ```js
 // Correct
-export default function ChartCard({ title, children, className = "" }) {
+export default function Panel({ title, children, className = "" }) {
 
 // Wrong
-export default function ChartCard(props) {
+export default function Panel(props) {
   const { title, children, className } = props;
 ```
 
@@ -291,21 +224,14 @@ export default function MetricDisplay({
 
 ## Data & State Conventions
 
-### Server Components Load, Client Components Display
+### Where Data Comes From
 
-Follow the page-orchestrator pattern from web-architecture: server components (pages, layouts) fetch data; client components receive it via props and handle interaction.
+Each topic has one API route, `app/api/<topic>/route.js`:
 
-```js
-// app/population/page.js (server component — no "use client")
-import PopulationDashboard from "@/components/population/PopulationDashboard";
+- Charts `POST` a question to it. The editor's preview does this through `components/chart-builder/chartData.js`.
+- `GET ?view=locations` fills the location picker, `GET ?view=preview` fills View Data, and `GET ?view=csv` downloads the whole cleaned table.
 
-export default async function PopulationPage() {
-  const res = await fetch(`${process.env.API_URL}/api/pophousing`);
-  const data = await res.json();
-
-  return <PopulationDashboard data={data} />;
-}
-```
+Server files in `lib/data/` read the cleaned CSVs. They use `node:fs`, so a `"use client"` file must never import them. A client component requests data from the route or receives it through props.
 
 ### State Ownership
 
@@ -315,17 +241,16 @@ State lives in the lowest common ancestor of the components that need it. Avoid 
 - **Component-level state:** dropdown open/closed, search input text, hover highlight — lives in the component itself
 - **Derived values:** filtered data, computed aggregations — use `useMemo`, not separate state
 
-### Data Fetching
+### Fetching in a Client Component
 
-- **API routes** (`app/api/`) are preferred over static JSON for datasets that update on a schedule. The route handles server-side filtering; the client sends query parameters
-- **Static JSON** (`public/data/`) is acceptable for small, rarely-changing reference data (geojson, region mappings, metadata)
-- **Never fetch inside a render loop.** One fetch per page load, filter client-side or via query params
+- Abort the previous request when its inputs change, and ignore a response that arrives late. `components/chart-builder/useLocationOptions.js` is the pattern to follow
+- Fetch once and filter in the browser when the data is already loaded
 
 ---
 
 ## Chart Component Conventions
 
-Every chart except the two maps draws with visx (`components/charts/visx/`): line, bar, range, dot plot, scatter, bubble, forest, heatmap, and pie. Plotly.js (via `react-plotly.js`) draws only the choropleth and symbol maps, and is loaded on demand through `next/dynamic` inside `components/charts/PlotlyChart.js`. Each chart type's renderer is declared in `lib/visualization/chartRegistry.js`; see [[chart-renderer-implementation-plan]] for how the move was made. Chart components follow these conventions.
+Every chart except the two maps draws with visx (`components/charts/visx/`): line, bar, range, dot plot, scatter, bubble, forest, heatmap, and pie. Plotly.js (via `react-plotly.js`) draws only the choropleth and symbol maps, and is loaded on demand through `next/dynamic` inside `components/charts/PlotlyChart.js`. Each chart type's renderer is declared in `lib/visualization/chartRegistry.js`. Chart components follow these conventions.
 
 ### Model and Drawing Pattern
 
@@ -348,6 +273,28 @@ Chart style values (type sizes, line weights, spacing, export widths, the grid r
 
 Do not repeat style values per chart. Add a missing value to `constants.js` or `chartStyle.js`, then import it.
 
+### Chart Pictures
+
+`tests/visual/__screenshots__/` holds an approved picture of each chart layout, drawn from sample data. `npm run test:visual` redraws the charts and fails when one no longer matches. The pictures catch side effects that other tests miss, such as a label that disappears or moves.
+
+Run it after changing `components/charts/`, `lib/visualization/`, `lib/constants.js`, `app/globals.css`, fonts, or the visx, Plotly, or Next.js version. When a picture does not match:
+
+1. Open `tests/visual/review.html`. Every `npm run test:visual` run rebuilds it, with changed charts first: approved, new, and difference pictures together.
+2. If the task was not meant to change that chart's look, fix the code. Never re-record to make a test pass.
+3. If it was, look at the new picture yourself, then ask the user to review it. Once they approve, run `npm run test:visual:update`, which re-records only the pictures that no longer match, and commit them with the code change.
+
+Pictures are compared only on macOS, where they were recorded. On other systems, such as GitHub's Linux runners, the rest of the browser checks still run.
+
+#### Reviewing charts
+
+`tests/visual/review.html` is where the user reviews charts. Give them its full path, and name the filter (All, Line, Bar, Range, Scatter, Forest, Heatmap, Pie, or Maps) and the pictures to look at. Do not paste screenshots into the chat or build a separate page. It is generated and not committed; `npm run review:charts` rebuilds it without running the tests.
+
+A new chart type or layout needs a new picture:
+
+1. Add it to `tests/visual/chartPictures.js`, with its sample data in `tests/fixtures/visualization-v3/rendererVisual.js`.
+2. Run `npm run test:visual`. The first run fails because there is no approved picture, and records one. The review page marks it "New picture".
+3. Run `npm run review:charts`, check the picture yourself for overlapping, cut-off, or missing parts, and ask the user to review it before it is committed.
+
 ### Brand Colors in Charts
 
 Chart colors reference the brand palette from `constants.js`. The highlight color for California / statewide aggregates is the PPIC orange. Do not hard-code hex values inside chart component files.
@@ -362,6 +309,7 @@ The same rules as the Python conventions:
 
 - Comment **why**, not **what**. `// Filter to counties` above `.filter(d => d.geoLevel === "County")` is noise. `// Counties only — cities dwarf the bar chart scale` is useful
 - Comment non-obvious business logic, threshold values, and workarounds
+- Describe the code as it is now. Dates, plan names, and what the code used to do belong in the commit message
 - Never comment out code and leave it — delete it (git has the history)
 
 ### TODO Format
@@ -382,11 +330,7 @@ Format: `TODO(author): description`. No bare `// TODO` without attribution.
 
 Any component that depends on fetched data must handle: **loading**, **error**, and **success**. Do not render a chart with `undefined` data and let it crash silently.
 
-```js
-if (isLoading) return <ChartSkeleton height={height} />;
-if (error) return <ChartError message={error.message} />;
-return <Plot data={traces} layout={layout} config={config} />;
-```
+`useLocationOptions.js` returns one `{ status, locations, error }` object, and the component renders each `status` explicitly. API errors arrive as `{ error, source }`; show both, as `components/chart-builder/wizard/PreviewPane.js` does.
 
 ### Error Messages Are Actionable
 
@@ -424,17 +368,14 @@ import dynamic from "next/dynamic";
 import Papa from "papaparse";
 
 // 3. Local components
-import ChartCard from "@/components/shared/ChartCard";
-import LocationSelector from "@/components/shared/LocationSelector";
+import ChartFrame from "@/components/charts/ChartFrame";
+import { Button } from "@/components/ui/button";
 
 // 4. Utilities and data helpers
-import { filterByGeoLevel, computeIndexed } from "@/lib/utils";
-import { loadPopHousingData } from "@/lib/loadData";
+import { getModuleSchema } from "@/lib/visualization/moduleRegistry";
 
 // 5. Constants and config
-import { colors, REGIONS_MAPPING } from "@/lib/constants";
+import { COLORS } from "@/lib/constants";
 ```
 
 Always use the `@/` path alias. Never use relative paths like `../../lib/constants`.
-
----

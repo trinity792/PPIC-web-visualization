@@ -1,4 +1,4 @@
-/** Phase 9 module composition keeps validation and excludes wizard-only tools. */
+/** Module composition keeps validation and excludes wizard-only tools. */
 
 import React from "react";
 

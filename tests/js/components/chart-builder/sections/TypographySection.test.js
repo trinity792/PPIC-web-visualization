@@ -1,4 +1,4 @@
-/** Phase 8 typography split and numeric bounds. */
+/** Typography split and numeric bounds. */
 
 import React from "react";
 

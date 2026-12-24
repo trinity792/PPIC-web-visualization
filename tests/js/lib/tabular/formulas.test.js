@@ -1,4 +1,4 @@
-/** Import overhaul, phase 1: per-cell formulas over an inline table. */
+/** Per-cell formulas over an inline table. */
 
 import { describe, expect, it } from "vitest";
 

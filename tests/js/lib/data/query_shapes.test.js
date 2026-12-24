@@ -1,6 +1,6 @@
 /**
  * Tests for lib/data/query_shapes.js — focused on the multi-value `source`
- * (provenance) filter added for Population & Housing (refactor guide B3).
+ * (provenance) filter added for Population & Housing.
  */
 
 import { describe, expect, it } from "vitest";

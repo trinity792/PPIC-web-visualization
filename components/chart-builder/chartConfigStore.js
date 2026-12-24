@@ -13,7 +13,7 @@
  *   children      {ReactNode} — chart-builder consumers of the context
  *
  * Data sources:
- *   - Schema and initial configuration via props from ModuleEditor
+ *   - Schema and initial configuration via props from the page
  *
  * UI Kit reference:
  *   - None — state-management utility that does not render visible UI
@@ -451,11 +451,11 @@ function withExpressibleTransform(config, schema) {
   return { ...config, transform: "actual" };
 }
 
-// Workstream E: `presets: autoBind` — the module workbench (autoBind: false)
+// `presets: autoBind` — the module workbench (autoBind: false)
 // has no preset picker and never binds a field on the reader's behalf, so a
 // preset requirement it cannot show must not be reported either
 // (MISSING_PRESET_ROLE was surfacing on a surface with no way to satisfy it).
-// The wizard (autoBind: true) keeps today's behavior. `autoBind` is editor
+// The wizard (autoBind: true) reports it. `autoBind` is editor
 // state threaded as a parameter rather than stored on the config — the same
 // reasoning that keeps Advanced Mode out of `config`.
 function revalidate(rawConfig, schema, autoBind = true) {
@@ -553,8 +553,8 @@ export function createChartConfig(schema, initialConfig = {}, options = DEFAULT_
     referenceLines: clone(initial.referenceLines || base.referenceLines),
     layers: clone(initial.layers || base.layers),
   };
-  // Settings tiers were removed in the workbench overhaul; a stored view may
-  // still carry the key, and it must not travel back into the live config.
+  // An old saved view may carry a settings tier, which must not travel back into
+  // the live config.
   delete merged.tier;
   merged.filters = synchronizeTabFilters(
     merged.filters,
@@ -651,8 +651,7 @@ function reduceV3ChartConfig(config, action, schema) {
     // fits the columns; a table edit keeps the chart. Either way the columns
     // are re-mapped onto the chart's roles and the question re-derived.
     //
-    // Dataset-range plan, workstream 5: a fresh import switches to the chart
-    // the table's shape ranks first, with that candidate's mapping and
+    // A fresh import switches to the chart the table's shape ranks first, with that candidate's mapping and
     // presets. A table edit keeps the current chart, unless it can no longer
     // draw the edited table; only then does it switch the same way.
     if (action.source !== "inline") return config;
@@ -674,7 +673,7 @@ function reduceV3ChartConfig(config, action, schema) {
       });
     }
     // Every table edit recalculates its formula cells, so no path can save
-    // a stale value (import overhaul).
+    // a stale value.
     const table = recalculate(clone(action.inline));
     const current = config.presentation?.chartType;
     let candidate = null;
@@ -713,8 +712,8 @@ function reduceV3ChartConfig(config, action, schema) {
   }
   if (action.type === "SET_BINDING") {
     // { role, column } — a column of "" or null clears the role.
-    // { role, columns } — a value-list role's columns, in order (dataset-range
-    //   plan, workstream 4); an empty list clears the role.
+    // { role, columns } — a value-list role's columns, in order; an empty list
+    // clears the role.
     // { role: "valuesArePeriods", value } — a line chart's value columns are
     //   periods (years across the top), not series.
     const table = config.question?.dataset?.inline;
@@ -1031,7 +1030,7 @@ function reduceV3ChartConfig(config, action, schema) {
       seriesCount: action.count,
       seriesNames: clone(action.seriesNames || []),
       legendNames: clone(action.legendNames || action.seriesNames || []),
-      // The pie's slice names, for the Categories panel (renderer plan K).
+      // The pie's slice names, for the Categories panel.
       categoryNames: clone(action.categoryNames || []),
       issues: clone(action.issues || config.issues || []),
     };
@@ -1443,10 +1442,8 @@ export function reduceChartConfig(config, action, schema, options = DEFAULT_OPTI
       };
       break;
 
-    // SET_TIER is deliberately unhandled: the Basic/Moderate/Advanced switch was
-    // removed and every control is now visible to every user. Old code or a
-    // stored macro dispatching it falls through to `default` and changes
-    // nothing, rather than reintroducing a key the spec no longer carries.
+    // SET_TIER is deliberately unhandled: it falls through to `default` and
+    // changes nothing, so it cannot put a retired key back in the spec.
 
     case "LOAD_SPEC":
       // Code-mode apply: the parsed spec replaces the config as-is (already

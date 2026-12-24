@@ -22,7 +22,7 @@
  * percentage-point change and never percent change (percent-of-a-percent is a
  * category error, not a formatting choice). Chart types that cannot express a
  * transform at all — scatter, pie, the range family — draw no radios rather than
- * a dead control (flagged issue 1), and on an unstratified module that leaves the
+ * a dead control, and on an unstratified module that leaves the
  * section with nothing at all.
  *
  * Imported data (the standalone visualization tool) gets the same setting with
@@ -95,8 +95,7 @@ const INLINE_TRANSFORM_LABELS = {
  * The transform radios then need a chart type that can express a transform
  * (scatter, pie, and the range family cannot) plus a real choice of transforms
  * from `transformOptions`. One lone "Actual Value" radio reads as a broken
- * control, so it is never drawn — this is also why the deleted `benchmark`
- * role (Workstream D) can no longer prop the section open on its own.
+ * control, so it is never drawn.
  */
 export function hasTransformControls(config, schema) {
   if (schema?.filterDimensions?.length) return true;

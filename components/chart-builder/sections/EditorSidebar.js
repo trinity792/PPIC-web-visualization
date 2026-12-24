@@ -2,7 +2,7 @@
 
 /**
  * EditorSidebar.js — the section accordion plus the capability-gated tools,
- * shared by both editor shells (Workstream F).
+ * shared by both editor shells.
  *
  * `ModuleSidebar` and the wizard's `EditStep` both mount this; they differ
  * only in the capability set they wrap it in (`EditorCapabilitiesProvider`)
@@ -15,8 +15,7 @@
  * Props:
  *   only         {Array<string>} — restrict the registry to these section values
  *   exclude      {Array<string>} — drop these section values
- *   sectionProps {Object}        — extra props by section value (e.g. the
- *                                  Outcome section's `allowLayers`)
+ *   sectionProps {Object}        — extra props by section value
  *
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider

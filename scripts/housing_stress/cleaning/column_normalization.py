@@ -35,8 +35,7 @@ def strip_table_prefix(df):
     """
     Strip the "B25140xxx_" table prefix from column names, leaving E001..E013 and M001..M013.
 
-    Replaces the fragile inline regex with a validated transform: after stripping, each
-    expected estimate column must be present exactly once. Does not mutate the input.
+    After stripping, each expected estimate column must be present exactly once. Does not mutate the input.
 
     Raises:
         ValueError — if any expected estimate column is missing or duplicated after stripping.

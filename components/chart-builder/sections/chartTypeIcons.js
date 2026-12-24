@@ -4,8 +4,8 @@
  * One inline-SVG drawing per chart type, drawn on a shared 64×48 canvas so the
  * tiles line up. A family tile (Maps, Scatter) shows the drawing of the
  * variant it currently stands for when that variant has one of its own — the
- * Maps tile switches between the choropleth and symbol drawings (owner,
- * 2026-10-12) — and its opening variant's drawing otherwise. A chart with no
+ * Maps tile switches between the choropleth and symbol drawings
+ * — and its opening variant's drawing otherwise. A chart with no
  * drawing gets a generic fallback, so a newly registered type still renders a
  * complete tile.
  *

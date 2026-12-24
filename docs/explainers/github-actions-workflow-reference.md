@@ -4,7 +4,7 @@ Content Type: implementation plan
 pinned: false
 description: "Unimplemented reference plan for automating the data pipelines with GitHub Actions while keeping deployment and future PPIC infrastructure changes separate."
 Date Published: August 04, 2026
-Last Updated: 09/18/2026 - 02:50 PM
+Last Updated: 12/23/2026 - 01:29 PM
 Status: Updating
 Footnote: Written by Claude Opus 5 against the live repository. Every YAML block was parsed and the report and detection shell steps were executed against a scratch git repo before publication. Action version pins were checked against the GitHub Marketplace on 08/04/2026. Reframed as an implementation plan on 08/10/2026 following confirmation of Option C - Content verified by Trinity Jones
 ---
@@ -890,8 +890,7 @@ The dependency declaration already exists in `pyproject.toml` as PEP 735 groups 
 [dependency-groups]
 runtime = [
     "pandas==3.0.3", "numpy==2.4.6", "requests==2.34.2",
-    "beautifulsoup4==4.15.0", "plotly==6.8.0",
-    "openpyxl==3.1.5", "xlrd==2.0.2",
+    "beautifulsoup4==4.15.0", "openpyxl==3.1.5", "xlrd==2.0.2",
     "tzdata; sys_platform == 'win32'",
 ]
 dev = ["pytest==9.1.1", "ruff==0.15.18"]
@@ -900,7 +899,7 @@ geo = ["geopandas"]
 
 Versions are pinned exactly because there is no lockfile, and a pipeline that silently starts failing because pandas changed a default is exactly the failure mode automation is supposed to eliminate. Bumping a version is a deliberate edit to this file, which is the point.
 
-Three entries are not obvious from reading the imports. `openpyxl` and `xlrd` appear in no `import` statement anywhere in `scripts/`; pandas loads them internally when `read_excel()` opens an `.xlsx` or a legacy `.xls`, and the DoF E-5, DoF E-6, and Census BPS downloaders all depend on that. Without them a fresh runner gets an `ImportError` from inside pandas partway through a run rather than at install time. `geopandas` is deliberately in its own group and deliberately unpinned, because `choropleth_map.py` and `components_of_change/visualizations.py` import it lazily inside a function and fall back to an undissolved map when it is missing. Installing it would change which code path runs, and it pulls GDAL and PROJ behind it, so the workflows leave it out.
+Three entries are not obvious from reading the imports. `openpyxl` and `xlrd` appear in no `import` statement anywhere in `scripts/`; pandas loads them internally when `read_excel()` opens an `.xlsx` or a legacy `.xls`, and the DoF E-5, DoF E-6, and Census BPS downloaders all depend on that. Without them a fresh runner gets an `ImportError` from inside pandas partway through a run rather than at install time. `geopandas` is deliberately in its own group and deliberately unpinned. Only the map-geometry scripts in `scripts/shared/geography/` use it, those run by hand rather than in a pipeline, and it pulls GDAL and PROJ behind it, so the workflows leave it out.
 
 > [!warning] `tzdata` is what breaks first on Windows
 > `scripts/shared/logging/run_records.py` builds `PACIFIC = ZoneInfo("America/Los_Angeles")` at topic scope rather than inside a function. Linux and macOS ship an IANA timezone database; Windows does not. On a Windows machine that line raises `ZoneInfoNotFoundError` at *import* time, so every topic that imports the logger dies before `main()` is reached and no pipeline gets far enough to log why. The environment marker installs `tzdata` only where it is needed, so it costs nothing on the Ubuntu runner and saves any future move to a Windows machine.

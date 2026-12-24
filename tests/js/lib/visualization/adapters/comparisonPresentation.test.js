@@ -1,7 +1,7 @@
 /**
- * Workstream E - lib/visualization/adapters/, maps.
+ * Tests for lib/visualization/adapters/, maps.
  *
- * Since renderer plan O the Plotly adapters draw only the two maps (and hand the
+ * The Plotly adapters draw only the two maps (and hand the
  * data table its rows); every other chart draws with visx from a chart model,
  * and the rules those charts share are in `models/presentationRules.test.js`.
  *

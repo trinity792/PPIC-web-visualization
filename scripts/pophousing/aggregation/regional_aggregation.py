@@ -57,7 +57,7 @@ def build_regional_rows(housing_df, regions_mapping, location_col, level_col, ye
         *_RATE_COLUMNS,
     }
     # The additive-column set is identical across regions for a given frame, so
-    # detect it once on the deduplicated county rows and reuse it (refactor guide B7).
+    # detect it once on the deduplicated county rows and reuse it.
     additive_columns = detect_additive_columns(county_rows, year_col, excluded_columns)
     regional_frames = []
     for region_name, county_names in regions_mapping.items():

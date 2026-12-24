@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.projections.validation.projections_validators import (
     validate_cleaning_output,
     validate_projections_dataset,
@@ -84,8 +85,7 @@ def _cleaning_frame():
 
 
 def test_validate_cleaning_output_flags_null_in_critical_column():
-    # A4: previously the null check read a missing "key_columns" key and was a
-    # permanent no-op. It now reads "critical_columns" and must flag the null.
+    # The null check reads "critical_columns" and must flag the null.
     # Arrange
     frame = _cleaning_frame()
     frame.loc[0, "Location"] = None

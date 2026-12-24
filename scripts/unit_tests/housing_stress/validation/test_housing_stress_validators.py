@@ -332,7 +332,7 @@ def test_validate_housing_stress_dataset_accepts_valid_dataset():
 
 
 def test_validate_housing_stress_dataset_reports_negative_count():
-    # A5: the final-stage non-negative check reads the same key the config supplies
+    # The final-stage non-negative check reads the same key the config supplies
     # (nonnegative_columns), so a negative count now actually fails final validation.
     source = _final_frame()
     source.loc[source.index[0], "Number Over 30%"] = -5

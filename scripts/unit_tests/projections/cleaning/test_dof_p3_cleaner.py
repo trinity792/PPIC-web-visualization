@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+
 from scripts.projections.cleaning.dof_p3_cleaner import (
     bin_single_year_ages,
     clean_p3_projections,
@@ -304,7 +305,7 @@ def test_clean_p3_projections_produces_expected_rows(tmp_path):
 
 
 def test_clean_p3_projections_accepts_shifted_vintage_horizon(tmp_path):
-    # A3: a future vintage with a shifted horizon (e.g. 2025-2075) ingests
+    # A future vintage with a shifted horizon (e.g. 2025-2075) ingests
     # because the cleaner validates the observed range against soft sanity bounds
     # + a max span, not a hard-coded 2020-2070 window.
     # Arrange

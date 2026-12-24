@@ -1,9 +1,8 @@
 /**
  * Acceptance contract for the workbench section registry.
  *
- * Both editor shells compose their sidebar from this list, and since the
- * 2026-09-14 cutover every config that reaches it is a v3 question, so the
- * fixtures here are v3 specs. Transform is never a section: calculation choices
+ * Both editor shells compose their sidebar from this list, and every
+ * config that reaches it is a v3 question, so the fixtures here are v3 specs. Transform is never a section: calculation choices
  * live inside Outcome.
  */
 
@@ -152,7 +151,7 @@ describe("visibleSectionsFor", () => {
   });
 });
 
-// Owner decision 2026-09-29: Typography is Advanced Mode only.
+// Typography is Advanced Mode only.
 describe("Advanced Mode sections", () => {
   it("drops Typography outside Advanced Mode and keeps it inside", () => {
     const standard = visibleSectionsFor(config("line"), schema, { advanced: false }).map((item) => item.value);

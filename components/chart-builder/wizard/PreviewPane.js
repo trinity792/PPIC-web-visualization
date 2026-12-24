@@ -10,7 +10,6 @@
  * up to the context. A map sits in the same frame and hands up its frame and
  * Plotly graph div together; any other Plotly chart hands up its graph div. Either way the
  * The editor footer drives image export off the same rendered figure.
- * This is the extracted render half of ModuleEditor's former ChartWorkspace.
  *
  * Props:
  *   embedded {boolean} — whether the pane is rendering inside an iframe
@@ -61,7 +60,7 @@ import { missingQuestionSelections } from "@/lib/visualization/questionReadiness
 import { unsetRoles } from "@/lib/visualization/validation";
 
 /**
- * The skeleton a chart type draws while it waits (Workstream C). Bar is the
+ * The skeleton a chart type draws while it waits. Bar is the
  * one type whose shape depends on config as well as descriptor: its declared
  * "bars" flips to "barsHorizontal" when the reader has set a horizontal
  * orientation, so a horizontal bar chart doesn't wait behind a vertical
@@ -125,8 +124,7 @@ function SkeletonShape({ shape }) {
 /**
  * The pre-render placeholder: a shape naming the chart type waiting on
  * settings, so the container reads as *this* chart waiting rather than as a
- * failure, a stalled load, or (before Workstream C) a bar chart regardless of
- * what is actually selected. Shown where the provider defers its first fetch
+ * failure or a stalled load. Shown where the provider defers its first fetch
  * and where the chart is not yet fully encoded (the module workbench); it is
  * decorative, hence aria-hidden with one status label.
  *
@@ -220,7 +218,7 @@ function VisxFrame({ result, height, className = "", frameRef = null }) {
 }
 
 /**
- * A map in the PPIC frame (owner, 2026-10-12): Plotly draws the geography,
+ * A map in the PPIC frame: Plotly draws the geography,
  * and ChartFrame draws the title, the key (classes or a scale bar), and the
  * source box around it, as for the visx charts. `onHandle` receives the
  * export handle once both the frame and Plotly's graph div exist.
@@ -314,7 +312,7 @@ function ChartSlot({ preview, layout, multi, embedded, fill, onGraphDiv }) {
   const { dispatch, schema } = useChartConfig();
   const { advanced } = useAdvancedMode();
   // Inside the Visualization Tool's Edit step, a pasted-data problem links to
-  // the data grid (import overhaul, phase 4); elsewhere there is no link.
+  // the data grid; elsewhere there is no link.
   const editData = useEditData();
   const {
     id,
@@ -376,10 +374,10 @@ function ChartSlot({ preview, layout, multi, embedded, fill, onGraphDiv }) {
 
   return (
     <div
-      // No orange ring on the active chart (owner, 2026-10-12): in a workspace
+      // No orange ring on the active chart: in a workspace
       // the slot header's "Editing" button already marks it. A lone chart has
       // no border of its own, since the workbench and wizard already set it in
-      // a card (owner: no double border); only a workspace's charts get one
+      // a card; only a workspace's charts get one
       // each. A chart that fills its embed has none, as an exported image.
       className={cn(
         "relative flex min-w-0 flex-col overflow-hidden bg-background",

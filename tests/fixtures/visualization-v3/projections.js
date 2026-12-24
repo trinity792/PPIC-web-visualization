@@ -1,6 +1,5 @@
 /**
- * Shared Age, Sex & Race Projections fixture for the v3 visualization backend
- * (implementation plan, Workstream F).
+ * Shared Age, Sex & Race Projections fixture for the visualization tests.
  *
  * Hand-readable on purpose: every expected result in the contract, calculation,
  * route, adapter, and export tests is calculable by eye from the rows below.
@@ -114,8 +113,8 @@ export const PROJECTIONS_ROWS = Object.freeze([
 ]);
 
 /**
- * Time metadata the module schema is expected to declare (Workstream A). The
- * reporting year is 2025 - the latest observed estimate - and is deliberately
+ * Time metadata the module schema is expected to declare. The reporting
+ * year is 2025 - the latest observed estimate - and is deliberately
  * NOT the 2030 projection horizon in this fixture, nor the 2070 horizon in the
  * real dataset.
  */

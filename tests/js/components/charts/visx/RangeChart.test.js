@@ -26,10 +26,8 @@ it("shows each endpoint's value when Show point values is on", () => {
   expect(labels[0]).toHaveTextContent("40,000");
   expect(labels[1]).toHaveTextContent("60,000");
 });
-// Renderer plan F: First line only labels the first row, as the editor has
-// always drawn it (toPlotly's range labels). The Stage 1 version of this test
-// read it as the first text line of a label, but no range label has two lines,
-// so that reading would have left the switch doing nothing.
+// First line only labels the first row, not the
+// first text line of each label.
 it("labels only the first row when First line only is on", () => {
   const { model, container } = draw({ showPointLabels: true, pointLabelsFirstLineOnly: true });
   expect(model.rows).toHaveLength(2);
@@ -38,7 +36,6 @@ it("labels only the first row when First line only is on", () => {
   expect(labels.every(label => label.getAttribute("data-key") === model.rows[0].key)).toBe(true);
 });
 
-// ── Added with the Workstream F build (2026-10-01) ──
 const fallingRows = observations.filter(r => r.geographyId === "06037" && r.comparisonId === "white");
 const groupedRows = observations.filter(r => r.comparisonId !== "black");
 it("fills each end with its own color, the same on every row", () => {

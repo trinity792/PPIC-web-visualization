@@ -35,7 +35,7 @@ def blank_known_source_errors(df, known_errors):
     """
     Blank the exact cells each known error lists (levels x places x months x scenarios x columns); never infer cells by rule.
 
-    The listing is deliberate (owner decision 2026-11-18): only cells a person has confirmed as
+    The listing is deliberate: only cells a person has confirmed as
     wrong are blanked. The report carries the raw total/mortgage ratio of the matched rows
     before blanking so a reviewer at each refresh can see whether Zillow has corrected them.
 

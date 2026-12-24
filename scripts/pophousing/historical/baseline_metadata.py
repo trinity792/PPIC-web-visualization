@@ -1,12 +1,11 @@
 """
 baseline_metadata.py — reads, writes, and freshness-checks the E-8 baseline sidecar.
 
-The historical E-8 baseline is an immutable, committed artifact (see refactor
-guide A1). This module records its coverage/provenance in a JSON sidecar and
-provides a network-free freshness check the main pipeline runs each Phase 1: it
-warns when the committed baseline covers fewer years than the currently
-configured E-8 coverage (i.e. a new E-8 decade was added but the baseline was
-never rebuilt).
+The historical E-8 baseline is an immutable, committed artifact. This module records its
+coverage/provenance in a JSON sidecar and provides a network-free freshness check the main
+pipeline runs each Phase 1: it warns when the committed baseline covers fewer years than the
+currently configured E-8 coverage (i.e. a new E-8 decade was added but the baseline was never
+rebuilt).
 
 Data sources:
     - {baseline_path}.csv — the committed historical E-8 baseline

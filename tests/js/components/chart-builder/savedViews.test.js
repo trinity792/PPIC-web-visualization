@@ -1,6 +1,6 @@
 /**
  * Tests for components/chart-builder/savedViews.js — the v2 wire shape,
- * the v1 reader (flagged issue 6 regression), fail-loud imports, and the
+ * the v1 reader, fail-loud imports, and the
  * inline-data size cap.
  */
 

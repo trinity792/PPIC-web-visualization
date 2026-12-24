@@ -35,3 +35,7 @@ mockups/
 
 docs/ref/
 
+
+# Playwright failure output and the generated chart review page
+test-results/
+tests/visual/review.html

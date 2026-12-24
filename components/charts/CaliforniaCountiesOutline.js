@@ -3,7 +3,7 @@
  *
  * The 58 county polygons as one inline SVG, used by the chart-preview skeleton
  * so a map chart waits behind a recognizable California rather than a generic
- * blob (Workstream C). Deliberately NOT a data map: there is no projection, no
+ * blob. Deliberately NOT a data map: there is no projection, no
  * GEOID, and no join — the real choropleth renders through Plotly from the
  * GeoJSON the geography API serves. This is artwork.
  *

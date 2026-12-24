@@ -1,4 +1,4 @@
-/** Phase 2 shell contract: modules use a workbench, never the step wizard. */
+/** Shell contract: modules use a workbench, never the step wizard. */
 
 import React from "react";
 

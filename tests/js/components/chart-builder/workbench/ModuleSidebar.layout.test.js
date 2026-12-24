@@ -1,5 +1,5 @@
 /**
- * Phase 2 responsive height contract. Class assertions are deliberate here:
+ * Responsive height contract. Class assertions are deliberate here:
  * the CSS positioning is the behavior that prevents sidebar intrinsic height
  * from growing the desktop chart row, and jsdom cannot perform layout.
  */

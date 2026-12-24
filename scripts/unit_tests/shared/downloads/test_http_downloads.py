@@ -3,7 +3,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from scripts.shared.downloads.http_downloads import HTTPDownloadError, download_file, fetch_response
+from scripts.shared.downloads.http_downloads import HTTPDownloadError, download_file, fetch_response, is_missing_file_error
 
 
 def _successful_response(content=b"content"):
@@ -165,3 +165,16 @@ def test_download_file_overwrites_existing(monkeypatch, tmp_path):
 
     # Assert
     assert destination.read_bytes() == b"new"
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (HTTPDownloadError("gone", status_code=404), True),
+        (HTTPDownloadError("404 in the text only", status_code=503), False),
+        (HTTPDownloadError("timed out"), False),
+        (RuntimeError("404 Not Found"), True),
+    ],
+)
+def test_is_missing_file_error(error, expected):
+    assert is_missing_file_error(error) is expected

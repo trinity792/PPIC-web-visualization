@@ -1,4 +1,4 @@
-/** Workstream 2: independent expected bindings, not expectations derived from SCHEMES. */
+/** Independent expected bindings, not expectations derived from SCHEMES. */
 import { describe, expect, it } from "vitest";
 import { actionFor, shortcutHelp } from "@/lib/tabular/gridKeymap";
 

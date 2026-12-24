@@ -213,7 +213,7 @@ def test_pipeline_final_validation_failure_stops_before_save(monkeypatch, tmp_pa
 
 
 def test_pipeline_degrades_to_contract_rows_without_building(monkeypatch, tmp_path):
-    # A1: when live acquisition fails and the run falls back to last-saved contract
+    # When live acquisition fails and the run falls back to last-saved contract
     # rows, Phase 3 bypasses the build entirely rather than crashing on a bad shape.
     configured = _configure_success(monkeypatch, tmp_path)
     configured["mocks"]["acquire_with_fallback"].return_value = AcquisitionResult(

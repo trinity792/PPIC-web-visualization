@@ -66,7 +66,7 @@ _AFFORDABILITY_METROS = [
 ]
 
 # Smaller (micropolitan) California areas that Zillow covers in its home value and rent
-# files only, with no affordability series. Added 2026-11-25 (owner decision).
+# files only, with no affordability series.
 _HOME_VALUE_ONLY_METROS = [
     "Clearlake",
     "Crescent City",
@@ -122,8 +122,8 @@ def _expected_places(set_names):
 # ── Known source errors ───────────────────────────────────────────────────────
 
 # Cells confirmed wrong in Zillow's own files and blanked by explicit listing, not by a
-# rule (owner decision 2026-11-18). RECHECK AT EVERY ZILLOW REFRESH: every run logs a
-# reminder with the raw total/mortgage ratio of these rows; normal months run 1.15-1.80x.
+# rule. RECHECK AT EVERY ZILLOW REFRESH: every run logs a reminder with the raw
+# total/mortgage ratio of these rows; normal months run 1.15-1.80x.
 # Remove an entry once Zillow publishes corrected values.
 _KNOWN_SOURCE_ERRORS = [
     {

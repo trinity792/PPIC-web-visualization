@@ -1,7 +1,9 @@
-/** Stage 1: assert the real import flow; record a baseline after owner review. */
+/** Paste a table into the real tool and check the line chart it draws. */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+
+import { PASTED_DATA_PICTURE } from "./chartPictures.js";
 
 test("matches the approved monthly line layout", async ({ page }) => {
   const text = readFileSync(path.resolve("tests/fixtures/byod-shapes/wide-monthly-shares.txt"), "utf8");
@@ -10,6 +12,9 @@ test("matches the approved monthly line layout", async ({ page }) => {
   page.on("console", message => {
     if (message.type() === "error") errors.push(message.text());
   });
+  // The Vercel Analytics script exists only on Vercel, so a local server returns 404 for it.
+  await page.route("**/_vercel/insights/script.js", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/visualization-tool");
   await page.getByRole("textbox", { name: /paste/i }).fill(text);
@@ -20,5 +25,7 @@ test("matches the approved monthly line layout", async ({ page }) => {
   await expect(chart.locator('[data-mark="series-line"]')).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
   expect(errors).toEqual([]);
-  await expect(chart).toHaveScreenshot("byod-wide-monthly-shares.png");
+  // The floating Report and Back to top buttons overlap the chart's corner.
+  await page.addStyleTag({ content: "body > .fixed { visibility: hidden; }" });
+  await expect(chart).toHaveScreenshot(PASTED_DATA_PICTURE.file);
 });

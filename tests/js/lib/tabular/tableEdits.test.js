@@ -1,4 +1,4 @@
-/** Import overhaul, phase 1: the grid's edits, each a pure table → table step. */
+/** The grid's edits, each a pure table → table step. */
 
 import { describe, expect, it } from "vitest";
 

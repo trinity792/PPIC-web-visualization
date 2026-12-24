@@ -1,5 +1,5 @@
 /**
- * Workstream B - lib/data/visualization/aggregateObservations.js.
+ * Tests for lib/data/visualization/aggregateObservations.js.
  *
  * Two failure modes this module exists to prevent, both of which the v2 path
  * could produce silently:

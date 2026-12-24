@@ -1,5 +1,5 @@
 /**
- * Workstream Q: a module's scatter/bubble response, one row per measure.
+ * A module's scatter/bubble response, one row per measure.
  * Population is the y measure (untagged), Households is x, Median Rent is
  * size. Marin's horizontal value is suppressed, so it can be drawn nowhere.
  * Values are typed by hand so tests state what they expect.

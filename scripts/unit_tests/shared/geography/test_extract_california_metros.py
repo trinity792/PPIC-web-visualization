@@ -75,7 +75,7 @@ def test_split_folds_slivers_on_the_far_side_into_madera():
 def test_build_keeps_the_35_california_areas_with_names_and_alternates():
     metros = build_california_metros(_all_california_metros(), _counties())
 
-    # 26 metropolitan areas, Zillow's 8 micropolitan areas, and Bishop (owner, 2026-11-25).
+    # 26 metropolitan areas, Zillow's 8 micropolitan areas, and Bishop.
     assert len(metros) == 35
     assert list(metros.columns) == ["GEOID", "NAME", "ALT_NAME", "geometry"]
     by_name = metros.set_index("NAME")

@@ -1,6 +1,6 @@
 /**
  * Tests for lib/visualization/transformRegistry.js — the pure series
- * transforms and their field gating (guardrail #4).
+ * transforms and their field gating.
  */
 
 import { describe, expect, it } from "vitest";

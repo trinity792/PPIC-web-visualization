@@ -1,5 +1,5 @@
 /**
- * Workstream B - lib/data/visualization/rankObservations.js.
+ * Tests for lib/data/visualization/rankObservations.js.
  *
  * Ranking runs on the server, after the calculation, over the values the reader
  * will actually see. Three properties follow, and all three were reachable bugs
@@ -186,7 +186,7 @@ describe("rankObservations", () => {
   });
 });
 
-// 2026-09-29: ranking a time series ranked single place-year rows, so a line
+// Ranking a time series ranked single place-year rows, so a line
 // chart's "Top 2" kept the two largest values across all years and lost years.
 describe("rankObservations over a time series", () => {
   const row = (place, period, value, status = OBSERVATION_STATUS.AVAILABLE) => ({

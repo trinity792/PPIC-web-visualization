@@ -139,7 +139,7 @@ def build_building_permits_dataset(config=None, logger=None):
         geography = get_california_geography()
         date_column = schema_config["date_column"]
         # The live output owns 2024-onward; the immutable seed owns the irreplaceable
-        # pre-2024 deep history (guide A1/A2). Compose them (preferring live rows) so the
+        # pre-2024 deep history. Compose them (preferring live rows) so the
         # deep history is always restored from the committed seed even if Current.csv is
         # ever lost or truncated.
         current_df = load_canonical_dataset(paths["current_data_path"])
@@ -197,7 +197,7 @@ def build_building_permits_dataset(config=None, logger=None):
     try:
         metro_df = _clean_monthly_frames(cbsa_frames, clean_metro_permits, schema_config)
         state_df = _clean_monthly_frames(state_frames, clean_state_permits, schema_config)
-        # Wire the per-frame cleaning validator (guide A3): catch a malformed monthly
+        # Wire the per-frame cleaning validator: catch a malformed monthly
         # frame — bad YYYY-MM, null keys, non-integer measures, or an unknown location —
         # at the point the raw spreadsheet is freshly parsed, before it reaches the merge.
         for scope_name, frame in (("metro", metro_df), ("state", state_df)):
@@ -225,7 +225,7 @@ def build_building_permits_dataset(config=None, logger=None):
     # Phase 5 — Finalize & Save
     try:
         prepared = prepare_output(merged, schema_config)
-        # The change flag shares the write gate's serialized-CSV definition (guide A7):
+        # The change flag shares the write gate's serialized-CSV definition:
         # compare the prepared output against the current file's content, so new_data can
         # never disagree with whether archive_and_save writes a byte-different file.
         new_data = detect_new_data(prepared, current_df)
@@ -240,7 +240,7 @@ def build_building_permits_dataset(config=None, logger=None):
             if revision_message:
                 log_message(logger, revision_message)
 
-        # Loud deep-history guard (guide A1): every month the immutable seed supplies must
+        # Loud deep-history guard: every month the immutable seed supplies must
         # survive into the output. If any pre-2024 month is missing, fail rather than
         # silently shipping a truncated series (which the contiguity check cannot catch,
         # since it only spans the present range).

@@ -3,9 +3,8 @@
 /**
  * TypographySection.js — text sizes and numeric precision.
  *
- * Split out of Appearance by the workbench overhaul: these six controls are all
- * "how big / how precise", they are edited together when preparing a chart for
- * publication, and the mockup gives them their own block.
+ * These six controls are all "how big / how precise" and are edited together when
+ * preparing a chart for publication.
  *
  * Every field clamps to its own range on the way into the config rather than
  * relying on the input's `min`/`max` attributes, which browsers only enforce for

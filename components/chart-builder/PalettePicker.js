@@ -4,10 +4,8 @@
  * PalettePicker.js — the color palette select.
  * Official PPIC palettes are always listed first; other choices require Advanced Mode.
  *
- * The per-series rename, hide, and color list that used to sit below it in
- * Advanced Mode was removed (renderer plan C): it never saved for version 3
- * views, and the comparison label, visibility, and color controls already do
- * that job. Saved `legendLabels`, `hiddenSeries`, and `seriesColors` are ignored.
+ * The comparison controls own per-series labels, visibility, and colors. Saved
+ * `legendLabels`, `hiddenSeries`, and `seriesColors` are ignored.
  *
  * Props:
  *   seriesNames {string[]} — last-loaded discrete legend names; their count
@@ -58,7 +56,7 @@ const AUTOMATIC_PPIC = "__automatic_ppic__";
 
 /**
  * A palette's own stops, drawn as the gradient the chart will use. A named
- * Plotly scale (the legacy "RdBu") has no stops to read, so it shows a neutral
+ * Plotly scale ("RdBu") has no stops to read, so it shows a neutral
  * placeholder rather than a misleading two-colour guess.
  */
 function RampSwatch({ scale }) {
@@ -115,7 +113,7 @@ export default function PalettePicker({ seriesNames = [], kind = "categorical" }
   // `appearance.palette` is one key shared by every chart type, so a reader who
   // set a categorical palette on a line and then switched to a choropleth is
   // holding an id this list does not contain. Showing it blank would be a lie
-  // about a control that is doing something; show the legacy ramp `rampFor`
+  // about a control that is doing something; show the default ramp `rampFor`
   // actually falls back to, which is what the chart is drawing.
   const active = config.appearance.palette || (automatic ? AUTOMATIC_PPIC : DEFAULT_PALETTE);
   const selected = options.some(([id]) => id === active)

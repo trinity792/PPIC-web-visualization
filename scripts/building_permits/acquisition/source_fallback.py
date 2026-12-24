@@ -65,10 +65,10 @@ def _probe_month(year, month, source_settings, headers, timeout, retry_attempts,
     Returns (cbsa_df, state_df) on success. A BPSMonthUnavailableError (a genuine 404 /
     "not published") propagates immediately so the caller can advance the probe. A
     transient HTTPDownloadError (timeout / connection / 5xx, status_code != 404) is
-    retried up to retry_attempts times, then re-raised — a single network blip on the
-    latest-month probe no longer aborts Phase 2, but a real outage still fails loud
-    (guide A4). A parse ValueError is not caught here, so a malformed release fails
-    loud immediately rather than being retried.
+    retried up to retry_attempts times, then re-raised, so a single network blip on
+    the latest-month probe does not abort Phase 2 but a real outage still fails loud. A parse
+    ValueError is not caught here, so a malformed release fails loud immediately rather than
+    being retried.
     """
     attempts = max(1, retry_attempts)
     for attempt in range(attempts):
@@ -111,7 +111,7 @@ def resolve_latest_month(
     Returns:
         tuple (year, month, prefetched) — prefetched maps the resolved "YYYY-MM" to its
         already-downloaded (cbsa_df, state_df), so acquire_months does not re-fetch the
-        month the probe just downloaded (guide B3).
+        month the probe just downloaded.
 
     Test file: scripts/unit_tests/building_permits/acquisition/test_source_fallback.py
     """
@@ -166,10 +166,10 @@ def acquire_months(months, download_cbsa_fn, download_state_fn, saved_rows_fn, p
     Download all requested months' CBSA and state frames, with a last-saved fallback.
 
     Any month already present in prefetched (the frames the latest-month probe downloaded)
-    is reused instead of being fetched a second time (guide B3). Unpublished months are
-    skipped and the notice is routed through the logger rather than stdout (guide A6);
+    is reused instead of being fetched a second time. Unpublished months are
+    skipped and the notice is routed through the logger rather than stdout;
     any other download error falls back to the last-saved rows and flags source_failed —
-    the clean-degrade path that keeps a live outage from crashing the build (guide B4).
+    the clean-degrade path that keeps a live outage from crashing the build.
 
     Returns:
         tuple (cbsa_frames, state_frames, source_failed).

@@ -19,7 +19,6 @@ it.each(["x", "y"])("leaves out points with a missing value on either axis: %s",
 });
 it("keeps a genuine zero on either axis", () => expect(buildPointModel(input("scatter", { observations: pointGroups[0].map(row => ({ ...row, value: 0 })) })).points[0]).toMatchObject({ x: 0, y: 0 }));
 
-// Owner decisions 2026-10-05 (renderer plan J).
 it("starts the vertical axis at zero and fits the horizontal one, unless both are fitted", () => {
   const model = buildPointModel(input("scatter"));
   expect(model.yAxis.domain[0]).toBe(0);
@@ -50,7 +49,7 @@ it("draws a key only when several comparisons are plotted", () => {
   expect(two.key.position).toBe("top");
 });
 
-// Workstream Q: a module's scatter arrives as one row per measure.
+// A module's scatter arrives as one row per measure.
 it("draws a module scatter from paired rows", () => {
   const model = buildPointModel(input("scatter", { observations: moduleScatterRows }));
   // Marin's horizontal value is suppressed, so it is left out, not drawn at zero.

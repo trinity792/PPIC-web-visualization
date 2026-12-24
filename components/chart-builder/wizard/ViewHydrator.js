@@ -4,8 +4,7 @@
  * ViewHydrator.js — loads a saved or deep-linked view into the config store once
  * on mount.
  *
- * Extracted from VisualizationWizard so both editor shells share one hydration
- * path: the module workbench and the standalone Visualization Tool must resolve
+ * Both editor shells share this one hydration path: the module workbench and the standalone Visualization Tool must resolve
  * `?view=` identically, or a link would behave differently depending on where it
  * was opened. Renders nothing unless the view was declined, in which case it
  * shows the reason (an older format, another module's dataset) above the

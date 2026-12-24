@@ -1,16 +1,16 @@
 from scripts.projections.config.schemas import (
     _AGE_BIN_EDGES,
     _CANONICAL_AGE_GROUPS,
-    _age_labels_from_edges,
+    age_labels_from_edges,
     get_schema_config,
 )
 
 
 def test_age_bin_edges_reconstruct_canonical_labels():
-    # B4: the bin edges and the canonical labels are the single source of truth
+    # The bin edges and the canonical labels are the single source of truth
     # and must reconstruct each other exactly, or the two age-label construction
     # routes silently drift and break the completeness gate downstream.
-    assert _age_labels_from_edges(_AGE_BIN_EDGES) == _CANONICAL_AGE_GROUPS
+    assert age_labels_from_edges(_AGE_BIN_EDGES) == _CANONICAL_AGE_GROUPS
 
 CCEST_RAW_COLUMNS = [
     "SUMLEV",

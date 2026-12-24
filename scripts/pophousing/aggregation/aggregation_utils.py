@@ -16,9 +16,7 @@ Test Folders:
 
 from scripts.shared.data_cleaning.aggregation import aggregate_additive_columns, detect_additive_columns
 
-# The additive-sum helpers now live in scripts/shared so Components of Change can
-# reuse them without importing a Population & Housing private (refactor guide A5).
-# Re-exported here (including the legacy underscore alias) for existing callers.
+# Re-exported, with the underscore alias, for callers that import these from this module.
 _aggregate_additive_columns = aggregate_additive_columns
 
 __all__ = [

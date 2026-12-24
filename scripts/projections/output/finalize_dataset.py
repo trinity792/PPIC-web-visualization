@@ -80,8 +80,4 @@ def prepare_projections_output(df, schema_config):
     return result[output_columns]
 
 
-# archive_and_save is the shared helper (scripts.shared.archives.dataset_archive), imported
-# above rather than reimplemented here — see docs/refractor-guide/
-# shared-archive-and-save-guide.md, Workstream B. This was the module the 189MB-to-2MB
-# streamed-hash optimization was written for; it is now shared behavior, not local to
-# this module.
+# archive_and_save is the shared helper from scripts.shared.archives.dataset_archive.

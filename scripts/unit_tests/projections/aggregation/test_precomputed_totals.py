@@ -1,4 +1,5 @@
 import pandas as pd
+
 from scripts.projections.aggregation import precomputed_totals
 from scripts.projections.aggregation.precomputed_totals import (
     add_all_ages_totals,

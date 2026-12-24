@@ -3,17 +3,16 @@
 /**
  * BarChart.js — the visx bar chart, drawn from a bar model at an exact size.
  *
- * Follows the PPIC style guide and PPIC's published bar charts (renderer plan
- * E): the value axis starts at zero, no bar is narrower than 10px, horizontal
- * grid lines only (horizontal bars draw none, since theirs would be vertical),
- * 1px axis lines in the axis color, and a stack shaded dark to light (the
- * model hands out the colors).
+ * Follows the PPIC style guide and PPIC's published bar charts: the value axis
+ * starts at zero, no bar is narrower than 10px, horizontal grid lines only
+ * (horizontal bars draw none, since theirs would be vertical), 1px axis lines
+ * in the axis color, and a stack shaded dark to light (the model hands out the
+ * colors).
  *
  * Categories: a vertical chart wraps a long category label onto two lines, and
  * angles every label 45 degrees when that is still not enough, and turns
- * them upright when the bars are too close for angled labels. Nested
- * categories put the outer label under the inner ones with a divider between
- * groups; horizontal rows get a bold header row per group instead. Bars along
+ * them upright when the bars are too close for angled labels. Horizontal bars
+ * grouped by place get a bold header row per group. Bars along
  * periods label only the periods `periodTicks` picks, as the line chart does.
  * Horizontal bars take their left-aligned row labels from `rowLabels.js`.
  *
@@ -34,7 +33,7 @@
  * do not fit, or the bars are not stacked, the chart draws the shared key on
  * its right. Other key positions are drawn by ChartFrame.
  *
- * Hover, as PPIC's published bar charts do it (owner, 2026-09-30): the
+ * Hover, as PPIC's published bar charts do it: the
  * information goes on the chart, not in a floating box. With several series,
  * the hovered bar's series keeps its color and shows every one of its values,
  * the other series fade to a 30% tint, and the key (here or in ChartFrame,
@@ -120,10 +119,9 @@ function TickLabel({ formattedValue, dx = 0, dy = 0, ...props }) {
  * stop growing at MAX_ROW_BAR so a short list does not become blocks.
  */
 function bandLayout({ slots, groups, perSlot, length, groupGap, horizontal, headerSize }) {
-  const headers = horizontal ? groups.length : 0;
   const count = Math.max(1, slots.length);
   const inner = perSlot > 1 ? INNER_GAP : 0;
-  const available = Math.max(1, length - headers * headerSize);
+  const available = Math.max(1, length - groups.length * headerSize);
   let slotSize = available / count;
   let gap = groupGap;
   let size = (slotSize - (perSlot - 1) * inner) / (perSlot + gap);
@@ -137,12 +135,12 @@ function bandLayout({ slots, groups, perSlot, length, groupGap, horizontal, head
     slotSize = perSlot * size + (perSlot - 1) * inner + gap * size;
   }
 
-  // Walk the axis: a header row before each group (horizontal only), then its slots.
+  // Walk the axis: a header row before each group, then its slots.
   const starts = [];
   const headerStarts = [];
   let cursor = 0;
   slots.forEach((slot, index) => {
-    const group = horizontal ? groups.findIndex((item) => item.start === index) : -1;
+    const group = groups.findIndex((item) => item.start === index);
     if (group >= 0) {
       headerStarts[group] = cursor;
       cursor += headerSize;
@@ -157,7 +155,7 @@ function bandLayout({ slots, groups, perSlot, length, groupGap, horizontal, head
 /**
  * Vertical category labels: wrapped to two lines when that fits; otherwise
  * angled 45 degrees while the bars are far enough apart for angled labels not
- * to touch (owner, 2026-09-30); otherwise turned upright. `overhang` is how far
+ * to touch; otherwise turned upright. `overhang` is how far
  * an angled first label reaches left of its slot, which the plot's left
  * margin must cover.
  */
@@ -173,7 +171,7 @@ function categoryLabelLayout(labels, fontSize, slotSize) {
   }
   // Angled and upright labels reserve their real width (Proxima Nova's advances): the
   // estimate's over-reach, turned down the page, left a gap above the axis
-  // title (owner, 2026-10-12).
+  // title.
   const widths = labels.map((label) => chartTextWidth(label, fontSize));
   const single = labels.map((label) => [label]);
   if (slotSize >= ANGLED_LABEL_SLOT * fontSize) {
@@ -242,13 +240,13 @@ export default function BarChart({ model, width, height }) {
   const top = (yTitle ? axisSize + 12 : 0) + EDGE + (anyLabels && !horizontal ? labelSize + barStyle.labelGap : 0);
   const referenceLabelRoom = model.reference?.label ? textWidth(model.reference.label, axisSize) + LABEL_GAP : 0;
   // The widest value label starts at the drawing's left edge, in line with the
-  // title above it (owner, 2026-10-12).
+  // title above it.
   const tickLabelWidth = minimal
     ? 0
     : Math.ceil(Math.max(0, ...tickText.map((label) => chartTextWidth(label, axisSize))));
   // The drawing ends at its lowest text's descent, so the frame's gap below it
   // (to the key or the source box) is measured from the text, as PPIC
-  // publishes it (owner, 2026-10-12).
+  // publishes it.
   const descent = Math.ceil(axisSize * CHART_STYLE.fontMetrics.descent);
 
   // A first pass at the key decides the width the plot gets; a named key
@@ -289,7 +287,6 @@ export default function BarChart({ model, width, height }) {
         categoryLayout = labelsFor(left);
       }
       bottom = TICK_GAP + categoryLayout.depth +
-        (groups.length ? TICK_GAP + axisSize * LINE_HEIGHT : 0) +
         (xTitle ? TICK_GAP + axisSize : 0) + descent;
     }
     return { fallbackKey, viewWidth, left, right, bottom, rows, categoryLayout };
@@ -438,7 +435,7 @@ export default function BarChart({ model, width, height }) {
   });
   const labeledKeys = new Set(valueLabels.map((label) => label.item.key));
 
-  // ── Hover, as PPIC's published bar charts do it (owner, 2026-09-30) ──
+  // ── Hover, as PPIC's published bar charts do it ──
   // Several series: the hovered series keeps its color and shows every value;
   // the others fade. One series: the hovered bar darkens and shows its value.
   const activeBar = active !== null ? bars[active] ?? null : null;
@@ -826,55 +823,21 @@ export default function BarChart({ model, width, height }) {
                 );
               })}
 
-            {/* Nested categories: outer labels under the inner ones with dividers
-                between groups, or bold header rows on horizontal bars. */}
-            {groups.map((group, index) => {
-              if (horizontal) {
-                return (
-                  <text
-                    key={`group-${index}`}
-                    x={-left}
-                    y={bands.headerStarts[index] + headerSize / 2}
-                    dominantBaseline="central"
-                    {...axisFont}
-                    fill={text.key.color}
-                    fontWeight={700}
-                    data-mark="group-label"
-                  >
-                    {group.label}
-                  </text>
-                );
-              }
-              const from = bands.starts[group.start];
-              const to = bands.starts[group.end] + bands.slotSize;
-              const labelY = plotHeight + TICK_GAP + categoryLayout.depth + TICK_GAP;
-              return (
-                <g key={`group-${index}`}>
-                  <text
-                    x={(from + to) / 2}
-                    y={labelY}
-                    textAnchor="middle"
-                    dominantBaseline="hanging"
-                    {...axisFont}
-                    data-mark="group-label"
-                  >
-                    {group.label}
-                  </text>
-                  {[from, ...(index === groups.length - 1 ? [to] : [])].map((x) => (
-                    <line
-                      key={x}
-                      x1={x}
-                      x2={x}
-                      y1={plotHeight}
-                      y2={labelY + axisSize * LINE_HEIGHT}
-                      stroke={barStyle.groupDivider.color}
-                      strokeWidth={barStyle.groupDivider.width}
-                      data-mark="group-divider"
-                    />
-                  ))}
-                </g>
-              );
-            })}
+            {/* Horizontal bars grouped by place: a bold header row above each group. */}
+            {groups.map((group, index) => (
+              <text
+                key={`group-${index}`}
+                x={-left}
+                y={bands.headerStarts[index] + headerSize / 2}
+                dominantBaseline="central"
+                {...axisFont}
+                fill={text.key.color}
+                fontWeight={700}
+                data-mark="group-label"
+              >
+                {group.label}
+              </text>
+            ))}
 
             {xTitle ? (
               <text

@@ -4,8 +4,7 @@
  * RangeChart.js — the visx range chart (dumbbell), drawn from a range model at
  * an exact size.
  *
- * Drawn as PPIC's published range plots are (mockups/range chart reference/;
- * renderer plan F, owner decisions October 1, 2026):
+ * Drawn as PPIC's published range plots are (mockups/range chart reference/):
  *   - One row per category (and comparison), labeled at the left from
  *     `rowLabels.js`, left-aligned by default, with a dotted guide line along
  *     the row. Groups of rows get a bold header row.
@@ -189,7 +188,7 @@ export default function RangeChart({ model, width, height }) {
   const top = (yTitle ? axisSize + 12 : 0) + EDGE + (axisOnTop ? axisRoom : 0);
   // The drawing ends at its lowest text's descent, so the frame's gap below it
   // (to the key or the source box) is measured from the text, as PPIC
-  // publishes it (owner, 2026-10-12).
+  // publishes it.
   const descent = Math.ceil(axisSize * CHART_STYLE.fontMetrics.descent);
   // The axis title stays below the chart wherever the tick labels are.
   const bottom = Math.max(EDGE, (axisOnTop ? 0 : axisRoom) + (xTitle ? TICK_GAP + axisSize : 0) + descent);

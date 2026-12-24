@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   preview: { status: "ready", result: { records: [{ Location: "Alameda" }] } },
-  loadFullTable: vi.fn(),
+  loadDatasetPreview: vi.fn(),
   originalTable: vi.fn(),
   advanced: false,
   capabilities: { multiChart: true },
@@ -48,7 +48,8 @@ vi.mock("@/components/charts/DataTableView", () => ({
   ),
 }));
 vi.mock("@/components/chart-builder/chartData", () => ({
-  loadFullTable: state.loadFullTable,
+  datasetUrl: () => "/api/widgets?view=csv",
+  loadDatasetPreview: state.loadDatasetPreview,
 }));
 vi.mock("@/lib/export/exportTable", () => ({ originalTable: state.originalTable }));
 vi.mock("@/components/chart-builder/workbench/ChartContainerFooter", () => ({
@@ -91,8 +92,8 @@ describe("ChartContainer", () => {
       status: "ready",
       result: { records: [{ Location: "Alameda" }] },
     };
-    state.loadFullTable.mockReset();
-    state.loadFullTable.mockResolvedValue({ records: FULL_RECORDS });
+    state.loadDatasetPreview.mockReset();
+    state.loadDatasetPreview.mockResolvedValue({ records: FULL_RECORDS, rowCount: 2 });
     state.originalTable.mockReset();
     state.originalTable.mockReturnValue({
       filename: "original-data.csv",
@@ -164,35 +165,49 @@ describe("ChartContainer", () => {
     expect(screen.getByTestId("chart-pane")).toBeInTheDocument();
   });
 
-  it("shows the entire cleaned dataset, not the chart's narrowed table", async () => {
+  it("shows the cleaned dataset, not the chart's narrowed table", async () => {
     const user = userEvent.setup();
     render(<ChartContainer />);
     await user.click(screen.getByRole("button", { name: "View Data" }));
 
-    await waitFor(() => expect(state.loadFullTable).toHaveBeenCalled());
+    await waitFor(() => expect(state.loadDatasetPreview).toHaveBeenCalled());
     expect(state.originalTable).toHaveBeenCalledWith(
       expect.objectContaining({ chartType: "bar" }),
       { response: { records: FULL_RECORDS } },
     );
     expect(await screen.findByTestId("data-table")).toHaveTextContent("Table 2");
+    expect(screen.queryByRole("link", { name: /download all rows/i })).not.toBeInTheDocument();
+  });
+
+  it("says when it shows only the first rows, and links to all of them", async () => {
+    const user = userEvent.setup();
+    state.loadDatasetPreview.mockResolvedValue({ records: FULL_RECORDS, rowCount: 1718208 });
+    render(<ChartContainer />);
+    await user.click(screen.getByRole("button", { name: "View Data" }));
+
+    expect(await screen.findByText(/first 2 of 1,718,208\s+rows/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /download all rows/i })).toHaveAttribute(
+      "href",
+      "/api/widgets?view=csv",
+    );
   });
 
   it("does not fetch the dataset until the data view is opened, then caches it", async () => {
     const user = userEvent.setup();
     render(<ChartContainer />);
-    expect(state.loadFullTable).not.toHaveBeenCalled();
+    expect(state.loadDatasetPreview).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "View Data" }));
-    await waitFor(() => expect(state.loadFullTable).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(state.loadDatasetPreview).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("button", { name: "View Chart" }));
     await user.click(screen.getByRole("button", { name: "View Data" }));
 
-    expect(state.loadFullTable).toHaveBeenCalledTimes(1);
+    expect(state.loadDatasetPreview).toHaveBeenCalledTimes(1);
   });
 
   it("surfaces a dataset load failure instead of an empty table", async () => {
     const user = userEvent.setup();
-    state.loadFullTable.mockRejectedValue(
+    state.loadDatasetPreview.mockRejectedValue(
       Object.assign(new Error("boom"), { source: "widgets API: table query" }),
     );
     render(<ChartContainer />);

@@ -5,7 +5,7 @@
  *
  * A grid of cells, one row per category (or place) and one column per period,
  * each filled with its value's color on the model's ramp and split by thin
- * white gaps (renderer plan I). Row names sit to the left, left-aligned as on
+ * white gaps. Row names sit to the left, left-aligned as on
  * PPIC's other row charts, and the periods run along the bottom, thinned to
  * every second or third when they would crowd. A missing or suppressed value
  * is an empty, outlined cell, never the lowest color. With Show cell values

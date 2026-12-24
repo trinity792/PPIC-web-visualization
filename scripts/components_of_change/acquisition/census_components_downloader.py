@@ -57,7 +57,7 @@ def discover_census_components(source_settings, max_lookback_years=None):
         url = _build_census_url(template, year)
         try:
             # The successful probe already pulled the CSV body; hand it back so the
-            # downloader reads from it instead of fetching the same file again (B5).
+            # downloader reads from it instead of fetching the same file again.
             response = fetch_response(url, headers, timeout)
             return url, response
         except HTTPDownloadError as error:

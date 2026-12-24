@@ -24,7 +24,7 @@ def coerce_measures_to_int(frame, measure_columns, *, location_column="Location"
     A single blank or non-numeric measure cell in an otherwise-populated row is reported
     with the offending (Date, Location, column, value) rather than surfacing the opaque
     ``ValueError: invalid literal for int()`` that a bare ``.astype(int)`` raises, so a
-    partially-populated BPS row is diagnosable at a glance (guide A5). The strictness is
+    partially-populated BPS row is diagnosable at a glance. The strictness is
     unchanged — a non-coercible cell still fails the run loudly.
 
     Test file: scripts/unit_tests/building_permits/cleaning/test_measure_coercion.py

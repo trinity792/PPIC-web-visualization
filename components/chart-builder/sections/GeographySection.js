@@ -4,17 +4,14 @@
  * GeographySection.js — geographic level, which places to draw, and how they are
  * ranked and ordered.
  *
- * The mockup's "Geographic Level" block, which absorbs three controls that used
- * to live apart: the level selector (was in Encodings), the explicit place
- * selection (was a comma-separated "selected places" layer), and — for chart
- * types whose categories *are* places — the ordering and Top/Bottom N controls
- * (were in Comparisons). Decision 3: for every other chart type those belong to
- * `CategoriesSection` instead. A place row has one inclusion control: its
+ * The geographic level, the explicit place selection, and — for chart types
+ * whose categories *are* places — the ordering and Top/Bottom N controls. For
+ * every other chart type those last two are in `CategoriesSection`. A place row has one inclusion control: its
  * checkbox. It does not also carry a visibility switch.
  *
  * Selection writes the first-class `filters.locations` array. V3 line charts
  * treat an empty selection as unfinished authoring state; level-wide maps and
- * legacy ranked views retain their existing all-place behavior.
+ * ranked views treat it as every place.
  *
  * Props:
  *   None.
@@ -65,20 +62,16 @@ const COLLAPSED_LOCATION_COUNT = 7;
 
 /**
  * Chart types whose categories are the places themselves, so ordering and
- * ranking belong in this section rather than in Categories.
- *
- * A diverging bar needs no entry of its own (Workstream B): it retired to a
- * `bar` variant flag, so its `chartType` is "bar" and already matches here.
+ * ranking belong in this section rather than in Categories. A
+ * range chart, dot plot, or module heatmap has places as its rows, so dragging
+ * locations sets the row order. A diverging bar is a `bar` variant and needs no
+ * entry of its own.
  */
-// The range chart joined on 2026-10-01 (renderer plan F, owner): its rows are
-// places, so dragging locations sets the row order. The dot plot joined on
-// 2026-10-05 (renderer plan G) for the same reason, and the heatmap on
-// 2026-10-12 (renderer plan I): a module heatmap's rows are its places.
 const PLACE_CATEGORY_CHART_TYPES = new Set(["line", "bar", "dumbbell", "dotPlot", "heatmap"]);
 
 // Charts whose marks are places but have no order to drag: Ranked values still
 // applies (Advanced Mode), and the Categories panel would only repeat the
-// place list. Maps joined on 2026-10-12 (owner: the panel did nothing there).
+// place list.
 const PLACE_RANKING_ONLY_CHART_TYPES = new Set(["scatter", "bubble", "choroplethMap", "symbolMap"]);
 
 /** Whether a schema offers any geography at all (bring-your-own-data does not). */
@@ -126,7 +119,7 @@ export default function GeographySection() {
   //
   // Levels that don't carry the chosen outcome are not offered either (a module
   // measure's `availableFor["Geographic Level"]`; Zillow payments have no
-  // county series). The store clears a level the outcome no longer has.
+  // county series). The store clears a level the outcome does not have.
   const outcomeIds = outcomes.map(({ measureId }) => measureId).filter(Boolean);
   const geometrySubsets = geometrySubsetsFor(schema, outcomeIds);
   const allSubsets = availableSubsets(schema, outcomeIds);
@@ -137,7 +130,7 @@ export default function GeographySection() {
 
   const reorderable = PLACE_CATEGORY_CHART_TYPES.has(config.chartType);
   // A map with no places picked draws every place of its level, so the list
-  // shows every place checked (owner, 2026-11-25). Checking them all again is
+  // shows every place checked. Checking them all again is
   // stored as the empty list, so the map goes back to the whole level (the
   // whole state, with "Not in dataset" hovers) rather than a list that merely
   // names every place. Clear can't be stored as "no places" on a map (the empty
@@ -163,7 +156,7 @@ export default function GeographySection() {
     }
     // Place names do not survive a level change (a county is not a region), so
     // an explicit selection is cleared rather than silently filtering nothing.
-    // The implied `category` binding (Workstream A) is not touched here: a level
+    // The implied `category` binding is not touched here: a level
     // change alters which rows a chart draws, not which column names them.
     if (!v3) dispatch({ type: "SET_FILTER", key: "locations", value: [] });
     const forcedSource = schema.subsetSource?.[value];

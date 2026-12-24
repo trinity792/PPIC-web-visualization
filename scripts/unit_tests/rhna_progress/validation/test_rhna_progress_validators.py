@@ -1,10 +1,10 @@
 import pandas as pd
+
 from scripts.rhna_progress.validation.rhna_progress_validators import (
     validate_cleaned,
     validate_dictionary_columns,
     validate_final,
 )
-
 from scripts.unit_tests.rhna_progress.helpers import (
     GRAIN_KEYS,
     INCOME_LEVELS,
@@ -204,7 +204,7 @@ def test_validate_final_uses_grain_keys_from_schema_config():
 
 
 def test_validate_final_reads_a_full_timestamp_snapshot_against_the_deadline():
-    # The 2026-08-07 failure: the column mixed the date-only seed with full-timestamp live
+    # Regression: the column mixed the date-only seed with full-timestamp live
     # captures, so pd.to_datetime inferred "%Y-%m-%d" from the first value and coerced every
     # live row's snapshot to NaT. classify_status then could not see that the deadline had
     # passed and reported a bogus "expected 'Far Off Track'" against a correct "Behind".

@@ -4,12 +4,8 @@
  * InputTableEditor.js — the editable view of an inline table: the spreadsheet
  * data grid (components/chart-builder/data-grid/DataGrid.js).
  *
- * Kept as a thin adapter with its original props so the Import step, the
- * Edit step's Edit Data view, and DataSourcePanel did not change when the
- * grid replaced the paged table of inputs (import overhaul). The pure
- * editing helpers it used to hold live in lib/tabular/tableEdits.js. The
- * separate derived-column builder was removed (owner, 2026-10-16): a formula
- * typed in a cell and filled down does the same, and stays live.
+ * A thin adapter shared by the Import step, the Edit step's Edit Data view, and
+ * DataSourcePanel. The pure editing helpers are in lib/tabular/tableEdits.js.
  *
  * Props:
  *   onUndo/onRedo {Function} — undo and redo the store’s last edit

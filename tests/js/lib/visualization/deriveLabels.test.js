@@ -1,8 +1,7 @@
 /**
- * Tests for lib/visualization/deriveLabels.js's axis-binding default, focused
- * on Workstream B: a diverging bar defaults to horizontal, a plain bar to
- * vertical, and after the `divergingBar` id retired to a `bar` variant flag
- * (`appearance.diverging`) the default must still follow the same rule.
+ * Tests for lib/visualization/deriveLabels.js's axis-binding default: a
+ * diverging bar defaults to horizontal and a plain bar to vertical. Diverging is
+ * a `bar` variant flag (`appearance.diverging`).
  */
 
 import { describe, expect, it } from "vitest";
@@ -115,7 +114,7 @@ describe("v3 geography-aware labels", () => {
     });
   });
 
-  // Renderer plan E: the X-Axis and Y-Axis labels name the horizontal and
+  // The X-Axis and Y-Axis labels name the horizontal and
   // vertical axes, so a horizontal bar puts the measure on X.
   it("puts the measure on the horizontal axis for horizontal bars", () => {
     const spec = v3({ subset: "Regions", locations: ["Bay Area", "Central Coast", "Far North", "Inland Empire"] });
@@ -126,21 +125,21 @@ describe("v3 geography-aware labels", () => {
     expect(deriveLabels(spec, v3Schema)).toMatchObject({ xAxis: "Population", yAxis: "Location" });
   });
 
-  // Renderer plan F: a range chart's values run along the horizontal axis.
+  // A range chart's values run along the horizontal axis.
   it("puts the measure on the horizontal axis for range charts", () => {
     const spec = v3({ subset: "Regions", locations: ["Bay Area", "Central Coast", "Far North", "Inland Empire"] });
     spec.presentation.chartType = "dumbbell";
     expect(deriveLabels(spec, v3Schema)).toMatchObject({ xAxis: "Population", yAxis: "" });
   });
 
-  // Renderer plan G: the dot plot lays out its rows as the range chart does.
+  // The dot plot lays out its rows as the range chart does.
   it("puts the measure on the horizontal axis for dot plots", () => {
     const spec = v3({ subset: "Regions", locations: ["Bay Area", "Central Coast", "Far North", "Inland Empire"] });
     spec.presentation.chartType = "dotPlot";
     expect(deriveLabels(spec, v3Schema)).toMatchObject({ xAxis: "Population", yAxis: "" });
   });
 
-  // Renderer plan H (owner review, 2026-10-10): the forest's measure was drawn
+  // The forest's measure was drawn
   // as a title above its study names, and the value axis had none.
   it("puts the measure on the horizontal axis for forest plots", () => {
     const spec = v3({ subset: "Regions", locations: ["Bay Area"] });
@@ -148,7 +147,7 @@ describe("v3 geography-aware labels", () => {
     expect(deriveLabels(spec, v3Schema)).toMatchObject({ xAxis: "Population", yAxis: "" });
   });
 
-  // Renderer plan J: a pasted scatter plots its bound x column across.
+  // A pasted scatter plots its bound x column across.
   it("names a pasted scatter's two measures on their axes", () => {
     const spec = v3({ subset: "Regions", locations: ["Bay Area"] });
     spec.presentation.chartType = "scatter";
@@ -159,7 +158,7 @@ describe("v3 geography-aware labels", () => {
     expect(deriveLabels(spec, v3Schema)).toMatchObject({ title: "HHI by Region", xAxis: "LQ_Q5", yAxis: "HHI" });
   });
 
-  // Workstream Q: a module scatter names its horizontal and vertical measures.
+  // A module scatter names its horizontal and vertical measures.
   it("names a module scatter's two measures on their axes", () => {
     const schema = {
       fields: {
@@ -230,7 +229,7 @@ describe("dataset range: labels", () => {
 });
 
 describe("geographic-level wording in titles", () => {
-  // Regression (2026-11-20): "Metros and US" lost the S of "US" to the
+  // Regression: "Metros and US" lost the S of "US" to the
   // plural-stripping rule and the title read "... by metros and u".
   const line = (subset, locations) => ({
     version: 3,

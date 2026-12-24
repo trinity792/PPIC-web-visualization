@@ -1,4 +1,4 @@
-/** Workstream 10's adapter contract, independent of the not-yet-built grid. */
+/** The editor's adapter contract, independent of the grid itself. */
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";

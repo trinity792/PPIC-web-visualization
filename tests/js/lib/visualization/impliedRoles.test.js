@@ -1,5 +1,5 @@
 /**
- * Tests for lib/visualization/impliedRoles.js — Workstream A's resolver.
+ * Tests for lib/visualization/impliedRoles.js.
  * Omitting rather than guessing is the contract under test throughout.
  */
 

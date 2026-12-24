@@ -9,9 +9,7 @@
  * when drawing is done, whichever library drew it.
  *
  * Every request reads `tests/fixtures/visualization-v3/rendererVisual.js`
- * (scenario "default" when none is named). The four legacy Plotly baselines
- * and their pinned input were retired in renderer plan O, when Plotly stopped
- * drawing anything but maps.
+ * (scenario "default" when none is named).
  *
  * Props:
  *   chart     {string}      — chart type id
@@ -88,7 +86,7 @@ export default function VisualizationV3Fixture({
           style={width ? { width } : undefined}
         >
           {error ? <p role="alert">{error.message}</p> : null}
-          {/* Maps sit in the PPIC frame as in the editor (owner, 2026-10-12). */}
+          {/* Maps sit in the PPIC frame as in the editor. */}
           {result ? (
             <ChartFrame
               labels={input.labels}

@@ -25,6 +25,7 @@ from collections import Counter
 import pandas as pd
 
 from scripts.projections.cleaning.race_ethnicity_mapping import map_race_ethnicity
+from scripts.projections.config.schemas import age_labels_from_edges
 from scripts.shared.logging.pipeline_logging import log_message
 
 _CLEANING_OUTPUT_COLUMNS = [
@@ -47,7 +48,7 @@ Column Mapping
 def map_fips_to_county(df, fips_column, fips_to_county_map, logger=None):
     """Replace numeric FIPS codes with county names and rename the column to Location. Test file: scripts/unit_tests/projections/cleaning/test_dof_p3_cleaner.py
 
-    Value-level drift is tolerated (B2/A7): a FIPS code the map doesn't know
+    Value-level drift is tolerated: a FIPS code the map doesn't know
     (a state-summary or non-county row a future P-3 vintage might add) is dropped
     with a logged note rather than discarding the whole file. The structural
     invariant is enforced instead — every expected county FIPS must remain after
@@ -104,7 +105,7 @@ def bin_single_year_ages(df, age_column, population_column, bin_edges, groupby_c
     canonical set the completeness gate checks against.
     """
     if labels is None:
-        labels = _labels_from_bin_edges(bin_edges)
+        labels = age_labels_from_edges(bin_edges)
     bins = [*bin_edges, float("inf")]
 
     result = df.copy()
@@ -121,17 +122,6 @@ def bin_single_year_ages(df, age_column, population_column, bin_edges, groupby_c
         .sum()
         .reset_index()
     )
-
-
-def _labels_from_bin_edges(bin_edges):
-    """Reconstruct 5-year group labels from bin edges; the final edge is open-ended ("85+")."""
-    labels = []
-    for index, edge in enumerate(bin_edges):
-        if index == len(bin_edges) - 1:
-            labels.append(f"{edge}+")
-        else:
-            labels.append(f"{edge}-{bin_edges[index + 1] - 1}")
-    return labels
 
 
 """
@@ -197,7 +187,7 @@ def _validate_p3_values(df, schema_config):
 
     # Validate the *observed* horizon against soft sanity bounds rather than a
     # hard-coded 2020-2070 window, so a new P-3 vintage with a shifted horizon
-    # ingests automatically while a garbage year still fails (A3).
+    # ingests automatically while a garbage year still fails.
     bound_min, bound_max = schema_config["p3_year_sane_bounds"]
     max_span = schema_config["p3_max_year_span"]
     years = pd.to_numeric(df["year"], errors="coerce")

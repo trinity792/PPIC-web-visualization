@@ -2,7 +2,7 @@
 
 /**
  * EditDataContext.js — lets anything in the Visualization Tool's Edit step
- * open the table for editing (import overhaul, phase 4): the preview's
+ * open the table for editing: the preview's
  * "Fix in data" links, the chart-choice note, and the View Chart / Edit Data
  * toggle all go through it.
  *

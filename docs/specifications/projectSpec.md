@@ -4,7 +4,7 @@ Content Type: project specification
 pinned: true
 description: "The current source of truth for the PPIC Data Explorer product, topic pipelines, application architecture, API boundaries, operational logs, documentation, and contributor standards."
 Date Published: June 23, 2026
-Last Updated: 11/06/2026 - 07:30 PM
+Last Updated: 12/23/2026 - 03:46 PM
 Status: Updating
 ---
 
@@ -16,7 +16,7 @@ Status: Updating
 This is the cross-project specification for the PPIC Data Explorer. It explains the shared system and the boundaries every topic follows. Detailed field definitions, source caveats, and per-function histories belong in the linked topic guides rather than being duplicated here.
 
 > [!important] Current state
-> Six data topics are registered in the application. All production visualization pages use question specification version 3. The original notebook and partial Shiny systems are historical inputs, not active application paths.
+> Seven data topics are registered in the application. All production visualization pages use question specification version 3. The original notebook and partial Shiny systems are historical inputs, not active application paths.
 
 > [!note] Legacy code names
 > Product language uses **topic**. Some implementation identifiers still use `module`, including `/[module]`, `moduleId`, `moduleRegistry.js`, and several component names. Treat those as literal code identifiers, not current user-facing terminology.
@@ -62,7 +62,7 @@ Status-aware observations
 | V2 | A partial Shiny application and production ETL work |
 | V3 | The current Python pipeline and Next.js application architecture |
 
-The five legacy datasets were migrated into the shared architecture. RHNA Progress was added later as the first topic built without a notebook predecessor.
+The five legacy datasets were migrated into the shared architecture. RHNA Progress and then Zillow Housing Affordability were added later, without a notebook predecessor.
 
 ### Design requirements
 
@@ -84,7 +84,7 @@ The application exposes six primary surfaces.
 
 | Route | Purpose | Primary owner |
 |---|---|---|
-| `/` | Directory of the six data topics | `app/page.js`, `lib/visualization/topicRegistry.js` |
+| `/` | Directory of the seven data topics | `app/page.js`, `lib/visualization/topicRegistry.js` |
 | `/[module]` | Single-screen topic workbench | `app/[module]/page.js`, `ModuleWorkbench` |
 | `/visualization-tool` | Import, edit, and export charts from a reader-supplied table (Import and Edit steps; exports in the Edit footer) | `VisualizationWizard` |
 | `/documents` | Searchable catalog and reader for committed Markdown documents | `lib/docs/documents.js` |
@@ -122,8 +122,9 @@ docs/topic-guides/                   as-built human and programmer reference
 | ACS Housing Stress | Census ACS 1-year B25140 family | Place, year, race/ethnicity, and tenure | States, California counties, and PPIC regions; 2012 onward except 2020 | County and region values are PUMA-based approximations |
 | Building Permits | Census Building Permits Survey | Place and month | States and California metros; 2010 onward | The live source exposes a rolling window, so older months depend on an immutable history seed |
 | RHNA Progress Report | California HCD CKAN RHNA Progress resources | Jurisdiction, cycle, income level, and snapshot | California cities and unincorporated county areas across cycles 5 and 6 | The chart defaults to the latest snapshot; the manual historical snapshot picker is not yet exposed |
+| Zillow Housing Affordability | Zillow Research home value, rent, and affordability CSV files | Place, month, and housing scenario | California state, counties, metros, and the US; monthly from March 2000 | Affordability measures cover only the 26 metros Zillow publishes them for, plus the US; each release replaces the last and is kept as a snapshot |
 
-All six canonical datasets are present under `data/data-cleaned/`, have registered application schemas, and are served through the version 3 visualization path.
+All seven canonical datasets are present under `data/data-cleaned/`, have registered application schemas, and are served through the version 3 visualization path.
 
 ### Topic references
 
@@ -135,6 +136,7 @@ All six canonical datasets are present under `data/data-cleaned/`, have register
 | ACS Housing Stress | [[acs-housing-stress-topic-guide]] |
 | Building Permits | [[building-permits-topic-guide]] |
 | RHNA Progress Report | [[rhna-progress-report-topic-specification]] |
+| Zillow Housing Affordability | [[zillow-affordability-topic-specification]] |
 
 The topic guides own exact column definitions, source discovery rules, cleaning steps, data-quality caveats, and function inventories. When this specification and a topic guide appear to disagree about a topic-specific detail, inspect the current schema and pipeline and correct both documents.
 
@@ -148,7 +150,7 @@ The topic guides own exact column definitions, source discovery rules, cleaning 
 |---|---|
 | Web application | Next.js 16 and React 19 |
 | Styling and components | Tailwind CSS 4, Radix-based UI components, shared PPIC tokens |
-| Charting | Plotly.js through `react-plotly.js` for most chart types and both maps; `@visx/scale`, `@visx/shape`, `@visx/axis`, `@visx/grid`, and `@visx/group` (pinned at 4.0.0) for line, bar, range, dot plot, scatter, bubble, forest, and pie charts, migrating chart by chart per [[chart-renderer-implementation-plan]] |
+| Charting | visx (`@visx/scale`, `@visx/shape`, `@visx/axis`, `@visx/grid`, and `@visx/group`, pinned at 4.0.0) for every chart except the choropleth and symbol maps, which use Plotly.js through `react-plotly.js` |
 | Pipeline language | Python 3.12 |
 | Data processing | pandas and NumPy |
 | Source access | Requests, Beautiful Soup, OpenPyXL, and xlrd |
@@ -270,6 +272,7 @@ Several public sources expose only recent history. The project preserves deep hi
 | ACS Housing Stress | `HousingStress_Historical.csv` |
 | Building Permits | `BuildingPermits_Historical.csv` |
 | RHNA Progress Report | Snapshot rows accumulate in the canonical dataset |
+| Zillow Housing Affordability | One permanent file per release in `snapshots/`; the canonical dataset holds only the latest release |
 | Age, Sex & Race Projections | Source vintages and the canonical merge provide the active horizon |
 
 A live pipeline may read an immutable seed but must not overwrite it as a side effect of a routine refresh. A separate, reviewed build or backfill path owns seed creation.
@@ -394,7 +397,7 @@ The client-safe helpers in `lib/tabular/` and `lib/visualization/` turn a pasted
 | Module | Responsibility |
 |---|---|
 | `parseTable.js` | Paste and file parsing, header-row detection, and `rereadTable` for Import settings (separator, header rows, number and date conventions, tidy). Keeps `meta.raw` and `meta.rawText` up to 1 MB |
-| `cleanTable.js` | `cleanGrid` moves titles, sources, notes, and two-row headers out of the grid; `tableFindings`, `visibleFindings`, and `applyFinding` drive the Check panel |
+| `cleanTable.js` | `cleanGrid` moves titles, sources, notes, and two-row headers out of the grid; `tableFindings` and `applyFinding` drive the Check panel |
 | `columnTypes.js` | Column types, missing and suppressed tokens, number and date parsing with calendar positions, unit and decimals, `rowShares`, `profileColumns`, and `chartableTable` (drops ignored columns and marked rows) |
 | `formulas.js`, `tableEdits.js` | Cell formulas (header is row 1) and every table edit: paste, fill, move, sort, insert, delete, row marks, kinds |
 | `gridSelection.js`, `gridKeymap.js`, `gridClipboard.js`, `fillSeries.js` | Selection, shortcut schemes, clipboard, and fill series for the grid; adapted from Fortune-sheet (MIT), credited in each doc comment |
@@ -470,13 +473,13 @@ Every topic API exposes a production version 3 POST handler through `handleQuest
 
 A response contains `status`, `observations`, `comparisons`, `periods`, and `issues`. A blocked question returns a non-success HTTP status and a machine-readable blocking issue.
 
-The topic APIs also retain GET endpoints for supporting and compatibility uses:
+The topic APIs also serve three GET requests, all through `lib/data/handleTopicGet.js`:
 
 | Request | Current use |
 |---|---|
 | `?view=locations` | Location chooser; response shape `{ locations: string[], subset: string }` |
-| `?view=table&full=1` | Full cleaned dataset for View Data and original-data export |
-| Historical chart-shaped views | Compatibility code; the production editor does not call them |
+| `?view=preview` | View Data; the first 1,000 rows of the cleaned dataset as `{ records, rowCount, years }`, where the count and years describe the whole dataset |
+| `?view=csv` | Original-data export; the whole cleaned dataset as a streamed CSV download, or only some years with `&years=2020,2021` |
 
 Other application APIs are:
 
@@ -485,10 +488,6 @@ Other application APIs are:
 | `/api/geography` | County, region, or state polygons or representative points |
 | `/api/module-status` | Latest successful pipeline timestamp for a schema id |
 | `/api/doc-asset` | Validated image assets stored inside `docs/` |
-| `/api/pophousing/update` | Starts the Population & Housing pipeline and reports whether it is running |
-
-> [!warning] Refresh route deployment boundary
-> `/api/pophousing/update` starts a server-side Python process. It uses a fixed command and a single-process lock, but a shared deployment must place this route behind authentication and an execution environment that supports the pipeline.
 
 ### Observations and calculations
 
@@ -709,7 +708,7 @@ The repository has three complementary test layers.
 |---|---|---|
 | Python unit and integration tests | `scripts/unit_tests/` | Pipeline workers, orchestrators, fallbacks, validators, archives, logs, and data contracts |
 | JavaScript unit and architecture tests | `tests/js/` | Components, routes, data readers, question behavior, rendering adapters, documentation, and architectural boundaries |
-| Playwright tests | `tests/visual/` | Browser workflows and visual behavior |
+| Playwright tests | `tests/visual/` | Browser workflows, and chart drawings compared with approved pictures (pictures on macOS only) |
 
 ### Required checks by change type
 
@@ -718,7 +717,8 @@ The repository has three complementary test layers.
 | Markdown only | Relevant document tests and `npm run build` |
 | Frontend behavior | Focused Vitest tests, `npm test`, generated checks, and `npm run build` |
 | Python pipeline | Focused pytest tests, full pytest suite, and Ruff |
-| Visualization setting or palette | Corresponding generated check plus frontend tests and build |
+| Visualization setting or palette | Corresponding generated check plus frontend tests, `npm run test:visual`, and build |
+| Chart drawing or style | Frontend tests, `npm run test:visual`, and build |
 | Topic contract | Pipeline tests, adapter/data tests, API tests, and build |
 | Cross-cutting architecture | Full frontend and Python suites, generated checks, and build |
 
@@ -784,17 +784,14 @@ Use the existing pipeline orchestrator, run-record wrapper, change report, and d
 
 These are the important current boundaries:
 
-- Shared map geometry covers California counties and regions and US states. Cities, metros, and jurisdictions have no map.
+- Shared map geometry covers California counties, metros, and regions and US states. Cities and jurisdictions have no map.
 - Housing Stress county and region estimates are approximate because PUMAs cross county boundaries.
 - Building Permits deep history depends on its immutable seed because the live source exposes only a rolling window.
 - RHNA Progress stores snapshot history, but the editor currently resolves the latest snapshot instead of offering a static historical picker.
 - Version 1 and spec v2 saved visualization views are unsupported.
-- Historical chart-shaped GET handlers remain in topic routes for compatibility, although production chart rendering uses POST questions.
-- `/api/pophousing/update` needs an authenticated, process-capable deployment boundary.
 - Some live code still uses legacy `module` identifiers.
 - Quarantined visualization code remains recoverable until its removal ledger records a reviewed decision.
-- The chart renderer migration from Plotly to visx is mid-flight: only the line, bar, range, dot plot, scatter, bubble, forest, and pie charts draw with visx today, every other chart type still draws with Plotly, and maps stay on Plotly permanently. See [[chart-renderer-implementation-plan]].
-- Image export (PNG, SVG, JPG, PDF) of a visx-rendered chart is not yet implemented and shows a "coming soon" notice; CSV export and embeds are unaffected.
+- The forest plot has no image export yet; it shows a "coming soon" notice. CSV export and embeds work.
 - The project specification remains `Updating` because topics and product capabilities continue to evolve; each section describes current behavior unless explicitly marked historical.
 
 ---

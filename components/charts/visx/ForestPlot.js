@@ -4,7 +4,7 @@
  * ForestPlot.js — the visx forest plot, drawn from a forest model at an exact
  * size.
  *
- * A range-family chart (renderer plan H), so it shares the range chart's row
+ * A range-family chart, so it shares the range chart's row
  * layout:
  *   - One row per study (category, or comparison), labeled at the left from
  *     `rowLabels.js`, left-aligned by default, with a dotted guide line along

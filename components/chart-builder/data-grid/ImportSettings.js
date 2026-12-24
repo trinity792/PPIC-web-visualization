@@ -2,7 +2,7 @@
 
 /**
  * ImportSettings.js — read the table again from what its import kept, with the
- * reader's own answers to how it should be read (import overhaul, phase 5):
+ * reader's own answers to how it should be read:
  * the separator (pastes and delimited files), which raw line is the header and
  * how many lines it spans, the number and date conventions, and whether to
  * move titles, sources, and notes out of the data. The escape hatch for a

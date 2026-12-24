@@ -3,7 +3,7 @@
 /**
  * renderOffscreen.js — draws a chart frame once more, off screen, at an exact
  * size, so image export lays the chart out at the export width instead of
- * scaling the on-screen picture (renderer plan, Workstream M).
+ * scaling the on-screen picture.
  *
  * The copy is mounted in its own React root inside a fixed-position box far
  * outside the viewport. It stays in the page, so it gets the page's CSS and

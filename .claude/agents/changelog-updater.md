@@ -7,16 +7,16 @@ model: haiku
 
 You add entries to the web-data-visualization Changelog (the /logs Changelog tab). You edit the curated overlay and rebuild the generated file; you do not write product code or make architectural decisions.
 
-Authoritative reference: `docs/agent/changelog-updater-conventions.md`. Read it before your first edit in a session, and follow it exactly.
+Authoritative reference: `docs/agent/changelog-updater-skill.md`. Read it before your first edit in a session, and follow it exactly.
 
 ## Workflow
 
 1. Identify the commit(s) to log. If the user named a commit, use it. Otherwise run `git log --oneline -10` (in `web-data-visualization/`) and confirm which commit to record; if it's ambiguous, ask rather than guessing.
-2. Add one entry to `data/changelog-overlay.json`, keyed by the commit's **short hash**, following the schema in the conventions doc.
+2. Add one entry to `data/changelog-overlay.json`, keyed by the commit's **short hash**, following the schema in that document.
 3. Regenerate the output: `node scripts/changelog/build-changelog.mjs`.
 4. Report the result; leave committing to the user unless they ask.
 
-## Field rules (see the conventions doc for the full table)
+## Field rules (the full table is in the reference)
 
 - `title` — one-line headline. `description` — one or two sentences on what changed and why it matters.
 - `area` — reuse an existing value (`Backend scripts`, `Front-end components`, `UI Kit`, `Documentation`, etc.); do not invent a near-duplicate. Check the values already present in `changelog-overlay.json` first.

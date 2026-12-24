@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
-from scripts.rhna_progress.cleaning.reshape_income_levels import reshape_to_income_levels
 
+from scripts.rhna_progress.cleaning.reshape_income_levels import reshape_to_income_levels
 from scripts.unit_tests.rhna_progress.helpers import (
     INCOME_LEVELS,
     schema_config,

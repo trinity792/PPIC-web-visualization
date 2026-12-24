@@ -1,14 +1,11 @@
 /**
- * Workstream H - the cutover is complete and the removals are reversible.
+ * Every chart type and topic uses the one v3 request path, and removals are
+ * reversible.
  *
- * The plan's hardest constraint is that the new and old paths must not split
- * production traffic. Internal work may proceed behind an unwired module, but
- * the public switch happens once, when every registered chart type has a v3
- * adapter and every registered module has a v3 question adapter. A half-cutover
- * is the worst state available: two request contracts, two places a calculation
- * can run, and a chart type switch that silently changes which one you get.
+ * A second path would mean two request contracts, two places a calculation can
+ * run, and a chart type switch that silently changes which one you get.
  *
- * The second constraint is that nothing is deleted on an assistant's judgement.
+ * Nothing is deleted on an assistant's judgement.
  * A replaced file moves to `.trash/visualization-backend/`, which keeps it
  * recoverable and out of the import graph, and it leaves only with a dated
  * developer approval recorded in the removal changelog.
@@ -77,7 +74,7 @@ function changelogEntries() {
 
 describe("every chart family cuts over together", () => {
   it("routes every registered chart through the v3 adapter or model for its renderer", () => {
-    // Since renderer plan O, Plotly adapters handle only the maps and the data
+    // Plotly adapters handle only the maps and the data
     // table; every visx chart type is handled by a model builder.
     const adapters = walk(path.join(root, "lib/visualization/adapters"))
       .map((file) => fs.readFileSync(file, "utf8"))
@@ -204,8 +201,11 @@ describe("removals are reviewed one at a time", () => {
       expect(entry.row.join(" "), candidate).toMatch(/\d{4}-\d{2}-\d{2}/);
       if (entry.state === "trashed") {
         // Quarantined, not gone: the file must still be recoverable by a move
-        // from the same relative path under the quarantine folder.
-        expect(fs.existsSync(path.join(TRASH, candidate)), `${candidate} in .trash`).toBe(true);
+        // from the same relative path under the quarantine folder. Git ignores
+        // that folder, so a fresh clone or a GitHub runner does not have it.
+        if (fs.existsSync(TRASH)) {
+          expect(fs.existsSync(path.join(TRASH, candidate)), `${candidate} in .trash`).toBe(true);
+        }
         continue;
       }
       expect(entry.state, candidate).toBe("deleted");

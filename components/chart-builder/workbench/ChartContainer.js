@@ -6,19 +6,19 @@
  * The module title, a body that shows either the chart or the data behind it,
  * and the action footer.
  *
- * **View Data shows the entire cleaned dataset** — every row and every column of
- * the module's CSV, fetched once via `?view=table&full=1` and cached for the
- * session. Not the narrowed table the chart draws: a reader who switches to the
- * data is asking what is in the file, and the chart's own columns are already
- * visible as the chart. Bring-your-own-data has no server dataset, so it shows
- * the full pasted table with no request.
+ * **View Data shows the cleaned dataset** — every column and the first 1,000
+ * rows of the module's CSV, with a link to download all of it. Not the narrowed
+ * table the chart draws: a reader who switches to the data is asking what is in
+ * the file, and the chart's own columns are already visible as the chart.
+ * Bring-your-own-data has no server dataset, so it shows the full pasted table
+ * with no request.
  *
  * Props:
  *   embedded {boolean} — iframe mode: the chart only, no title and no footer
  *
  * Data sources:
  *   - components/chart-builder/wizard/PreviewContext.js (status + loaded result)
- *   - components/chart-builder/chartData.js (loadFullTable → ?view=table&full=1)
+ *   - components/chart-builder/chartData.js (loadDatasetPreview, datasetUrl)
  *   - lib/export/exportTable.js (originalTable)
  *   - lib/visualization/topicRegistry.js (hardcoded topic documentation routes)
  *
@@ -36,25 +36,22 @@ import { Card } from "@/components/ui/card";
 
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
 import { EditorOptionsMenu } from "@/components/chart-builder/advancedMode";
-import { loadFullTable } from "@/components/chart-builder/chartData";
+import { datasetUrl, loadDatasetPreview } from "@/components/chart-builder/chartData";
 import { usePreview } from "@/components/chart-builder/wizard/PreviewContext";
 import PreviewPane from "@/components/chart-builder/wizard/PreviewPane";
 import ChartContainerFooter from "@/components/chart-builder/workbench/ChartContainerFooter";
 import { originalTable } from "@/lib/export/exportTable";
 import { getTopicDocumentationHref } from "@/lib/visualization/topicRegistry";
 
-// ── The full-dataset table ───────────────────────────────────────────
+// ── The dataset table ────────────────────────────────────────────────
 
 /**
- * Load the whole cleaned dataset for View Data, lazily and once.
- *
- * Deliberately not fetched until the reader first opens the data view: it is the
- * entire file, and most sessions never look at it. Cached per component so
+ * Load the dataset for View Data when the reader first opens it, and once:
  * toggling back and forth costs nothing.
  */
-function useFullTable(active) {
+function useDatasetTable(active) {
   const { config, schema } = useChartConfig();
-  const [state, setState] = useState({ status: "idle", table: null, error: null });
+  const [state, setState] = useState({ status: "idle", table: null, rowCount: 0, error: null });
   const loadedRef = useRef(false);
 
   const inline =
@@ -70,6 +67,7 @@ function useFullTable(active) {
       setState({
         status: table?.rows?.length ? "ready" : "empty",
         table,
+        rowCount: table?.rows?.length ?? 0,
         error: null,
       });
       return undefined;
@@ -77,22 +75,23 @@ function useFullTable(active) {
 
     let live = true;
     const controller = new AbortController();
-    setState({ status: "loading", table: null, error: null });
+    setState({ status: "loading", table: null, rowCount: 0, error: null });
 
-    loadFullTable(config, schema, controller.signal)
-      .then((body) => {
-        if (!live || !body) return;
+    loadDatasetPreview(config, schema, controller.signal)
+      .then(({ records, rowCount }) => {
+        if (!live) return;
         loadedRef.current = true;
-        const table = originalTable(config, { response: body });
+        const table = originalTable(config, { response: { records } });
         setState({
           status: table?.rows?.length ? "ready" : "empty",
           table,
+          rowCount,
           error: null,
         });
       })
       .catch((error) => {
         if (!live || error.name === "AbortError") return;
-        setState({ status: "error", table: null, error });
+        setState({ status: "error", table: null, rowCount: 0, error });
       });
 
     return () => {
@@ -107,7 +106,7 @@ function useFullTable(active) {
   return state;
 }
 
-function FullDataTable({ status, table, error, schemaLabel }) {
+function DatasetTable({ status, table, rowCount, error, schemaLabel, downloadHref }) {
   if (status === "loading" || status === "idle") {
     return (
       <div
@@ -115,7 +114,7 @@ function FullDataTable({ status, table, error, schemaLabel }) {
         className="flex h-full min-h-96 items-center justify-center gap-2 text-muted-foreground"
       >
         <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
-        Loading the full {schemaLabel} dataset…
+        Loading the {schemaLabel} dataset…
       </div>
     );
   }
@@ -144,11 +143,25 @@ function FullDataTable({ status, table, error, schemaLabel }) {
     );
   }
 
+  const shown = table.rows.length;
   return (
-    <DataTableView
-      table={table}
-      appearance={{ search: true, sortable: true, pageSize: 50 }}
-    />
+    <div className="flex h-full flex-col gap-3">
+      {rowCount > shown ? (
+        <p className="text-sm text-muted-foreground">
+          Showing the first {shown.toLocaleString("en-US")} of {rowCount.toLocaleString("en-US")}{" "}
+          rows. Search and sorting cover only these rows.{" "}
+          <a href={downloadHref} download className="font-medium text-foreground underline">
+            Download all rows (CSV)
+          </a>
+        </p>
+      ) : null}
+      <div className="min-h-0 flex-1">
+        <DataTableView
+          table={table}
+          appearance={{ search: true, sortable: true, pageSize: 50 }}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -168,7 +181,7 @@ function FullDataTable({ status, table, error, schemaLabel }) {
  * Re-measures when the preview status changes, since the skeleton, the spinner
  * and a rendered chart are not all the same height. Also re-measures when the
  * chart grid itself changes shape (a chart added/removed, or the layout
- * switched) — F4: a 2x2 grid measures a different height than a single chart,
+ * switched): a 2x2 grid measures a different height than a single chart,
  * and that height must not stay pinned to whatever a prior grid measured.
  */
 function useChartViewHeight(viewMode, status, workspace) {
@@ -186,13 +199,13 @@ function useChartViewHeight(viewMode, status, workspace) {
 }
 
 export default function ChartContainer({ embedded = false }) {
-  const { schema, workspace } = useChartConfig();
+  const { config, schema, workspace } = useChartConfig();
   const { status, result, graphDivRef, graphDivRefs, previews } = usePreview();
   const [viewMode, setViewMode] = useState("chart");
   const documentationHref = getTopicDocumentationHref(schema.id);
   // Lifted above the toggle so the loaded dataset survives switching back to the
   // chart — the table unmounts, but the fetch must not repeat.
-  const dataset = useFullTable(viewMode === "data");
+  const dataset = useDatasetTable(viewMode === "data");
   const { bodyRef, height } = useChartViewHeight(viewMode, status, workspace);
 
   if (embedded) return <PreviewPane embedded />;
@@ -217,7 +230,11 @@ export default function ChartContainer({ embedded = false }) {
           // h-full so DataTableView fills the pinned box: it is already a flex
           // column that scrolls its own body and keeps the pager in view.
           <div className="h-full">
-            <FullDataTable {...dataset} schemaLabel={schema.label} />
+            <DatasetTable
+              {...dataset}
+              schemaLabel={schema.label}
+              downloadHref={datasetUrl(config, schema, "csv")}
+            />
           </div>
         )}
       </div>

@@ -23,7 +23,7 @@ def test_latest_snapshot_by_cycle_keeps_the_time_of_day():
 
 
 def test_a_second_run_on_the_same_day_does_not_look_like_new_data():
-    # The 2026-08-07 regression, end to end across the two functions that disagreed:
+    # A regression test, end to end across the two functions that disagreed:
     # the gate stores what the pipeline saved, and the resource is unchanged since.
     resource_last_modified = "2026-08-07 15:48:49.003781"
     existing = _stored([resource_last_modified])

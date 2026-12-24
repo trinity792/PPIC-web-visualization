@@ -1,4 +1,4 @@
-/** Phase 0 DOM/accessibility contract for extracted sidebar primitives. */
+/** DOM/accessibility contract for extracted sidebar primitives. */
 
 import React from "react";
 

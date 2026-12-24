@@ -1,12 +1,9 @@
 """
 table_iterations.py — single owner of the 9 B25140 race iterations and their labels.
 
-The B25140 iteration set was previously declared twice (raw labels in sources.py,
-canonical labels in schemas.py, bridged by a reconciliation map), so editing one
-file without the other drifted them. This module is the single source of truth:
-sources.py and schemas.py both derive their maps from _ITERATIONS here, and the
-base-table id is named explicitly so the "is this the base table" test never
-depends on dict-iteration order.
+sources.py (raw labels) and schemas.py (canonical labels) both derive their maps from
+_ITERATIONS here. The base-table id is named explicitly so the "is this the base table"
+test never depends on dict-iteration order.
 
 Data sources:
     - hardcoded ACS B25140 iteration reference

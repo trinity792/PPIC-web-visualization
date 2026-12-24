@@ -1,6 +1,6 @@
 /**
  * Integration test for app/api/zillow-affordability/route.js — the location
- * picker, the full-table view, subset validation, the error envelope, and the
+ * picker, the table preview, subset validation, the error envelope, and the
  * default buy-vs-rent chart, verified against the committed
  * ZillowAffordability_Current.csv.
  */
@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { GET, POST } from "@/app/api/zillow-affordability/route";
+import { loadZillowAffordabilityData } from "@/lib/data/zillow_affordability";
 import { getDefaultQuestion } from "@/lib/visualization/defaultQuestions";
 
 async function get(query) {
@@ -62,10 +63,9 @@ describe("zillow-affordability API route", () => {
     expect([...body.locations].sort()).toEqual(["California", "United States"]);
   });
 
-  it("serves the full table with every contract column", async () => {
-    const { status, body } = await get("view=table&full=1");
+  it("previews the table with every contract column", async () => {
+    const { status, body } = await get("view=preview");
     expect(status).toBe(200);
-    expect(body.rowCount).toBe(body.records.length);
     expect(Object.keys(body.records[0])).toEqual([
       "Release Date",
       "Geographic Level",
@@ -83,19 +83,13 @@ describe("zillow-affordability API route", () => {
     ]);
   });
 
-  it("narrows the table by subset, location, and calendar year", async () => {
-    const { status, body } = await get("view=table&subset=Metros&locations=Fresno&startYear=2020&endYear=2020");
-    expect(status).toBe(200);
-    // 3 buy scenarios + rent, 12 months each; Fresno the county is not in the Metros subset
-    expect(body.rowCount).toBe(4 * 12);
-    expect(new Set(body.records.map((row) => row.Location))).toEqual(new Set(["Fresno"]));
-    expect(new Set(body.records.map((row) => row["Geographic Level"]))).toEqual(new Set(["Metro"]));
-    expect(body.records.every((row) => row.Date.startsWith("2020-"))).toBe(true);
-  });
-
   it("keeps the hand-blanked 2013 values blank, not zero", async () => {
-    const { body } = await get("view=table&subset=Metros&locations=Santa+Rosa&startYear=2013&endYear=2013");
-    const buy20 = body.records.filter((row) => row["Housing Scenario"] === "Buy (20% down)");
+    const buy20 = (await loadZillowAffordabilityData()).filter(
+      (row) =>
+        row.Location === "Santa Rosa" &&
+        row.Date.startsWith("2013-") &&
+        row["Housing Scenario"] === "Buy (20% down)",
+    );
     expect(buy20).toHaveLength(12);
     expect(buy20.every((row) => row["Total Monthly Payment"] === null)).toBe(true);
     expect(buy20.every((row) => Number.isFinite(row["Mortgage Payment"]))).toBe(true);

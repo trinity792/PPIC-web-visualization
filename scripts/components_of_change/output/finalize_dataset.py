@@ -68,8 +68,5 @@ def write_components_output(dataframe, output_path):
     return output_path
 
 
-# archive_and_save is the shared helper (scripts.shared.archives.dataset_archive), imported
-# above rather than reimplemented here — see docs/refractor-guide/
-# shared-archive-and-save-guide.md, Workstream D. It replaces the former
-# archive_or_delete_files + write_components_output pair, which moved (rather than copied)
-# the prior canonical file, leaving no valid canonical CSV on disk between the two steps.
+# archive_and_save is the shared helper from scripts.shared.archives.dataset_archive.
+# It copies the prior file instead of moving it, so a valid canonical CSV is always on disk.

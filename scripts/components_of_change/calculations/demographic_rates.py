@@ -36,7 +36,7 @@ def add_crude_rates(dataframe, population_col, components_map):
     for rate_column, component_column in components_map.items():
         component_values = pd.to_numeric(result[component_column], errors="coerce")
         # Guard the denominator so a zero (or missing) population yields 0 rather than
-        # inf/-inf, which would pass the validator and blow out a chart scale (B6).
+        # inf/-inf, which would pass the validator and blow out a chart scale.
         rate = np.where(population > 0, component_values.div(population).mul(1000), 0.0)
         result[rate_column] = pd.Series(rate, index=result.index)
     return result

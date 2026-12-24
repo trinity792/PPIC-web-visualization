@@ -1,4 +1,5 @@
 import pandas as pd
+
 from scripts.projections.aggregation.regional_aggregation import (
     add_regional_data,
     add_state_total,

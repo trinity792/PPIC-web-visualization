@@ -4,7 +4,7 @@
  * ModuleWorkbench.js — the single-screen chart editor behind every `/[module]`
  * route.
  *
- * Replaces the four-step wizard on modules (overhaul decision 1): a workspace
+ * A workspace
  * bar across the top, a persistent control sidebar on the left, the chart
  * container on the right, no step navigation. The standalone Visualization Tool
  * keeps VisualizationWizard.

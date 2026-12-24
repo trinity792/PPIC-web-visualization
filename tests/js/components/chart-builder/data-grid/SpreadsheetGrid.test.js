@@ -1,4 +1,4 @@
-/** Workstreams 6–8. Real component, real edits; no mocked selection/keymap. */
+/** Real component, real edits; no mocked selection/keymap. */
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SpreadsheetGrid from "@/components/chart-builder/data-grid/SpreadsheetGrid";

@@ -11,7 +11,7 @@ import PointChart from "@/components/charts/visx/PointChart";
 import RangeChart from "@/components/charts/visx/RangeChart";
 import { buildChartModel } from "@/lib/visualization/models";
 
-// Axis range (Advanced mode, 2026-10-12): a range narrower than the data clips
+// Axis range (Advanced Mode): a range narrower than the data clips
 // the marks to the plot; labels, axes, and the key are never clipped.
 const RANGE = [0, 1000];
 const CHARTS = [

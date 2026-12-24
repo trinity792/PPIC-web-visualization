@@ -63,7 +63,7 @@ _CBSA_CODE_RENAMES = {
     44700: "Stockton",
 }
 
-# Census metro name -> PPIC display name (the legacy "per Hans" `location_dict2`).
+# Census metro name -> PPIC display name (the legacy `location_dict2`).
 _METRO_DISPLAY_RENAMES = {
     "Hanford-Corcoran": "Hanford",
     "Riverside-San Bernardino-Ontario": "Inland Empire",

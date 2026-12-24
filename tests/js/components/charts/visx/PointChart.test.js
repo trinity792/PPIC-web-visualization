@@ -21,7 +21,6 @@ it("leaves out points with a missing value on either axis", () => {
   expect(container.querySelectorAll('[data-mark="point"]')).toHaveLength(1);
 });
 
-// Owner decisions 2026-10-05 (renderer plan J).
 function drawScatter(appearance = {}, overrides = {}) {
   const model = buildPointModel(input("scatter", { appearance, ...overrides }));
   return render(<PointChart model={model} width={650} height={400} />);
@@ -56,7 +55,7 @@ it("says why a scatter has nothing to draw", () => {
   expect(screen.getByRole("status")).toHaveTextContent(/second measure/);
 });
 
-// Owner, 2026-10-05: hover starts only with the pointer over a point itself,
+// Hover starts only with the pointer over a point itself,
 // not over its name label or empty plot.
 function pointerAt(container, x, y) {
   const surface = container.querySelector("[data-chart-interaction]");

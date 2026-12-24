@@ -1,12 +1,12 @@
 # PPIC Web Data Visualization
 
-A shared Next.js visualization site and Python data-pipeline repository for PPIC demographic and housing data. The current application covers Population and Housing, Components of Change, Demographic Projections, Housing Stress, Building Permits, and RHNA Progress.
+A shared Next.js visualization site and Python data-pipeline repository for PPIC demographic and housing data. The current application covers Population and Housing, Components of Change, Demographic Projections, Housing Stress, Building Permits, RHNA Progress, and Zillow Housing Affordability.
 
 The temporary public deployment is on [Vercel](0).
 
 ## Stack
 
-- Next.js 16, React 19, Tailwind CSS 4, and Plotly.js
+- Next.js 16, React 19, Tailwind CSS 4, visx (all charts except maps), and Plotly.js (maps)
 - Python 3.12, pandas, and source-specific acquisition and cleaning pipelines
 - Vitest and Playwright for the frontend; pytest for Python
 
@@ -62,6 +62,6 @@ Run focused checks while developing, then run the relevant full suites before ha
 
 ## Contributor Guidance
 
-Read [`docs/agent/AGENTS.md`](docs/agent/AGENTS.md) before changing the repository. Use the matching skill in `docs/agent/` for Python, frontend, Markdown, implementation-plan, or changelog work. The full project specification is in [`docs/specifications/projectSpec.md`](docs/specifications/projectSpec.md); the topic topic guides are the faster route to as-built pipeline behavior.
+Read [`AGENTS.md`](AGENTS.md) before changing the repository. Use the matching skill in `docs/agent/` for Python, frontend, Markdown, implementation-plan, or changelog work. The full project specification is in [`docs/specifications/projectSpec.md`](docs/specifications/projectSpec.md); the topic guides are the faster route to as-built pipeline behavior.
 
 Topic configuration has multiple owners by design: `lib/config.py` holds shared paths and HTTP defaults, `lib/pophousing_config.py` holds Population and Housing configuration, topic Python contracts live under `scripts/<topic>/config/`, and client-safe visualization contracts live under `lib/visualization/moduleSchemas/`.

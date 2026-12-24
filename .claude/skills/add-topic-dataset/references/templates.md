@@ -187,7 +187,7 @@ Don't edit `data/changelog-overlay.json`. A developer or programmer writes chang
 
 - [ ] <shared-code or config change that was designed around>
 - [ ] <new dependency that would help>
-- [ ] Add the topic to `projectSpec.md` (inventory, references, history) and `docs/agent/AGENTS.md` topic list
+- [ ] Add the topic to `projectSpec.md` (inventory, references, history) and the `AGENTS.md` topic list
 - [ ] Schedule automatic refreshes (pipeline runs unattended with no arguments)
 - [ ] <app wiring, if the researcher chose data only>
 - [ ] <push or pull request creation, if it failed>

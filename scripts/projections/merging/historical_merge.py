@@ -56,9 +56,9 @@ def load_canonical_dataset(current_data_path):
 def load_historical_baseline(historical_data_path):
     """Load the immutable deep-history seed, or an empty frame when it is absent. Test file: scripts/unit_tests/projections/merging/test_historical_merge.py
 
-    The seed is distinct from the live output (A5). It is optional: on a fresh
+    The seed is distinct from the live output. It is optional: on a fresh
     checkout it is absent and the pipeline cold-starts on live data plus whatever
-    current output exists (B5).
+    current output exists.
     """
     if not historical_data_path:
         return pd.DataFrame(columns=CONTRACT_COLUMNS)
@@ -87,8 +87,8 @@ def reduce_to_base_strata(df, schema_config):
 
     Saved/retained rows are fully enriched — they carry derived Region/State
     geographies and the "All Ages"/"Both Sexes"/"All"-race marginals. Feeding
-    those into aggregation double-counts them (A8) and mismatches change detection
-    against freshly-cleaned base rows (A1), so both paths first reduce to the same
+    those into aggregation double-counts them and mismatches change detection
+    against freshly-cleaned base rows, so both paths first reduce to the same
     base-strata shape a fresh clean produces. Single owner of "what is a base row."
     """
     if df.empty:
@@ -114,7 +114,7 @@ def combine_source_with_historical(new_df, historical_df, source, year_column, c
     """Atomically merge complete incoming source/year releases with historical rows. Test file: scripts/unit_tests/projections/merging/test_historical_merge.py
 
     Retained historical years are reduced to base strata before concatenation
-    (A8) so a partial-year release can never feed pre-computed Region/State or
+    so a partial-year release can never feed pre-computed Region/State or
     marginal rows back into aggregation and double-count them.
     """
     incoming = new_df.copy()
@@ -160,7 +160,7 @@ def _aligned_frames(new_df, historical_df, source, boundary_year, schema_config)
 def detect_new_source_data(new_df, historical_df, source, boundary_year, schema_config):
     """Determine whether the freshly cleaned source contains genuinely new data. Test file: scripts/unit_tests/projections/merging/test_historical_merge.py
 
-    Both sides are reduced to base strata before comparison (A1): the incoming
+    Both sides are reduced to base strata before comparison: the incoming
     frame is base-only (County / US State, no marginals) while saved history is
     fully enriched, so comparing raw sets would always differ and make the flag
     meaningless. Reducing history to the same base shape makes the flag truthful.
