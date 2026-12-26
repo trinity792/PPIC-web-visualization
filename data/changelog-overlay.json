@@ -1,13 +1,5 @@
 {
   "__doc__": "Curated overlay for the Changelog tab. Keyed by short commit hash. Each entry supplies the human-judged fields git cannot infer, and may override the git-derived title/description. Run `node scripts/changelog/build-changelog.mjs` to merge this with `git log` into data/changelog.json (the file the app reads). intensity: low | moderate | high. area: free text. audited: whether Trinity has manually reviewed the change. Only commits listed here appear in the changelog.",
-  "PENDING-relative-log-paths": {
-    "title": "Run records now log repository-relative paths only",
-    "area": "Backend scripts",
-    "intensity": "moderate",
-    "audited": false,
-    "module": null,
-    "description": "Added relativize_path() to run_records.py and applied it to the error file, every frame of the error traceback, and all summary values, so a failure record no longer publishes the machine path it was written on. Paths outside the repository fall back to the repo-relative fragment or the bare filename, and the 58 records already in pipeline-runs.jsonl and sample-runs.jsonl were rewritten through the same rule."
-  },
   "75fb3c2": {
     "title": "Module workbench overhaul: single-screen module editor",
     "area": "Front-end components",
@@ -758,7 +750,7 @@
     "intensity": "low",
     "audited": true,
     "module": null,
-    "description": "Updated the shared logging helper and its unit test, and refreshed the committed sample-runs.jsonl fixture that keeps the /logs page populated in the repo."
+    "description": "Run records now use repository-relative paths in error messages, tracebacks, and summaries. Updated the logging tests and converted paths in the saved run records and sample feed."
   },
   "77f0e83": {
     "title": "Added a Home link to the navbar",
@@ -831,5 +823,349 @@
     "audited": true,
     "module": null,
     "description": "Restored the multi-chart workspace on the module editor by threading it through the editor-capabilities context, so the workbench and the standalone wizard share one definition of what multiChart means. Also fixed dropdown handling in the settings sections' shared primitives, and updated the UI Kit patterns showcase."
+  },
+  "b6ea97e": {
+    "title": "Backfilled earlier changelog entries",
+    "area": "Documentation",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Added missing entries to the curated changelog and rebuilt the list shown on the Logs page."
+  },
+  "fec007b": {
+    "title": "Documented how chart filters should appear",
+    "area": "Documentation",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "The visualization specification describes how to show the active tab filter and proposes controls for filtering other rows."
+  },
+  "daf4c2b": {
+    "title": "Added a county map for RHNA progress",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": "RHNA Progress Report",
+    "description": "Readers can map RHNA measures for county jurisdictions using California county boundaries."
+  },
+  "1bb0210": {
+    "title": "Fixed the date range slider",
+    "area": "Front-end components",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Charts that compare a span of years now have independently adjustable start and end handles with accessible labels."
+  },
+  "1130a8c": {
+    "title": "Linked topic documentation from the chart editor",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "A View documentation button in the chart footer opens the guide for the selected topic."
+  },
+  "31d37f7": {
+    "title": "Included all selected rows in chart-data exports",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Chart-data downloads keep the active selections and include rows outside the chart’s top or bottom ranking limit."
+  },
+  "eeb8fb2": {
+    "title": "Updated the chart editor reference",
+    "area": "Documentation",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Documented the workbench action bar, chart availability rules, and data export options."
+  },
+  "2dd4fa9": {
+    "title": "Clarified how the editor handles diverging bars",
+    "area": "Documentation",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Corrected the specification’s description of the hidden chart descriptor and the settings it inherits."
+  },
+  "99558b2": {
+    "title": "Outlined the visualization backend redesign",
+    "area": "Documentation",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Added a plan for the shared chart backend, updated the visualization specification, and wrote a guide to using language models for data access."
+  },
+  "0eefa4c": {
+    "title": "Introduced the question-based chart editor",
+    "area": "Backend scripts & Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "The new editor represents outcomes, places, dates, and comparisons as a chart question. Shared calculations and topic adapters turn the answer into chart data."
+  },
+  "df91ed1": {
+    "title": "Made the new editor available outside development",
+    "area": "Front-end components",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Removed the development-only restriction on the selected-topic editor review page."
+  },
+  "b7ec9bb": {
+    "title": "Added base-year indexing and year-over-year change",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Readers can compare series against a base year or show the percentage change from the previous year."
+  },
+  "bb55a0d": {
+    "title": "Moved the chart editors to the shared question format",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Topic charts, imported tables, and built-in views now use the shared question and observation format."
+  },
+  "6361842": {
+    "title": "Reorganized the project specifications and topic guides",
+    "area": "Documentation",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Updated the project and visualization references, moved the documentation into its new folder layout, and organized the topic guides and archived material."
+  },
+  "ec8a309": {
+    "title": "Included incorporated towns in the Cities picker",
+    "area": "Front-end components",
+    "intensity": "low",
+    "audited": false,
+    "module": "Population & Housing",
+    "description": "Readers can select Paradise and other incorporated towns under Cities. The data keeps each place’s original geographic level."
+  },
+  "934cde4": {
+    "title": "Refreshed building permits and RHNA progress data",
+    "area": "Backend scripts",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Added monthly permit records and updated the RHNA snapshots and release details after running the topic pipelines."
+  },
+  "99681b4": {
+    "title": "Introduced the visx renderer for line charts",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Line charts now use a shared chart frame and a model that prepares the values, labels, and scales for drawing."
+  },
+  "ea12931": {
+    "title": "Removed a generated test result from version control",
+    "area": "Code quality",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Removed the local browser test runner’s last-run status file."
+  },
+  "9d370e9": {
+    "title": "Updated the navigation bar and document search",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Revised the PPIC navigation and logo and added a document search endpoint."
+  },
+  "e2896ca": {
+    "title": "Moved bar charts to the visx renderer",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Added a bar chart model and drawing code with controls for series, row labels, and chart appearance."
+  },
+  "c50e13c": {
+    "title": "Moved range charts to the visx renderer",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "The range chart now draws endpoints and labels from a shared model and uses the editor’s time and appearance settings."
+  },
+  "7e4a87b": {
+    "title": "Added visx drawings for scatter, bubble, and dot plots",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "The editor groups these chart choices together. The new models and drawings support paired measures and point labels."
+  },
+  "2b3642a": {
+    "title": "Moved forest plots and pie charts to visx",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Added models and drawings for forest plots and pie charts, with controls for their appearance."
+  },
+  "f4bf74b": {
+    "title": "Added image export for visx charts",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Enabled chart image downloads for line, range, bar, scatter, and pie charts using the SVG drawing and bundled font."
+  },
+  "841f98d": {
+    "title": "Added axis range controls in Advanced Mode",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Readers can set axis bounds, and the chart clips marks at those bounds. The browser tab also uses the PPIC starburst."
+  },
+  "2e19738": {
+    "title": "Updated heatmaps and map colors",
+    "area": "Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Added a visx heatmap and revised the color scales and keys used by heatmaps and maps."
+  },
+  "46c681f": {
+    "title": "Added a Create Chart button for starter comparisons",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Readers can fill in their initial comparison choices and create the chart once the required selections are complete."
+  },
+  "eb74e5d": {
+    "title": "Added icons to the chart picker",
+    "area": "Front-end components",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Chart type tiles now show an illustration of each chart, with matching examples in the UI Kit."
+  },
+  "7497aa4": {
+    "title": "Updated the custom chart editor and grid controls",
+    "area": "Standalone viz tool",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Revised the import step and editor layout and added support for hiding chart grid lines."
+  },
+  "ec63e6d": {
+    "title": "Added a spreadsheet editor for custom visualizations",
+    "area": "Standalone viz tool",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Readers can edit an imported table in a grid, use formulas, and select data ranges for charts."
+  },
+  "7143789": {
+    "title": "Removed obsolete Plotly chart code",
+    "area": "Code quality",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Removed the old chart conversion code and updated the UI Kit and chart fixtures to use the shared renderer."
+  },
+  "beb4443": {
+    "title": "Updated topic cards and added a collapsible topic banner",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "The home page shows a short topic description. Readers can see the full description above the editor and collapse it to make room for the chart."
+  },
+  "651002f": {
+    "title": "Updated the document catalog",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Reorganized the Documents page and its browse view, with revised collections and document cards."
+  },
+  "53d7fba": {
+    "title": "Adjusted page layout and typography",
+    "area": "Front-end components",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Updated shared text styles and spacing across the home page, Documents, Logs, and navigation."
+  },
+  "5e9fab5": {
+    "title": "Updated topic defaults and fixed preview and export issues",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Revised the starting chart questions, handled canceled preview requests, and corrected chart image export behavior."
+  },
+  "170196e": {
+    "title": "Added shared map boundaries",
+    "area": "Backend scripts & Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Added simplified GeoJSON for California counties and US states and updated geography selection and checks for map availability."
+  },
+  "4462dd5": {
+    "title": "Added year selection to data exports",
+    "area": "Front-end components",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "Readers can choose which years to include when downloading data from the chart editor."
+  },
+  "a69f7bc": {
+    "title": "Added a guided workflow for new datasets and releases",
+    "area": "Front-end components & Documentation",
+    "intensity": "moderate",
+    "audited": false,
+    "module": null,
+    "description": "The dataset skill guides researchers through defining a topic, checking its sources and values, and handing the work to a developer for review."
+  },
+  "e599fcd": {
+    "title": "Added the Zillow Housing Affordability topic",
+    "area": "Backend scripts & Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": "Zillow Housing Affordability",
+    "description": "Added a pipeline, cleaned dataset, and chart editor for comparing home values, rents, and affordability measures."
+  },
+  "0732159": {
+    "title": "Updated Zillow data checks and metro maps",
+    "area": "Backend scripts & Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": "Zillow Housing Affordability",
+    "description": "Added rules for known source errors, refreshed the cleaned data, and updated metro boundaries and measure choices."
+  },
+  "0a48f10": {
+    "title": "Consolidated data loading and topic API code",
+    "area": "Backend scripts & Front-end components",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "Shared CSV readers and query handlers now serve location lists, data previews, and downloads across topics. The cleanup also removed unused code."
+  },
+  "3a3e2a4": {
+    "title": "Simplified navigation and document groups",
+    "area": "Front-end components",
+    "intensity": "low",
+    "audited": false,
+    "module": null,
+    "description": "Grouped secondary navigation links under More and adjusted the document collections."
+  },
+  "2fdbd62": {
+    "title": "Published researcher guides and reorganized the document catalog",
+    "area": "Front-end components & Documentation",
+    "intensity": "high",
+    "audited": false,
+    "module": null,
+    "description": "The Documents page and site search now use public guides and explainers. All seven topics have separate programmer specifications, and charts can flag comparisons across changes in how a source defines a group."
   }
 }
