@@ -6,6 +6,8 @@
  *   items {Array<{href: string, label: string}>} — menu links, in display order
  *   className {string}    — optional extra classes on the wrapper
  *   disabled {boolean}   — suspends the menu while navbar search is open
+ *   align {"start"|"end"} — "end" opens the menu leftward, for a trigger at
+ *                           the end of the link row
  *
  * Behavior:
  *   - Opens on pointer hover and stays open while the pointer is over the
@@ -31,7 +33,7 @@ import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/components/ui/utils";
 
-export default function NavDropdown({ label, items, className, disabled = false }) {
+export default function NavDropdown({ label, items, className, disabled = false, align = "start" }) {
   const [open, setOpen] = React.useState(false);
   const menuOpen = open && !disabled;
   const menuId = React.useId();
@@ -137,7 +139,10 @@ export default function NavDropdown({ label, items, className, disabled = false 
           wrapper and dismissing the menu. */}
       <div
         id={menuId}
-        className="ppic-nav-reveal absolute left-0 top-full z-40 pt-2 lg:left-auto lg:right-0"
+        className={cn(
+          "ppic-nav-reveal absolute left-0 top-full z-40 pt-2 lg:left-auto lg:right-0",
+          align === "end" && "left-auto right-0",
+        )}
         data-open={menuOpen}
         aria-hidden={!menuOpen}
         inert={!menuOpen}

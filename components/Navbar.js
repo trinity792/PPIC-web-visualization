@@ -28,9 +28,12 @@ import NavDropdown from "@/components/ui/nav-dropdown";
 import { getTopicLinks } from "@/lib/visualization/topicRegistry";
 import ppicLogo from "@/assets/ppic-logo.svg";
 
-const siteLinks = [
+const primaryLinks = [
   { href: "/", label: "Home" },
   { href: "/visualization-tool", label: "Custom visualizations" },
+];
+
+const moreLinks = [
   { href: "/documents", label: "Documents" },
   { href: "/logs", label: "Logs" },
   { href: "/ui-kit", label: "UI Kit" },
@@ -53,7 +56,7 @@ export default function Navbar() {
   const [retry, setRetry] = React.useState(0);
   const normalizedQuery = query.trim();
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const localResults = [...moduleLinks, ...siteLinks].filter((item) =>
+  const localResults = [...moduleLinks, ...primaryLinks, ...moreLinks].filter((item) =>
     terms.every((term) => item.label.toLowerCase().includes(term)),
   );
   const currentSearch = documentSearch.query === normalizedQuery ? documentSearch : null;
@@ -212,11 +215,16 @@ export default function Navbar() {
           <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm lg:justify-end">
             <Link href="/" className="ppic-nav-link">Home</Link>
             <NavDropdown label="Topic" items={moduleLinks} />
-            {siteLinks.slice(1).map((item) => (
-              <Link key={item.href} href={item.href} className="ppic-nav-link">
-                {item.label}
-              </Link>
-            ))}
+            {/* Wraps as one unit, so "More" never starts a line and its
+                leftward menu stays on screen. */}
+            <div className="flex items-center gap-x-8">
+              {primaryLinks.slice(1).map((item) => (
+                <Link key={item.href} href={item.href} className="ppic-nav-link">
+                  {item.label}
+                </Link>
+              ))}
+              <NavDropdown label="More" items={moreLinks} align="end" />
+            </div>
           </div>
         </div>
       </div>

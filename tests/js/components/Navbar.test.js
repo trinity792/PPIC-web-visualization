@@ -65,20 +65,31 @@ describe("Navbar", () => {
     ]);
   });
 
-  it("keeps the non-topic links", () => {
+  it("keeps Custom visualizations as a top-level link", () => {
     render(<Navbar />);
 
-    for (const [label, href] of [
-      ["Custom visualizations", "/visualization-tool"],
+    expect(screen.getByRole("link", { name: "Custom visualizations" })).toHaveAttribute(
+      "href",
+      "/visualization-tool",
+    );
+  });
+
+  it("groups Documents, Logs, and UI Kit in the More menu", () => {
+    render(<Navbar />);
+
+    expect(screen.queryByRole("link", { name: "Documents" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    const moreMenu = screen.getByRole("menu", { name: "More" });
+
+    expect(
+      within(moreMenu)
+        .getAllByRole("menuitem")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
       ["Documents", "/documents"],
       ["Logs", "/logs"],
       ["UI Kit", "/ui-kit"],
-    ]) {
-      expect(screen.getByRole("link", { name: label })).toHaveAttribute(
-        "href",
-        href,
-      );
-    }
+    ]);
   });
 
   it("opens topics on hover and closes on Escape with focus restored", async () => {
