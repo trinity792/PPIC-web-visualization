@@ -58,13 +58,13 @@ const EXPECTED_TOPICS = [
     id: "rhna-progress",
     title: "Housing goal tracking",
     href: "/rhna-progress",
-    documentationHref: "/documents/rhna-progress-report-topic-specification",
+    documentationHref: "/documents/rhna-progress-topic-guide",
   },
   {
     id: "zillow-affordability",
     title: "Home & rent affordability",
     href: "/zillow-affordability",
-    documentationHref: "/documents/zillow-affordability-topic-specification",
+    documentationHref: "/documents/zillow-affordability-topic-guide",
   },
 ];
 

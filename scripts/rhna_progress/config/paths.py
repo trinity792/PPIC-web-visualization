@@ -51,7 +51,7 @@ def get_paths():
         # the one-time builder; read-only on the per-run path.
         "jurisdiction_crosswalk_path": raw_directory / "jurisdiction_county_crosswalk.csv",
         "archive_directory": archive_directory,
-        "codebook_directory": project_root / "docs" / "Codebooks" / _MODULE_SLUG,
+        "codebook_directory": project_root / "docs" / "references" / "codebooks" / "rhna-progress-report",
         "details_path": project_paths["data_directory"] / "details" / "RHNAInfo.json",
         "logs_directory": Path(project_paths["logs_directory"]),
     }

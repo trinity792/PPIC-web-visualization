@@ -1,207 +1,131 @@
-# Templates
+# Dataset Plans, Run Reports, and Handoffs
 
-Fill these in; don't recite them. Drop any section that doesn't apply, and keep the researcher-facing ones short enough to read in a minute or two. Every number in them must come from something you actually ran or read. Where a value is unverified, say so in place.
-
-**Contents:** 1 Dataset plan (Checkpoint 1) · 2 Run report (Checkpoint 2) · 3 Hand-off (Checkpoint 4 / Stage 6): confirm, commits, push, pull request, closing message
+Use the section for the current checkpoint. Replace bracketed text with facts from the source, a run, or the researcher's decision. Identify missing evidence where a reader would expect a result.
 
 ---
 
-## 1. Dataset plan
+## Dataset plan
 
-**Audience:** the researcher. Show it in the chat. Once they approve it, it also becomes the first draft of the topic specification.
+At Checkpoint 1, show this plan in the conversation. Use the approved version to start the topic specification.
 
 ```markdown
-## Plan for <Display Name>
+## Plan for [topic]
 
-**In one sentence:** <what the table will let people see, e.g. "Average monthly child care cost by county and age group, 2010–2025.">
+[State the question this table answers.] Each row represents [place, period, and breakdown].
 
-**What one row means:** one <place> × one <year/month> × <one breakdown value, if any>.
-
-### Columns
-
-| Column | What it means | Units | Example |
+| Column | Meaning | Unit | Example from the source |
 |---|---|---|---|
-| Geographic Level | Whether the row is a county, region, or the state | | County |
-| Location | Place name | | Fresno |
-| Year | <calendar or fiscal year? say which> | | 2024 |
-| <Measure> | <plain meaning, including what's counted and what's excluded> | <dollars / people / % (0–100)> | 1,240 |
-| Source | Which publication the row came from | | <publisher, table name> |
+| [Exact column name] | [What it counts or identifies] | [Unit, if any] | [Value] |
 
-### Coverage
+**Coverage.** [Places, first and last period, release schedule, and known gaps.]
+**Missing values.** [Explain each missing or suppressed marker and how it appears in the table.]
+**Caveats.** [Explain definition changes, revisions, and limits on comparisons.]
 
-- **Places:** <e.g. all 58 counties, 9 PPIC regions (added up from counties), and California>
-- **Time:** <first–last period>, <published yearly/monthly, about N months after the period ends>
-- **Gaps:** <missing years or places, and why>
-
-### Missing and suppressed values
-
-<e.g. "The publisher hides counts under 10 to protect privacy. Those cells will be blank, never zero, so averages aren't pulled down.">
-
-### Where the data comes from and how it will update
-
-| Source | How the pipeline finds it | What you'll need to do each release |
+| Source and publisher | Update method | What the researcher does each release |
 |---|---|---|
-| <name, publisher> | Fixed / Predictable / Findable / Hand-delivered: <one plain sentence> | Nothing / Send me the new link or file |
+| [Name] | [Class and how to find the release] | [Action, if any] |
 
-### Things to know (caveats)
+### Example rows
 
-- <definition change in 2019, PUMA approximations, revisions to old numbers, etc.>
-
-### Example of the finished table (real values from the download)
-
-| Geographic Level | Location | Year | <Measure> |
-|---|---|---|---|
-| … 5 rows spanning different places and years … |
+[Insert five actual rows across places and periods. Use the planned column names.]
 
 ### Scope
 
-<"Data table only", or "Data table, then (after checking with you again) the topic in the app's chart editor">
+[Record data only or data plus app, subject to confirmation after the data check.]
 
-**Please check:** do the column meanings and caveats match how you understand this data? Anything to add, rename, or drop?
+Do the column meanings, units, and caveats match your understanding of the data?
 ```
 
 ---
 
-## 2. Run report
+## Run report
 
-**Audience:** the researcher, at Checkpoint 2. In Mode B, lead with "What's new" and keep the rest brief.
+At Checkpoint 2, use actual results. For a refresh, start with the new periods and revisions.
 
 ```markdown
-## <Display Name>: results
+## [Topic] results
 
-**Status:** <The pipeline ran successfully twice: the second run found nothing new and left the table untouched, which is what we want for automatic updates.> <Name any fallback that was used, and why.>
+[For a refresh, give the new periods, number of revised values, and largest changes with old and new values.]
 
-- **Rows:** <n>
-- **Places:** <counts by Geographic Level>
-- **Time covered:** <first–last>, <any gaps>
-- **Automatic checks:** all passed. <List any warnings in plain words, e.g. "Alpine County's 2021 value jumped 80% over 2020. It matches the source, but worth knowing.">
+[Give the row count, places by level, date range, and gaps. Name the source used, including any fallback and its cause.]
 
-### What's new (refresh only)
+[Report the checks run, their results, warnings, and any checks skipped. For a new topic, report whether the second run preserved the file.]
 
-- **New periods:** <e.g. 2025>
-- **Revised older values:** <n cells; the largest: Place, Year, old → new>  *or* "none"
+### Sample
 
-### Sample of the finished table
+[Show five to eight actual rows with clear labels.]
 
-| … 5–8 rows, plain column names … |
+### Source comparisons
 
-### Checked against the source
-
-| Place | Period | Column | Source file says | Our table says | Match |
+| Place | Period | Column | Source value | Finished value | Result |
 |---|---|---|---|---|---|
-| Fresno | 2024 | <Measure> | 1,240 | 1,240 | ✅ |
-| … at least five, across places and years … |
+| [Place] | [Period] | [Measure] | [Observed] | [Observed] | [Match, discrepancy, or unverified with reason] |
 
-<Note any value you could not verify, and why.>
+[For a new topic, include at least five cells across places and periods. For a refresh, focus on new or revised values.]
 
-**Your turn:** could you check two or three numbers you know well? Or open <source page> and compare <Place, Year, Column> with what's above.
+Can you check two or three values you know well? [Identify cells and the source page.]
 ```
 
 ---
 
-## 3. Hand-off
+## Hand-off
 
-### 3a. Confirm with the researcher
+At Checkpoint 4, name the review branch and explain that a developer will review the work. Get approval before committing, pushing, and opening the pull request.
 
-> Everything's checked. Next I'll save this work to a separate draft copy called `<branch>` and open a pull request, which is a request for a developer or programmer to review it before it goes live. Nothing changes on the live site until they approve. OK to go ahead?
+### Save the work
 
-Only continue on a yes.
+Stage explicit paths for one group at a time. Check `git status` and the staged changes before each commit. Exclude unrelated work, raw downloads, archives, live logs, and build output. Use short, lowercase, past-tense commit subjects. Follow any applicable attribution instructions.
 
-### 3b. Commits, grouped by scope
-
-The developer or programmer builds the project changelog from commits, so each commit should hold one kind of change. Stage **by explicit path**, never `git add -A` or `git add .`. Then run `git status` and confirm nothing stray is staged: no `data/data-raw/`, `logs/`, `.next/`, or archive files, and no files outside this topic's scope.
-
-Match the repository's message style: short, lowercase, past tense (e.g. `added geojson maps`). End each message with whatever commit attribution line your app's instructions require.
-
-**Mode A: new topic**
-
-| Order | Message | Paths |
+| Group | New topic | Refresh |
 |---|---|---|
-| 1 | `added <topic> pipeline and tests` | `scripts/<topic_snake>/`, `scripts/orchestrators/<topic_snake>_pipeline.py`, `scripts/unit_tests/<topic_snake>/`, `scripts/unit_tests/orchestrators/test_<topic_snake>_pipeline.py` |
-| 2 | `added <topic> cleaned dataset` | `data/data-cleaned/<topic-slug>/` |
-| 3 | `added <topic> topic specification` | `docs/specifications/<topic-slug>-topic-specification.md` |
-| 4 | `added <topic> to the app` *(only if Stage 5 ran)* | the files in `app-wiring.md` plus their tests |
+| Code and tests | Topic package, orchestrator, and their tests | Changed workers and their tests, if any |
+| Data | Validated cleaned table | Changed source setting and validated table |
+| Specification | Approved draft | Changed specification, if any |
+| App | Approved integration, public topic guide, and tests | Include only if separately authorized |
 
-**Mode B: refresh**
+Leave changelog curation to the developer after merge. Push the approved branch with `git push -u origin <branch>`. If access fails, keep the local commits and give the developer the branch name.
 
-| Order | Message | Paths |
-|---|---|---|
-| 1 | `fixed <topic> cleaning for new source layout` *(only if code changed)* | the changed worker(s) and their tests |
-| 2 | `refreshed <topic> data for <period>` | `scripts/<topic_snake>/config/sources.py` (if the link changed) and `data/data-cleaned/<topic-slug>/` |
-| 3 | `updated <topic> topic specification` *(only if it changed)* | the specification |
+### Pull request
 
-Don't edit `data/changelog-overlay.json`. A developer or programmer writes changelog entries after merging.
-
-### 3c. Push
-
-`git push -u origin <branch>`. If the push is refused (not signed in, no permission), don't try to fix credentials. The commits are safe locally: record it as a hand-off item and tell the researcher the branch name to pass on.
-
-### 3d. Pull request
-
-**Audience:** a developer or programmer reviewing the work, plus anyone skimming the repository later. Title: `<Display Name>: new topic` or `<Display Name>: <period> data refresh`.
+Use the title `<Display Name>: new topic` or `<Display Name>: <period> data refresh`. Fill in the reviewer's summary below. Include only applicable items.
 
 ```markdown
 ## Summary
 
-<2–3 plain sentences: what this adds or updates, who asked for it (the researcher, by role, not by name unless they asked), and the scope (data only / data + app).>
+[Change, requester role, and scope.]
 
-## Sources and how they update
+## Sources
 
-| Source | Link or discovery method | Class | Release cadence | Researcher action each release |
+| Publisher and source | URL or discovery method | Class | Release schedule | Researcher action |
 |---|---|---|---|---|
-| … | … | Fixed / Predictable / Findable / Hand-delivered | … | None / supplies new link or file |
+| [Source] | [Method] | [Class] | [Frequency] | [Action] |
 
-<Mode B: the exact link or file used, where it came from, and the date. Call out any switch to Hand-delivered and why discovery couldn't be repaired.>
+[For a refresh, identify the exact link or file, origin, and date. Explain any change to manual release updates.]
 
 ## Data
 
-- Table: `data/data-cleaned/<topic-slug>/<PascalName>_Current.csv`, <rows> rows, <coverage>
-- One row = <grain>
-- Full contract: `docs/specifications/<topic-slug>-topic-specification.md`
-- <Mode B: new periods; revised cells (count and largest)>
+[Give the table path, row count, coverage, row definition, and specification path. For a refresh, describe new periods and revisions.]
 
 ## Verification
 
-- [ ] Topic tests: <n passed>
-- [ ] Full backend suite: <n passed, 0 failed>
-- [ ] `ruff`: clean
-- [ ] Live run ×2: first wrote the table, second reported no new data and left it byte-identical
-- [ ] Fallback exercised: manual file picked up; failed download degraded to last saved table
-- [ ] Cross-check: <n> cells matched the raw source (table below)
-- [ ] Researcher spot-check: <what they checked and their answer>
-- [ ] App (if wired): `npm test` <n passed>, `check:palette` + `check:settings` pass, `npm run build` passes, researcher previewed the topic page
+| Check | Observed result or reason skipped |
+|---|---|
+| Topic tests, backend suite, and lint | [Commands, counts, failures, and warnings] |
+| Live run and repeat run | [Observed changes to the table] |
+| Manual and last-saved fallback | [Source selected in each case] |
+| Source comparisons | [Insert comparison table] |
+| Researcher review | [Values checked and response] |
+| App checks, if included | [Tests, palette and settings checks, build, and local preview] |
 
-<cross-check table from the run report>
+## Decisions and open items
 
-## Judgment calls and decisions
+[Record researcher decisions and technical choices with their reasons. List warnings and unverified items.]
 
-- <each decision the researcher made at the checkpoints, and why>
-- <each judgment call you made, and the alternative you didn't take>
+## Developer follow-up
 
-## Warnings and unverified items
-
-- <soft-check warnings from the real run>
-- <anything you could not verify>
-
-## Needs a developer or programmer
-
-- [ ] <shared-code or config change that was designed around>
-- [ ] <new dependency that would help>
-- [ ] Add the topic to `projectSpec.md` (inventory, references, history) and the `AGENTS.md` topic list
-- [ ] Schedule automatic refreshes (pipeline runs unattended with no arguments)
-- [ ] <app wiring, if the researcher chose data only>
-- [ ] <push or pull request creation, if it failed>
-- [ ] Review and promote the topic specification from `Draft`
-
-<end with whatever pull request attribution line your app's instructions require>
+[List applicable work: shared code, dependencies, project inventory and topic list, scheduling, later app integration, or specification review.]
 ```
 
-### 3e. Closing message to the researcher
+### Message to the researcher
 
-Keep it to a few lines:
-
-> Done! The <topic> work is saved on `<branch>` and sent for review: <PR link, or "please send the branch name `<branch>` to a developer or programmer">.
->
-> **What you have:** <one sentence>.
-> **Future updates:** <"These will happen on their own once a developer sets up the schedule." / "When <publisher> releases new data (usually <when>), come back and say 'there's a new release of <topic>' with the link or file.">
-> **Left for a developer or programmer:** <one line, or "nothing">.
+Give the review link, or the local branch name if review could not be opened. State what the table covers, who supplies the next release, and what the developer still needs to do. For a hand-delivered source, tell the researcher to return with the next link or file.

@@ -1,43 +1,24 @@
 /**
- * app/documents/page.js — Documents landing page (server component).
+ * app/documents/page.js — Documents page (server component).
  *
- * Reads the committed docs/ Markdown library and renders collection previews.
- * Filter options are derived from the files, so new documents appear without
- * code changes.
+ * Lists every public document, grouped by collection. Groups come from each
+ * file's Content Type, so new documents appear without code changes.
  *
  * Data sources:
- *   - lib/docs/documents.js (reads docs/ Markdown frontmatter)
+ *   - lib/docs/documents.js (reads docs/public/ Markdown frontmatter)
  */
 
 import React from "react";
 
 import DocumentsBrowser from "@/components/documents/DocumentsBrowser";
-import {
-  getContentTypes,
-  getDocuments,
-  getStatuses,
-  getTopics,
-} from "@/lib/docs/documents";
+import { getDocuments } from "@/lib/docs/documents";
 
 export const metadata = {
   title: "Documents · PPIC Data Explorer",
   description:
-    "Browse PPIC data visualization documents — refactor plans, guides, codebooks, and specifications.",
+    "Browse PPIC data visualization explainers, project information, and topic guides.",
 };
 
 export default function DocumentsPage() {
-  const docs = getDocuments();
-  const contentTypes = getContentTypes();
-  const statuses = getStatuses();
-  const topics = getTopics();
-
-  return (
-    <DocumentsBrowser
-      view="landing"
-      docs={docs}
-      contentTypes={contentTypes}
-      statuses={statuses}
-      topics={topics}
-    />
-  );
+  return <DocumentsBrowser docs={getDocuments()} />;
 }

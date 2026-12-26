@@ -86,3 +86,36 @@ it("offers to fix a pasted-data warning in the data", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Fix in data" }));
   expect(openData).toHaveBeenCalledWith({ column: "Job" });
 });
+
+// A topic can warn that a group's meaning changed between the years shown.
+it("shows a topic's comparability note under the chart that needs it", async () => {
+  const { observations, comparisons } = input();
+  const chart = config();
+  chart.question.comparisons[0].dimensions = { Group: "Changed" };
+  const note = { dimension: "Group", values: ["Changed"], firstPeriod: 2030, text: "This group changed in 2030." };
+  state.load.mockResolvedValue({ status: "ok", observations, comparisons, periods: [2020, 2025, 2030], issues: [] });
+  render(<ChartConfigProvider schema={{ ...schema, comparabilityNotes: [note] }} initialConfig={chart} autoBind={false}><PreviewProvider><PreviewPane /></PreviewProvider></ChartConfigProvider>);
+  expect(await screen.findByText(/This group changed in 2030/)).toBeInTheDocument();
+});
+
+// A total drawn as a slice counts the whole pie twice.
+it("offers to leave a pasted total row out of a pie, but not in an embed", async () => {
+  const { EditDataContext } = await import("@/components/chart-builder/wizard/EditDataContext");
+  const { boundInline } = await import("@/tests/fixtures/byod-shapes/helpers");
+  const { parsePaste } = await import("@/lib/tabular/parseTable");
+  const { BYOD_SCHEMA } = await import("@/lib/visualization/moduleRegistry");
+  const { fireEvent } = await import("@testing-library/react");
+  const table = (await parsePaste("Tenure\tHomes\nOwn\t30\nRent\t20\nTotal\t50")).value;
+  const pie = boundInline(table, "pie", { category: "Tenure", y: "Homes" });
+  const mountPie = (value) => render(<ChartConfigProvider schema={BYOD_SCHEMA} initialConfig={pie}><PreviewProvider><EditDataContext.Provider value={value}><PreviewPane /></EditDataContext.Provider></PreviewProvider></ChartConfigProvider>);
+
+  const embed = mountPie(null);
+  await screen.findByTestId("renderer-boundary");
+  expect(screen.queryByText(/like a total/)).not.toBeInTheDocument();
+  embed.unmount();
+
+  mountPie({ openData: vi.fn() });
+  expect(await screen.findByText(/1 row looks like a total/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Leave out total rows" }));
+  await waitFor(() => expect(screen.queryByText(/like a total/)).not.toBeInTheDocument());
+});

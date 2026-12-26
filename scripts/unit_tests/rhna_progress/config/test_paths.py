@@ -50,9 +50,11 @@ def test_get_paths_includes_manual_fallback_and_crosswalk():
 def test_get_paths_includes_codebook_details_and_logs():
     paths = get_paths()
 
-    assert paths["codebook_directory"].parts[-2:] == (
-        "Codebooks",
-        "RHNA-progress-report",
+    assert paths["codebook_directory"].parts[-4:] == (
+        "docs",
+        "references",
+        "codebooks",
+        "rhna-progress-report",
     )
     assert paths["details_path"].parts[-2:] == ("details", "RHNAInfo.json")
     assert paths["logs_directory"].name == "logs"

@@ -1,8 +1,6 @@
 # App Wiring Checklist
 
-Stage 5 only: read this **after** the researcher said yes at Checkpoint 3. This puts the finished table into the app so the topic gets a landing-page card, its own chart-editor page, and a "last updated" date.
-
-This stage edits shared app code. Keep every change **additive and minimal**: one new file or one new entry per place below. Don't refactor or restyle what's already there, and don't change how the editor behaves for other topics.
+Use this reference after the researcher approves app integration at Checkpoint 3. Add the topic to the shared registries and routes. Keep other topics and editor behavior intact.
 
 ---
 
@@ -16,13 +14,13 @@ This stage edits shared app code. Keep every change **additive and minimal**: on
 | Building Permits (same three locations) | The model for **monthly** data (`Date`, `YYYY-MM`) |
 | RHNA Progress (same three locations) | Only if the topic is a series of **snapshots** rather than years or months |
 
-Don't model on Projections or Components of Change. They have custom adapters for multi-source data, which is out of scope here.
+Use the generic adapter for this workflow. Record any need for a custom multi-source adapter for developer review.
 
 ---
 
 ## Decisions to get from the researcher first
 
-Ask these in plain language, with a drafted suggestion for each, *before* writing code. They're all about what readers will see:
+Before coding, propose values for the researcher to review.
 
 1. **Display name** for the topic (e.g. "Child Care Costs").
 2. **Card headline and one-sentence description** for the landing page. Draft them in the style of the existing cards in `lib/visualization/topicRegistry.js`.
@@ -58,7 +56,7 @@ Import the schema and add one `[<CONST_NAME>_SCHEMA.id]: <CONST_NAME>_SCHEMA` en
 
 ### 3. Server reader: `lib/data/<topic_snake>.js` (new)
 
-Server-only. Copy `lib/data/zillow_affordability.js` (about 40 lines) and change the names. It holds three things:
+Follow the server-only reader in `lib/data/zillow_affordability.js`. Configure these three parts.
 
 - the data path `data/data-cleaned/<topic-slug>/<PascalName>_Current.csv`, written out as literal strings so Next.js bundles the file;
 - `createCsvLoader` (`lib/data/csv.js`), which reads the file once and converts the schema's `numericColumns`. `Year` is read as a whole number by default; pass `integerColumns: []` when the topic has no `Year` column;
@@ -86,7 +84,7 @@ Add a frozen entry with:
 - `id`;
 - `title` and `description` (decision 2);
 - `accent: COLORS.<existing token>`. Pick from `lib/constants.js` and never add a hex value;
-- `documentationHref: "/documents/<topic-slug>-topic-specification"`. The `/documents` slug is the specification's filename without `.md`, lowercased and hyphenated.
+- `documentationHref: "/documents/<topic-slug>-topic-guide"`. The specification stays in the repository, so this link needs a public guide: create `docs/public/topic-guides/<topic-slug>-topic-guide.md` as an outline, with `Content Type: topic guide` and `Status: Draft`. Use `docs/agent/agent-assets/topic-guide-template.md`. Verify source details and calculations against the topic specification. Explain them in terms a researcher can use to select a chart. A test fails if the link has no document behind it.
 
 ### 8. Card icon: `components/landing/topicIcons.js`
 
@@ -121,15 +119,15 @@ npm run build
 web-viz-venv/bin/python -m pytest -q
 ```
 
-All must pass. Run the backend suite too, as a guard that nothing on the data side moved.
+Check the results before preview. Run the visual tests if the change can affect chart rendering. Follow the review procedure in `docs/agent/frontend-skill.md`.
 
 ---
 
 ## Researcher preview
 
-1. Start the dev server in the background: `npm run dev`. If it panics with "Next.js package not found" or loops endlessly, that's a stale build cache. `.next/` is a regenerated cache, so deleting it with `rm -rf .next` and restarting is safe.
-2. Give the researcher the link `http://localhost:3000/<topic-slug>`, and the landing page `http://localhost:3000/` to see the card.
-3. Ask them to build two charts they care about and check three things: the labels read correctly, the places and years are right, and one number matches the source. Fix what they flag, re-run the tests, and stop the dev server when done.
+1. Start the dev server with `npm run dev`. If startup fails, inspect the error and follow the repository approval rules before removing files.
+2. Give the researcher the actual local URLs for the topic page and landing card.
+3. Ask them to build two charts, check the labels and coverage, and compare a value with the source. Fix any issue, repeat the affected checks, and stop the server when done.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: markdown-conventions
-description: Conventions for this repository's documentation: frontmatter, headings, callouts, and links that render in both Obsidian and the /documents page. Use when creating or changing a .md file under docs/.
+description: "Use this skill to write or edit Markdown under docs/. It covers publication, metadata, links, and formatting for Obsidian and the website."
 ---
 
-Read `docs/agent/markdown-skill.md` from the repository root and follow it.
+Read `docs/agent/markdown-skill.md` from the repository root. Follow its workflow and use the template it identifies for the document type.

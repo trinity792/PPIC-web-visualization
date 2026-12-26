@@ -121,8 +121,8 @@ def main(logger=None):
                 "workbooks, with the Phase 0 builder:\n"
                 "    python -m scripts.pophousing.historical.build_baseline --from-current\n"
                 "    python -m scripts.pophousing.historical.build_baseline\n"
-                "See the Population & Housing refactor guide (Flagged Issues A1/A2) and "
-                "docs/runbooks/pophousing-standup.md."
+                "See \"Set Up on a New Computer\" in "
+                "docs/specifications/topics/population-and-housing-topic-specification.md."
             )
         freshness_is_current, freshness_message = check_baseline_freshness(
             historical_baseline_path,

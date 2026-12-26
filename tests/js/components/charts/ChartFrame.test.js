@@ -35,6 +35,14 @@ it("shows the footnote on the notes line", () => {
   expect(note.closest('[data-frame-part="notes"]')).not.toBeNull();
   expect(screen.getByText(/DoF P-3/).compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+it("shows the topic's notes before the reader's footnote", () => {
+  const { container } = render(frame({ topicNotes: ["Do not compare these years."] }));
+  expect(container.querySelector('[data-frame-part="notes"]')).toHaveTextContent(/^Notes: Do not compare these years\. .*Estimates may be revised/);
+});
+it("shows the topic's notes when the reader has no footnote", () => {
+  const { container } = render(frame({ labels: { title: "Population" }, topicNotes: ["Do not compare these years."] }));
+  expect(container.querySelector('[data-frame-part="notes"]')).toHaveTextContent("Notes: Do not compare these years.");
+});
 it("gives the drawing an exact width and height", () => {
   const child = vi.fn(({width,height}) => <svg width={width} height={height} />);
   const { container } = render(<ChartFrame labels={{}} observations={[]} height={400}>{child}</ChartFrame>);

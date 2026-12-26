@@ -33,9 +33,11 @@ web_data_visualization.code-workspace
 
 mockups/
 
-docs/ref/
+docs/references/style-guide/
 
 
 # Playwright failure output and the generated chart review page
 test-results/
 tests/visual/review.html
+
+scratchpad.md

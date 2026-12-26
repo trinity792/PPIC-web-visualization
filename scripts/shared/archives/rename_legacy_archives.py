@@ -3,8 +3,8 @@ rename_legacy_archives.py — one-off migration of pre-existing archive filename
 
 Not part of any pipeline. Run once against the repository-local archive (there is no external
 drive yet) so every file in data/archive/ sorts correctly under the new
-{module_id}_{prefix}_{YYYY-MM-DD}.csv convention from dataset_archive.py. Background:
-docs/archive/shared-archive-and-save-guide.md.
+{module_id}_{prefix}_{YYYY-MM-DD}.csv convention from dataset_archive.py. Naming rules:
+"Archive and save" in docs/specifications/projectSpec.md.
 
 Data sources:
     - {archive_root}/{DIRECTORY}/*.csv — existing archived datasets under their legacy names

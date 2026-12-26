@@ -1,6 +1,6 @@
 /**
  * GET /api/search/documents?q=<text> — title, metadata, and full-text search
- * of the same curated Markdown library shown on /documents.
+ * of the same public Markdown library shown on /documents.
  * Returns document links and summaries; bodies stay on the server.
  */
 

@@ -1,71 +1,56 @@
 ---
 name: changelog-updater-skill
 Topic: Skill Guide
-Content Type: agent instructions
+Content Type: Skill
 pinned: false
-description: "How an agent adds an entry to the /logs Changelog: edit the curated overlay keyed by commit hash, then rebuild the merged data file."
+description: "Use this skill when asked to add or update an entry on the /logs Changelog tab for a commit."
 Date Published: July 17, 2026
-Last Updated: 12/23/2026 - 01:30 PM
+Last Updated: 12/26/2026 - 01:52 PM
 Status: Updating
 ---
 
-# Changelog Updater Skill
+# Changelog Entry
 
-The Changelog tab on `/logs` is a **hybrid** of `git log` and hand-curated judgment. Git supplies the hash, date, author, and commit text; a human (or agent) supplies the fields git cannot infer. Your job when "update the changelog" is requested: add an overlay entry for the relevant commit, then rebuild.
-
----
-
-## The Three Files
-
-| File | Role | You edit it? |
-|---|---|---|
-| `data/changelog-overlay.json` | Curated input, keyed by short commit hash | **Yes** |
-| `scripts/changelog/build-changelog.mjs` | Merges overlay + `git log` | No — you run it |
-| `data/changelog.json` | Generated output the app reads | **Never** — regenerated |
+The Changelog tab on `/logs` lists commits selected in `data/changelog-overlay.json`. Git supplies the commit details. The overlay supplies the labels that readers see.
 
 ---
 
-## Workflow
+## Choose the Commit
 
-1. Get the short hash of the commit to log: `git log --oneline -10`.
-2. Add one entry to `data/changelog-overlay.json`, keyed by that short hash (see schema below).
-3. Regenerate: `node scripts/changelog/build-changelog.mjs`.
-4. Report what changed. Both `changelog-overlay.json` and the regenerated `changelog.json` need committing, but leave that to the user unless they asked for it.
-
-> [!important] Only overlaid commits appear
-> A commit is invisible to the changelog until it has an overlay entry. The overlay is the curation gate, not a mirror of every commit.
+Use `git log --oneline -10` to find the requested commit. Inspect its changes and copy its short hash exactly. If the work has no commit yet, explain that the builder needs one. Follow the root repository rules for staging and committing.
 
 ---
 
-## Overlay Entry Schema
+## Edit the Overlay
+
+Add or update one key in `data/changelog-overlay.json`. Preserve other entries and keys that start with `__`. The example shows the shape of one entry.
 
 ```json
-"c80692e": {
-  "title": "Short human-facing headline",
-  "area": "Backend scripts",
-  "intensity": "high",
-  "audited": true,
-  "module": "Population & Housing",
-  "description": "One or two sentences on what changed and why it matters."
+{
+  "c80692e": {
+    "title": "Updated the population pipeline",
+    "area": "Backend scripts",
+    "intensity": "high",
+    "audited": false,
+    "module": "Population & Housing",
+    "description": "Describe the verified change and its effect on readers."
+  }
 }
 ```
 
-| Field | Required | Values / Notes |
-|---|---|---|
-| `title` | No | Headline. Falls back to the commit subject if omitted. |
-| `description` | No | Falls back to the commit body, then the subject. Prefer writing it explicitly. |
-| `area` | No | Free text, but **reuse existing values** (e.g. `Backend scripts`, `Front-end components`, `UI Kit`, `Documentation`). Defaults to `Uncategorized`. |
-| `intensity` | No | `low`, `moderate`, or `high` only. Defaults to `low`. Invalid values warn but still build. |
-| `audited` | No | `true` only once a human has reviewed the change; otherwise `false`. |
-| `module` | No | The data topic name if the change is topic-specific, else `null`. |
+| Field | How to fill it |
+|---|---|
+| `title` | Use one line. The builder uses the commit subject if omitted. |
+| `description` | Write one or two sentences. The default is the commit body, then the subject. |
+| `area` | Reuse an area from the overlay. These labels supply the filters. The default is `Uncategorized`. |
+| `intensity` | Use `low` for documentation, cleanup, and small fixes. Use `high` for major features, refactors, or pipeline changes. Use `moderate` for changes between these cases. The default is `low`. |
+| `audited` | Use `true` only when a person has verified the change. Otherwise use `false`. |
+| `module` | Use the topic name for a topic-specific change. Otherwise use `null`. |
 
 ---
 
-## Rules
+## Rebuild and Check
 
-- **Match an existing `area`** rather than inventing a near-duplicate — areas drive the filter sidebar, which is derived from the data.
-- **Reserve `high` intensity** for major features, refactors, or anything touching the data pipeline; use `low` for docs, cleanups, and small fixes.
-- Set `audited: true` only for changes an actual person has verified. Default to `false` for agent-authored entries unless told otherwise.
-- Keep `title` to a single line and `description` to one or two sentences — cards are compact.
-- Keys beginning with `__` (e.g. `__doc__`) are metadata and are skipped by the build; leave them intact.
-- Never hand-edit `data/changelog.json`; it is overwritten on every rebuild.
+1. Run `node scripts/changelog/build-changelog.mjs` from the repository root. It generates `data/changelog.json`.
+2. Check the builder's warnings and find the hash in the generated file. An unknown hash is skipped. An invalid intensity produces a warning even when the build succeeds.
+3. Fix errors in the overlay and rebuild. Report the entry and both changed files. Leave them uncommitted unless the user asked for a commit.

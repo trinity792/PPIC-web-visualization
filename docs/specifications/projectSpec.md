@@ -1,164 +1,131 @@
 ---
 Topic: Technical
-Content Type: project specification
+Content Type: specification
 pinned: true
-description: "The current source of truth for the PPIC Data Explorer product, topic pipelines, application architecture, API boundaries, operational logs, documentation, and contributor standards."
+description: "Describes how the PPIC Data Explorer works: its topics, data pipelines, app, API, logs, documents, and the rules for changing them."
 Date Published: June 23, 2026
-Last Updated: 12/23/2026 - 03:46 PM
+Last Updated: 12/26/2026 - 01:52 PM
 Status: Updating
 ---
 
 # Project Specification and Architecture Reference
 
-> [!info] Who this document is for
-> Researchers, product staff, designers, and editors can use the first four sections to understand what the project produces and how the parts fit together. Engineers and future contributors should also read the architecture, API, operations, testing, and extension sections.
+The PPIC Data Explorer has two parts. Python pipelines download and clean public data. A Next.js app shows that data as charts and tables.
 
-This is the cross-project specification for the PPIC Data Explorer. It explains the shared system and the boundaries every topic follows. Detailed field definitions, source caveats, and per-function histories belong in the linked topic guides rather than being duplicated here.
-
-> [!important] Current state
-> Seven data topics are registered in the application. All production visualization pages use question specification version 3. The original notebook and partial Shiny systems are historical inputs, not active application paths.
-
-> [!note] Legacy code names
-> Product language uses **topic**. Some implementation identifiers still use `module`, including `/[module]`, `moduleId`, `moduleRegistry.js`, and several component names. Treat those as literal code identifiers, not current user-facing terminology.
+This document covers what all topics share. Each topic has its own specification, listed in [Topic references](#topic-references).
 
 ---
 
 ## Project Overview
 
-The repository combines two systems that publish one research product:
-
-1. **Python data pipelines** acquire, clean, merge, enrich, validate, version, and publish canonical CSV datasets.
-2. **A Next.js application** lets readers explore those datasets as charts and tables, bring their own table to the standalone visualization tool, read project documentation, and inspect pipeline activity.
-
 ```text
 Public data sources
         |
         v
-Python topic pipeline
+Python pipeline for one topic
         |
-        +--> canonical cleaned CSV
-        +--> archived prior version
-        +--> structured run record
-        |
-        v
-Server-side data access and API
+        +--> cleaned dataset (CSV)
+        +--> copy of the previous dataset, in the archive
+        +--> run record, shown on /logs
         |
         v
-Version 3 data question
+Server code and API
         |
         v
-Status-aware observations
-        |
-        +--> chart
-        +--> data table
-        +--> image, spreadsheet, or embed export
+Chart, data table, or download
 ```
-
-### Project history
-
-| Generation | Role |
-|---|---|
-| V1 | Fourteen Jupyter notebooks across five legacy datasets |
-| V2 | A partial Shiny application and production ETL work |
-| V3 | The current Python pipeline and Next.js application architecture |
-
-The five legacy datasets were migrated into the shared architecture. RHNA Progress and then Zillow Housing Affordability were added later, without a notebook predecessor.
 
 ### Design requirements
 
-The following are project requirements:
+- **One cleaned dataset per topic:** the app reads the finished file and never repeats the cleaning steps. Two topics add rows when the app reads the file. See [Geography](#geography).
+- **Named errors:** a failed pipeline phase, API request, comparison, or chart says where it failed.
+- **Visible fallbacks:** the app and logs show when saved data replaces a failed download, and when a value is missing or suppressed.
+- **Separate question and presentation:** chart styling never changes which data is shown.
+- **Shared code stays shared:** topics use the same code to archive, download, check, log, calculate, export, and draw charts.
+- **Topic rules stay with the topic:** source addresses, columns, places, and formulas are in that topic's files.
+- **Plain documentation:** documents define a term before they use it.
 
-- **One canonical dataset per topic.** The frontend reads validated outputs rather than re-running cleaning logic.
-- **Named failure sources.** A failed pipeline phase, API request, comparison, or render must identify where it failed.
-- **No silent data substitution.** Fallbacks, missing values, suppressed values, and stale-source recovery stay visible.
-- **Question and presentation stay separate.** Data meaning is not stored inside chart styling.
-- **Shared mechanisms remain shared.** Archive, download, validation, logging, calculation, export, and visualization rules should not be copied into each topic.
-- **Topic rules remain local.** Source URLs, schemas, geographic details, and domain calculations belong to the topic that owns them.
-- **Non-technical readers can follow the system.** Documentation defines terms before relying on them and links to deeper technical references.
+### Names in the code
+
+The app calls each dataset and its page a **topic**. Some code names use `module` for the same thing, such as `/[module]`, `moduleId`, and `moduleRegistry.js`.
 
 ---
 
-## Product Surfaces
+## App Pages
 
-The application exposes six primary surfaces.
-
-| Route | Purpose | Primary owner |
+| Address | Purpose | Main code |
 |---|---|---|
-| `/` | Directory of the seven data topics | `app/page.js`, `lib/visualization/topicRegistry.js` |
-| `/[module]` | Single-screen topic workbench | `app/[module]/page.js`, `ModuleWorkbench` |
-| `/visualization-tool` | Import, edit, and export charts from a reader-supplied table (Import and Edit steps; exports in the Edit footer) | `VisualizationWizard` |
-| `/documents` | Searchable catalog and reader for committed Markdown documents | `lib/docs/documents.js` |
-| `/logs` | Pipeline run records and curated changelog | `lib/logs/*`, `lib/changelog/*` |
-| `/ui-kit` | Design-system and chart examples for implementation review | `components/ui-kit/*` |
+| `/` | List of the seven topics | `app/page.js`, `lib/visualization/topicRegistry.js` |
+| `/[module]` | One topic's chart editor | `app/[module]/page.js`, `ModuleWorkbench` |
+| `/visualization-tool` | Custom visualizations: import a table, make a chart, and export it | `VisualizationWizard` |
+| `/documents` | List and reader for the documents in `docs/public/` | `lib/docs/documents.js` |
+| `/logs` | Pipeline runs and the changelog | `lib/logs/*`, `lib/changelog/*` |
+| `/ui-kit` | Examples of components and charts, for design review | `components/ui-kit/*` |
 
-The landing page is a synchronous server component. It reads the topic registry and performs no data fetch. Topic routes resolve their schema and default question, while the standalone tool begins with an empty inline dataset.
-
-The global navigation links to Home, Topic, Custom visualizations, Documents, Logs, and UI Kit. Topic links are derived from the registry so the landing page and navigation cannot maintain different topic lists.
+The home page and the navigation menu both read `topicRegistry.js`, so their topic lists always match.
 
 ---
 
 ## Topics and Data Products
 
-A topic is one complete vertical slice:
+Each topic has files in these places:
 
 ```text
-scripts/<topic>/                     Python source-specific workers
-scripts/orchestrators/               end-to-end pipeline entry points
-data/data-cleaned/<topic>/           canonical dataset and durable history
-lib/data/                            server-side dataset readers
-app/api/<topic>/                     HTTP boundary
-lib/visualization/moduleSchemas/     client-safe field and capability schema
-lib/data/visualization/              version 3 question adapters
-docs/topic-guides/                   as-built human and programmer reference
+scripts/<topic>/                     pipeline code for the topic
+scripts/orchestrators/               the script that runs the pipeline
+data/data-cleaned/<topic>/           cleaned dataset and saved history
+lib/data/                            server code that reads the dataset
+app/api/<topic>/                     API route
+lib/visualization/moduleSchemas/     measures, places, and settings the app offers
+lib/data/visualization/              adapter that answers chart questions
+docs/specifications/topics/          topic specification for programmers
+docs/public/topic-guides/            topic guide for site readers
 ```
 
 ### Current topic inventory
 
-| Topic | Primary sources | Canonical grain | Current schema coverage | Important consideration |
+| Topic | Main sources | One row per | Coverage | Important limit |
 |---|---|---|---|---|
-| Population & Housing | California DoF E-5 and E-8 | Place by year | California state, regions, counties, cities, and towns; 1991-2026 | Only topic with city-level detail; E-8 deep history is a separate immutable baseline |
-| Components of Change | California DoF E-6 and U.S. Census population components | Place, source, and year | California state, regions, counties, and U.S. states; 1991 onward | DoF and Census remain distinct sources because their measures are not interchangeable |
-| Age, Sex & Race Projections | California DoF P-3 and U.S. Census cc-est | Place, year, age group, sex, race/ethnicity, and source | California projections through 2070 and recent U.S. state estimates | Observed and projected values must remain distinguishable |
-| ACS Housing Stress | Census ACS 1-year B25140 family | Place, year, race/ethnicity, and tenure | States, California counties, and PPIC regions; 2012 onward except 2020 | County and region values are PUMA-based approximations |
-| Building Permits | Census Building Permits Survey | Place and month | States and California metros; 2010 onward | The live source exposes a rolling window, so older months depend on an immutable history seed |
-| RHNA Progress Report | California HCD CKAN RHNA Progress resources | Jurisdiction, cycle, income level, and snapshot | California cities and unincorporated county areas across cycles 5 and 6 | The chart defaults to the latest snapshot; the manual historical snapshot picker is not yet exposed |
-| Zillow Housing Affordability | Zillow Research home value, rent, and affordability CSV files | Place, month, and housing scenario | California state, counties, metros, and the US; monthly from March 2000 | Affordability measures cover only the 26 metros Zillow publishes them for, plus the US; each release replaces the last and is kept as a snapshot |
-
-All seven canonical datasets are present under `data/data-cleaned/`, have registered application schemas, and are served through the version 3 visualization path.
+| Population & Housing | California Department of Finance (DoF) E-5 and E-8 | Place and year | California state, regions, counties, cities, and towns from 1991 | The only topic with city population. E-8 history is a separate file. |
+| Components of Change | DoF E-6 and Census population components | Place, source, and year | California state, regions, and counties from 1991. US states from 2011, without 2020. | DoF and Census measures are not interchangeable. |
+| Age, Sex & Race Projections | DoF P-3 and Census `cc-est` | Place, year, age group, sex, race or ethnicity, and source | California projections through 2070, and recent US state estimates | Estimates and projections must stay distinguishable. |
+| ACS Housing Stress | Census ACS 1-year table B25140 | Place, year, race or ethnicity, and tenure | States, California counties, and PPIC regions from 2012, without 2020 | County and region values are approximate. |
+| Building Permits | Census Building Permits Survey | Place and month | States and California metros from 2010 | Census removes older months, so they come from a saved file. |
+| RHNA Progress Report | California Department of Housing and Community Development | Place, cycle, income level, and snapshot | California cities and unincorporated county areas, cycles 5 and 6 | Charts show only the latest snapshot, which is cycle 6. |
+| Zillow Housing Affordability | Zillow Research | Place, month, and housing scenario | California state, counties, metros, and the US from March 2000 | Affordability measures cover 26 metros and the US. |
 
 ### Topic references
 
-| Topic | Detailed reference |
-|---|---|
-| Population & Housing | [[population-and-housing-topic-guide]] |
-| Components of Change | [[components-of-change-topic-guide]] |
-| Age, Sex & Race Projections | [[age-sex-race-projections-topic-guide]] |
-| ACS Housing Stress | [[acs-housing-stress-topic-guide]] |
-| Building Permits | [[building-permits-topic-guide]] |
-| RHNA Progress Report | [[rhna-progress-report-topic-specification]] |
-| Zillow Housing Affordability | [[zillow-affordability-topic-specification]] |
+| Topic | Specification for programmers | Public guide for site readers |
+|---|---|---|
+| Population & Housing | [[population-and-housing-topic-specification]] | [[population-and-housing-topic-guide]] |
+| Components of Change | [[components-of-change-topic-specification]] | [[components-of-change-topic-guide]] |
+| Age, Sex & Race Projections | [[age-sex-race-projections-topic-specification]] | [[age-sex-race-projections-topic-guide]] |
+| ACS Housing Stress | [[acs-housing-stress-topic-specification]] | [[acs-housing-stress-topic-guide]] |
+| Building Permits | [[building-permits-topic-specification]] | [[building-permits-topic-guide]] |
+| RHNA Progress Report | [[rhna-progress-report-topic-specification]] | [[rhna-progress-topic-guide]] |
+| Zillow Housing Affordability | [[zillow-affordability-topic-specification]] | [[zillow-affordability-topic-guide]] |
 
-The topic guides own exact column definitions, source discovery rules, cleaning steps, data-quality caveats, and function inventories. When this specification and a topic guide appear to disagree about a topic-specific detail, inspect the current schema and pipeline and correct both documents.
+The topic specifications list exact columns, sources, cleaning steps, and known problems. The public guides explain what each measure means. If this document and a topic specification disagree, check the code and correct both.
 
 ---
 
 ## Technology and Commands
 
-### Technology stack
+### Technology
 
-| Area | Current technology |
+| Area | Technology |
 |---|---|
-| Web application | Next.js 16 and React 19 |
-| Styling and components | Tailwind CSS 4, Radix-based UI components, shared PPIC tokens |
-| Charting | visx (`@visx/scale`, `@visx/shape`, `@visx/axis`, `@visx/grid`, and `@visx/group`, pinned at 4.0.0) for every chart except the choropleth and symbol maps, which use Plotly.js through `react-plotly.js` |
-| Pipeline language | Python 3.12 |
-| Data processing | pandas and NumPy |
-| Source access | Requests, Beautiful Soup, OpenPyXL, and xlrd |
-| Frontend tests | Vitest, Testing Library, jsdom, and Playwright |
-| Python tests and linting | pytest and Ruff |
-| Documentation | Markdown, gray-matter, react-markdown, GFM, KaTeX, and custom plugins |
+| App | Next.js 16 and React 19 |
+| Styling and components | Tailwind CSS 4, Radix components, and PPIC design tokens |
+| Charts | visx (`@visx/*`, version 4.0.0) for every chart except maps, which use Plotly.js. The data table is a React component. |
+| Pipelines | Python 3.12, pandas, and NumPy |
+| Downloads and file reading | Requests, Beautiful Soup, OpenPyXL, and xlrd |
+| App tests | Vitest, Testing Library, jsdom, and Playwright |
+| Pipeline tests | pytest and Ruff |
+| Documents | Markdown, gray-matter, react-markdown, KaTeX, and custom plugins |
 
-Python dependency groups and exact versions live in `pyproject.toml`. JavaScript dependency versions live in `package.json`.
+`pyproject.toml` lists the Python packages. `package.json` lists the JavaScript packages.
 
 ### Development commands
 
@@ -175,286 +142,245 @@ web-viz-venv/bin/python -m pytest
 web-viz-venv/bin/python -m ruff check .
 ```
 
-Use focused tests while editing, then run the relevant full suites before handoff. A documentation-only change still needs document tests and a production build because every published document becomes a statically generated route.
+Run the tests for the code you change while you work. Before you finish, run the checks in [Required checks by change type](#required-checks-by-change-type).
 
 ---
 
 ## Repository Layout
 
-| Path | Responsibility |
+| Path | Contents |
 |---|---|
-| `app/` | Next.js pages, dynamic topic route, and API routes |
-| `components/` | Application shell, chart builder, charts, documents, logs, landing page, and UI primitives |
-| `lib/visualization/` | Question model, topic schemas, chart catalog, adapters, palettes, settings, and validation helpers |
-| `lib/data/` | Server-only CSV readers, query helpers, geography, and topic access |
-| `lib/export/` | Image, tabular, spreadsheet, and embed export support |
-| `lib/docs/` | Document discovery, frontmatter, slugs, assets, and Markdown plugins |
-| `lib/logs/` | Pipeline run-record readers |
-| `lib/changelog/` | Changelog assembly and filtering |
-| `scripts/<topic>/` | Topic-specific pipeline workers |
-| `scripts/orchestrators/` | Pipeline entry points and named phase boundaries |
-| `scripts/shared/` | Shared archives, downloads, cleaning, geography, logging, validation, and visualization helpers |
-| `scripts/unit_tests/` | Python unit and integration tests |
-| `tests/js/` | Frontend, data, architecture, document, and tooling tests |
-| `tests/visual/` | Playwright visual and flow checks |
-| `data/data-cleaned/` | Canonical published datasets and immutable history seeds |
-| `data/data-raw/` | Cached or manually supplied source artifacts |
-| `data/archive/` | Prior canonical outputs |
-| `logs/` | Per-pipeline text logs and structured JSONL run records |
-| `docs/` | Project documentation published through `/documents` |
-| `.trash/` | Recoverable quarantined material that must stay outside live import paths |
+| `app/` | Pages and API routes |
+| `components/` | Chart editor, charts, documents, logs, home page, and shared interface components |
+| `lib/visualization/` | Question format, topic schemas, chart list, adapters, palettes, and settings |
+| `lib/data/` | Server code that reads datasets and map shapes |
+| `lib/export/` | Image, table, spreadsheet, and embed exports |
+| `lib/docs/`, `lib/logs/`, `lib/changelog/` | Code for the Documents and Logs pages |
+| `scripts/<topic>/` | Pipeline code for one topic |
+| `scripts/orchestrators/` | One pipeline script per topic |
+| `scripts/shared/` | Pipeline code that topics share |
+| `scripts/unit_tests/` | Pipeline tests |
+| `tests/js/` | App tests |
+| `tests/visual/` | Browser tests |
+| `data/data-cleaned/` | Cleaned datasets and saved history |
+| `data/data-raw/` | Downloads and files supplied by hand. Not in Git. |
+| `data/archive/` | Previous datasets. Not in Git. |
+| `logs/` | Text logs and run records. Only `sample-runs.jsonl` is in Git. |
+| `docs/public/` | Documents on the website |
+| `docs/specifications/` | Specifications, with one per topic in `topics/` |
+| `docs/plans/` | Proposals and plans for unfinished work |
+| `docs/explainers/`, `docs/references/`, `docs/agent/`, `docs/archive/` | Staff explainers, source material, agent instructions, and retired documents. `docs/references/style-guide/` is not in Git. |
+| `.trash/` | Removed code kept for recovery. Live code must not import it. Not in Git. |
 
 ### Sources of truth
 
-Topic configuration has several owners by design.
-
-| Scope | Owner |
+| For | Owner |
 |---|---|
-| Shared project paths and HTTP defaults | `lib/config.py` |
-| Population & Housing geography and legacy-compatible constants | `lib/pophousing_config.py` |
-| Topic-specific Python paths, sources, and schemas | `scripts/<topic>/config/` |
-| Client-safe fields, measures, time, geography, capabilities, and source citations | `lib/visualization/moduleSchemas/` |
-| Landing and navigation topic directory | `lib/visualization/topicRegistry.js` |
-| Chart families, their capabilities, and their renderer | `lib/visualization/chartRegistry.js` |
-| Chart style-guide values (type sizes, spacing, colors, export widths) | `lib/visualization/chartStyle.js` |
-| Version 3 question wire format | `lib/visualization/questionSpec.js` |
-| Approved settings inventory | `lib/visualization/settingsRegistry.js` |
-| Shared Python dependency declarations | `pyproject.toml` |
-| JavaScript dependencies and commands | `package.json` |
+| Shared paths and download defaults | `lib/config.py` |
+| Population and Housing places and columns | `lib/pophousing_config.py` |
+| Each topic's Python paths, sources, and columns | `scripts/<topic>/config/` |
+| Fields, measures, time, places, and citations in the app | `lib/visualization/moduleSchemas/` |
+| Topic list | `lib/visualization/topicRegistry.js` |
+| Chart types and how each is drawn | `lib/visualization/chartRegistry.js` |
+| Chart text sizes, spacing, colors, and export widths | `lib/visualization/chartStyle.js` |
+| Question format | `lib/visualization/questionSpec.js` |
+| Editor settings | `lib/visualization/settingsRegistry.js` |
 
-No one file is a universal schema. Python pipeline contracts and browser-safe visualization contracts serve different runtimes and should agree on public field names without importing across that boundary.
+The Python settings and the app schemas are separate files. Their column names must match.
 
 ---
 
 ## Data Pipeline Architecture
 
-### Standard lifecycle
+### Standard phases
 
-Most pipelines use five named phases. Population & Housing uses an additional phase because its historical build and source retention are more involved.
+Most pipelines have five phases. Population and Housing has six.
 
-| Phase | Responsibility |
+| Phase | What it does |
 |---|---|
-| Configuration and bootstrap | Resolve paths, schemas, sources, saved canonical data, and immutable history |
-| Acquisition | Discover and download live sources or select an explicit fallback |
-| Cleaning and enrichment | Normalize columns, types, names, geography, and domain measures |
-| Merge and change detection | Combine sources and history, resolve overlaps, and identify new or revised values |
-| Validation and output | Enforce the contract, archive the prior version, and atomically publish changed data |
+| Setup | Reads the settings, the saved dataset, and any saved history |
+| Download | Finds and downloads the source files, or uses a fallback |
+| Clean | Corrects columns, types, names, and places, and calculates measures |
+| Merge | Combines sources and history, and finds new or changed values |
+| Check and save | Checks the table, archives the previous file, and saves the new one |
 
-The orchestrator coordinates these phases. Worker functions perform one bounded operation and must not silently take over unrelated phases.
+### Pipeline scripts and worker functions
 
-### Worker and orchestrator boundaries
+- A **worker function** does one job, such as download a workbook, clean a column, or calculate a rate. It receives its inputs and returns a result.
+- A **pipeline script** in `scripts/orchestrators/` runs the worker functions in order. It decides when to use a fallback, which checks stop the run, and what to record in the log.
 
-A **worker** receives explicit inputs and returns data or a structured result. Examples include downloading one workbook, normalizing a frame, assigning geographic levels, calculating a rate, or validating a contract.
+### Downloads and fallbacks
 
-An **orchestrator** owns sequence and policy. It decides when to call workers, when a fallback is acceptable, which validation blocks publication, and what summary is recorded.
+A pipeline can use a live download, an earlier download, a file supplied by hand, or the saved dataset. Each topic sets its own order. These rules apply to all:
 
-This separation makes workers testable and keeps operational decisions visible in one place.
-
-### Source acquisition and fallback
-
-Topic pipelines may use live downloads, cached files, manually supplied files, or the last canonical dataset. The exact order is topic-specific, but these rules are shared:
-
-- A fallback must be explicit in the returned summary.
-- Last-saved rows are already contract-shaped and must not be sent through raw-source cleaning again.
-- A recovered run is not presented as a clean success.
-- A fallback cannot bypass final validation.
-- Source discovery should tolerate expected filename changes without accepting an unrelated file.
-- Network access uses shared timeout and user-agent defaults unless the source requires a documented exception.
+- The run summary says which fallback was used.
+- Saved rows already have the output format, so the cleaning steps do not run on them again.
+- The log marks a run that used a fallback as `recovered`.
+- A search for a file accepts expected changes to its name but does not accept an unrelated file.
+- Downloads use the shared timeout and headers unless a source needs different ones.
 
 ### Historical data
 
-Several public sources expose only recent history. The project preserves deep history through dedicated, read-only seed files.
+Some publishers remove older data. The project keeps it in these files:
 
-| Topic | Durable history strategy |
+| Topic | Where older data is kept |
 |---|---|
-| Population & Housing | `PopHousing_Historical_E8.csv` plus metadata |
+| Population & Housing | `PopHousing_Historical_E8.csv` and its metadata file |
 | Components of Change | `ComponentsOfChange_Historical.csv` |
-| ACS Housing Stress | `HousingStress_Historical.csv` |
+| ACS Housing Stress | `HousingStress_Historical.csv` and `HousingStress_LegacyRaceRows.csv` |
 | Building Permits | `BuildingPermits_Historical.csv` |
-| RHNA Progress Report | Snapshot rows accumulate in the canonical dataset |
-| Zillow Housing Affordability | One permanent file per release in `snapshots/`; the canonical dataset holds only the latest release |
-| Age, Sex & Race Projections | Source vintages and the canonical merge provide the active horizon |
+| RHNA Progress Report | Every snapshot stays in the cleaned dataset |
+| Zillow Housing Affordability | One file per release in `snapshots/` |
+| Age, Sex & Race Projections | No separate file |
 
-A live pipeline may read an immutable seed but must not overwrite it as a side effect of a routine refresh. A separate, reviewed build or backfill path owns seed creation.
+A regular pipeline run never changes a history file of the first four topics. Scripts can rebuild `PopHousing_Historical_E8.csv` and `HousingStress_Historical.csv`. No script builds the other files, so do not delete them.
 
-### Validation and publication
+RHNA Progress and Zillow save a new snapshot during a regular run. Zillow never overwrites an earlier one.
 
-Validation happens before publication. Topic validators cover the dimensions that can make a technically readable file analytically wrong, including:
+### Checks before saving
 
-- required columns and order;
-- allowed values;
-- key uniqueness;
-- time coverage;
-- geographic completeness;
-- numeric ranges and internal identities;
-- source-specific coverage;
-- missing or suppressed data rules; and
-- preservation of immutable history.
-
-Hard failures block the write. Soft checks are logged with enough context for review.
+Each topic checks its table for problems such as missing columns, repeated keys, skipped periods, missing places, and values outside the allowed range. An error stops the run before it saves. A warning goes to the log.
 
 ### Archive and save
 
-`scripts/shared/archives/dataset_archive.py` owns the shared publication mechanism.
+`archive_and_save` in `scripts/shared/archives/dataset_archive.py` saves every dataset:
 
-1. Serialize the prepared frame.
-2. Compare it with the current file.
-3. If byte-identical, do not rewrite the canonical file or change its modification time.
-4. If changed, copy the prior file to the topic archive.
-5. Write the new bytes to a sibling temporary file.
-6. Atomically replace the canonical file.
+1. It compares the new table with the current file.
+2. If they are the same, it changes nothing and returns `None`.
+3. If they differ, it copies the current file to the topic's archive folder.
+4. It writes the new table to a temporary file, then replaces the current file and returns its path.
 
-The canonical dataset therefore remains present during archival and cannot be left half-written by an interrupted save.
+An interrupted save cannot leave a partial dataset. RHNA Progress passes `already_compared=True` because it checks for new data before this step.
 
-Archive filenames include the topic id, dataset prefix, and ISO date. Same-day replacement is an accepted current limitation for routine pipeline refreshes.
+An archive file is named `{module_id}_{prefix}_{YYYY-MM-DD}.csv`. The prefix is the part of the dataset's filename before the first underscore, so `BuildingPermits_Current.csv` is archived as `building-permits_BuildingPermits_2026-08-07.csv`.
+
+- **Give each script that saves a file its own `module_id`.** The Housing Stress pipeline uses `housing-stress`, and its backfill uses `housing-stress-backfill`. With the same ID, one could overwrite the other's archive.
+- **A second change on the same day overwrites the first archive.** `build_archive_filename` accepts a `time_of_day` value that would keep both, but `archive_and_save` does not pass one.
+- **A failed save can leave an extra archive file.** The current dataset does not change.
 
 ### Revision reporting
 
-New periods and revisions to existing periods are different events. Pipelines use shared revision-diff helpers to identify:
-
-- added periods;
-- changed periods;
-- removed periods;
-- added or removed keys;
-- changed cell counts; and
-- a bounded sample of changed cells.
-
-The revision summary appears in pipeline logs and can be included in the reviewer-facing change report used by automated refresh workflows.
+Publishers can change values they published before. Every pipeline except Population and Housing reports added, changed, and removed periods, the number of changed values, and a sample of the changes. The summary goes to the run log and to the change report.
 
 ---
 
-## Data Contracts
+## Required Format for Datasets
 
-A canonical CSV is an application contract, not a temporary pipeline artifact.
+The app depends on the format of each cleaned dataset. Every dataset must have:
 
-### Required qualities
+- a documented meaning for one row;
+- a fixed column order and fixed column names;
+- a time column and a place column;
+- a source, or a way to identify it;
+- a fixed sort order; and
+- one row for each combination of its key columns.
 
-Every topic contract must have:
-
-- a documented row grain;
-- a stable column order;
-- stable public labels;
-- an explicit time representation;
-- an explicit geography representation;
-- sufficient source or provenance information;
-- deterministic sorting;
-- unique keys at the declared grain; and
-- validation that runs before publication.
-
-Numbers intended for calculation are numeric or null. Missing and suppressed values must not be encoded as zero. Display labels may be friendly, but canonical field names should not be rewritten by presentation code.
+Numbers are numeric or blank. A missing or suppressed value is never zero. The app can change how a name is displayed, but not the name in the file.
 
 ### Geography
 
-Python owns source-specific geographic cleaning and aggregation. The browser receives already-labeled geographic rows through the canonical CSV and topic schema.
+The pipelines assign place names and geographic levels. Two readers in `lib/data/` add rows to them:
 
-Maps draw counties, regions, and states from `california-counties.geojson`, `california-regions.geojson`, and `us-states.geojson` in `data/data-cleaned/geography/`. `lib/data/geography.js` is server-only and provides polygon geometry, a place-name-to-GEOID lookup, and representative points. `GEOMETRY_LEVEL_BY_SUBSET` in `lib/visualization/chartAvailability.js` decides which topic subsets can be mapped; every other subset has no map.
+- **Building Permits** adds up the nine regions, "Rest of US", and `2+ Units`.
+- **Housing Stress** fills gaps from `HousingStress_LegacyRaceRows.csv`.
 
-`scripts/shared/geography/simplify_geometries.py` generates all three files from the detailed source GeoJSON in `assets/`, which stays unchanged for analysis. Each file carries `GEOID` and `NAME`. Regions have no official code, so a region's `GEOID` is its canonical name. States also carry `STUSPS`, because datasets label states by either name or abbreviation. Outer rings run clockwise, the reverse of the GeoJSON standard, because Plotly's d3-geo drawing reads a standard ring as filling everything outside it.
+Maps use four files in `data/data-cleaned/geography/`: `california-counties.geojson`, `california-metros.geojson`, `california-regions.geojson`, and `us-states.geojson`. `lib/data/geography.js` reads them. `GEOMETRY_LEVEL_BY_SUBSET` in `lib/visualization/chartAvailability.js` lists which groups of places have a map.
 
-> [!note] State shapes are for display
-> `us-states.geojson` relocates Alaska, Hawaii, and Puerto Rico near the lower 48, so its coordinates are for display only.
+`scripts/shared/geography/simplify_geometries.py` creates these files from the detailed files in `assets/`.
+
+- Each shape has a `GEOID` and a `NAME`. A region's `GEOID` is its name, because regions have no official code. States also have `STUSPS`, the two-letter code.
+- Outer lines run clockwise, the reverse of the GeoJSON standard. Plotly fills everything outside a shape that follows the standard.
+- `us-states.geojson` moves Alaska, Hawaii, and Puerto Rico near the other states. Use it only for display.
 
 ### Time
 
-Topics may use annual years, monthly `YYYY-MM` tokens, or snapshot timestamps. The visualization question preserves the topic's period tokens rather than coercing every source to a year.
-
-The topic schema declares the periods an editor can offer. RHNA Progress intentionally publishes no static historical snapshot list, so its current question resolves to the latest available snapshot on the server.
+A topic uses years, months written as `YYYY-MM`, or snapshot dates. The app keeps the format that the dataset uses. The topic schema lists the periods that the editor offers. RHNA Progress has no list and always uses the latest snapshot.
 
 ---
 
 ## Frontend Architecture (UI Layer)
 
-The frontend is one shared editor system with two interfaces: a single-screen topic workbench and a two-step (Import, Edit) bring-your-own-data tool. Both use the same question model, chart catalog, sidebar sections, observation contract, and rendering adapters.
+Topic pages and the Custom visualizations page use the same editor code. A topic page shows the editor on one screen. The Custom visualizations page has two steps, Import and Edit.
 
-For detailed chart behavior, see [[visualization-specification]].
+[[visualization-specification]] describes charts and settings. [[custom-visualizations-specification]] describes importing and editing a table.
 
-### Application shell and registries
+### Main files
 
-| Responsibility | Owner |
+These files are in `lib/visualization/`.
+
+| Job | File |
 |---|---|
-| Topic directory and documentation links | `topicRegistry.js` |
-| Client-safe topic schemas | `moduleRegistry.js`, `moduleSchemas/*` |
-| Default questions | `defaultQuestions.js` |
-| Chart families | `chartRegistry.js` |
-| Chart availability | `chartAvailability.js` |
-| Sidebar order and gates | `sidebarSections.js` |
-| Question readiness | `questionReadiness.js` |
-| Editor choices | `resolveEditorModel.js` |
-| Settings inventory | `settingsRegistry.js` |
+| Topic list and guide links | `topicRegistry.js` |
+| Topic schemas | `moduleRegistry.js`, `moduleSchemas/*` |
+| Starting question for each topic | `defaultQuestions.js` |
+| Chart types | `chartRegistry.js` |
+| Which charts a question can use | `chartAvailability.js` |
+| Order of the sidebar sections | `sidebarSections.js` |
+| Which choices are still missing | `questionReadiness.js` |
+| Options that the editor shows | `resolveEditorModel.js` |
+| Settings list | `settingsRegistry.js` |
 
-The topic page resolves a schema and a default version 3 question, then renders `ModuleWorkbench`, `ModuleSidebar`, `ChartContainer`, and `ChartContainerFooter`.
+- **Topic page:** `ModuleWorkbench` shows `ModuleSidebar`, `ChartContainer`, and `ChartContainerFooter`.
+- **Custom visualizations page:** `VisualizationWizard` shows the steps. `DataSourcePanel` reads the table, and `InputTableEditor` edits it. `EditPreview` switches between the chart and the table.
+- **Exports:** both pages use `ExportMenu` and the code in `lib/export`.
+- **Data table:** `DataTableView` shows exact values, as a chart type and in View Data.
 
-The standalone tool renders `VisualizationWizard` with Import and Edit steps; image, data, and embed exports sit in the Edit preview's footer (`ChartContainerFooter`), as on a topic page. `DataSourcePanel` and `InputTableEditor` parse and correct reader-supplied data. `InputTableEditor` delegates to `data-grid/SpreadsheetGrid` through the `DataGrid` compatibility entry point; the grid is a DOM spreadsheet with sticky headers and gutter, row virtualization, range selection, fill, clipboard, and row/column structure edits. `useGridPointer` and `useGridKeyboard` connect these interactions to the client-safe tabular helpers. `GridToolbar`, `FormulaBar`, `StatusBar`, `GridContextMenu`, and `ShortcutsMenu` own the controls and help. Every caller forwards the complete inline table, including formulas and row marks, and supplies the store's undo and redo callbacks. The `react-data-grid` dependency is removed. See [[table-editor-specification]] for the behavior contract.
+### Reading an imported table
 
-The shared Edit step uses the same chart-type and setting sections as the topic workbench. Its Edit Data view uses this same spreadsheet without changing the current chart type when the edited table still supports it.
+These files read a pasted or uploaded table in the browser. None uses server code. They are in `lib/tabular/` or `lib/visualization/`.
 
-`EditPreview` swaps the chart for the table editor behind the shared `ViewModeToggle` (View Chart / Edit Data). `EditDataProvider` lets other parts of the Edit step open it: PreviewPane's **Fix in data** links, the unconfigured-chart message, and `ChartChoiceNote`. An edit goes through `SET_DATA_SOURCE`, which keeps the chart unless `inlineRenderBlock` says it can no longer draw the table.
-
-### Reading a reader's table
-
-The client-safe helpers in `lib/tabular/` and `lib/visualization/` turn a pasted or uploaded table into observations. None imports a server module.
-
-| Module | Responsibility |
+| File | What it does |
 |---|---|
-| `parseTable.js` | Paste and file parsing, header-row detection, and `rereadTable` for Import settings (separator, header rows, number and date conventions, tidy). Keeps `meta.raw` and `meta.rawText` up to 1 MB |
-| `cleanTable.js` | `cleanGrid` moves titles, sources, notes, and two-row headers out of the grid; `tableFindings` and `applyFinding` drive the Check panel |
-| `columnTypes.js` | Column types, missing and suppressed tokens, number and date parsing with calendar positions, unit and decimals, `rowShares`, `profileColumns`, and `chartableTable` (drops ignored columns and marked rows) |
-| `formulas.js`, `tableEdits.js` | Cell formulas (header is row 1) and every table edit: paste, fill, move, sort, insert, delete, row marks, kinds |
-| `gridSelection.js`, `gridKeymap.js`, `gridClipboard.js`, `fillSeries.js` | Selection, shortcut schemes, clipboard, and fill series for the grid; adapted from Fortune-sheet (MIT), credited in each doc comment |
-| `toObservations.js` | `tableToObservations` and `executeInlineQuestion`: one observation per row per value column, with `periodPosition`, `columnFormat`, statuses, and the `inlineRowsShareMapping` warning |
-| `inlineQuestion.js`, `inlineMapping.js` | Role-to-column bindings, where a multi-value role holds a list (`bindingColumns`) and `valuesArePeriods` reads years across the top |
-| `inlineProfile.js` | `profileTable` and `rankInlineCharts`: the best chart first, with its mapping, presets, and reason. `suggestChartType` returns the first candidate |
-| `deriveLabels.js` | `deriveInlineLabels` writes titles and axes from the mapped column names |
+| `parseTable.js` | Reads pasted text and files, finds the header row, and applies Import settings |
+| `cleanTable.js` | Moves titles, sources, and notes out of the table, and finds problems for the Check panel |
+| `columnTypes.js` | Finds column types, units, missing and suppressed values, numbers, and dates |
+| `formulas.js`, `tableEdits.js` | Calculates cell formulas and applies every table edit |
+| `gridSelection.js`, `gridKeymap.js`, `gridClipboard.js`, `fillSeries.js` | Selection, shortcuts, clipboard, and fill. Adapted from Fortune-sheet (MIT license), with credit in each file. |
+| `toObservations.js` | Turns the table into chart values |
+| `inlineQuestion.js`, `inlineMapping.js` | Connects columns to chart roles |
+| `inlineProfile.js` | Ranks the charts that suit the table |
+| `deriveLabels.js` | Writes titles and axis labels from column names |
 
-The observation contract has a fourth issue level, `warning`, used only by the tool. `LineChart` places points by `periodPosition` when every period has one, and `calendarTicks` in `axisScale.js` chooses ticks at calendar boundaries. See [[visualization-specification]] for the reader-facing behavior.
+### The question format
 
-### The question specification
-
-The durable state has three top-level fields:
+A saved chart has three top-level fields:
 
 | Field | Meaning |
 |---|---|
-| `version` | The wire-format version, currently `3` |
-| `question` | Dataset, source, role measures (`outcomes`), geography, time, calculation, and comparisons |
-| `presentation` | Chart type, comparison layout, labels, `format`, appearance, `annotations`, and chart-specific parked state |
+| `version` | Format version, which is `3` |
+| `question` | Dataset, source, measures (`outcomes`), places, time, calculation, and comparisons |
+| `presentation` | Chart type, labels, `format`, appearance, and `annotations` |
 
-A curated topic stores `question.dataset.kind: "module"` with a literal `moduleId`. An inline question stores the typed table and its role-to-column bindings inside `question.dataset`.
+A topic question stores `dataset.kind: "module"` and a `moduleId`. A question about an imported table stores the table and its column choices in `question.dataset`.
 
-The application serializes only approved durable keys. Loaded observations, issues, preview status, undo history, and Plotly figures are computed state and do not belong in a saved view.
+Loaded values, messages, preview state, and undo history are not saved.
 
-### End-to-end chart flow
+### From a setting to a chart
 
 ```text
-Reader edits a setting
+Reader changes a setting
         |
         v
 ChartConfigProvider
         |
-        +--> incomplete question: chart-specific skeleton, no request
-        |
-        +--> curated topic: POST { version, question } to topic API
-        |
-        +--> inline table: execute the same question locally
+        +--> choices missing: show an outline of the chart, send no request
+        +--> topic data: POST { version, question } to the topic API
+        +--> imported table: calculate the answer in the browser
         |
         v
 { observations, comparisons, periods, issues }
         |
-        +--> optional map geometry
+        +--> add map shapes, for maps
         |
         v
-adaptObservations
-        |
-        v
-ChartRenderer (PlotlyChart or a visx chart) or DataTableView
+ChartRenderer or DataTableView
 ```
 
-`PreviewContext` owns the preview states: idle, unconfigured, loading, invalid, empty, error, and ready, and tags each ready result with the renderer that produced it. Presentation-only edits reuse the answered question when possible.
+A change to `presentation` alone reuses the loaded answer when possible.
 
-### API boundary
+### API
 
-Scatter and bubble descriptors declare `additionalOutcomeRoles`. A module question supplies those roles in `outcomes`; each comparison shares all measures. The executor returns one observation per measure, tagging horizontal and size rows with `measureRole`. Both renderers use `pairOutcomes` to assemble points. A topic offers these charts only when it holds enough distinct measures.
-
-Every topic API exposes a production version 3 POST handler through `handleQuestionPost`.
+Every topic API answers a chart question by `POST`, through `handleQuestionPost`.
 
 ```js
 // Request
@@ -471,258 +397,143 @@ Every topic API exposes a production version 3 POST handler through `handleQuest
 }
 ```
 
-A response contains `status`, `observations`, `comparisons`, `periods`, and `issues`. A blocked question returns a non-success HTTP status and a machine-readable blocking issue.
+The response has `status`, `observations`, `comparisons`, `periods`, and `issues`. If the question cannot be answered, the response has an error status and an issue that gives the reason.
 
-The topic APIs also serve three GET requests, all through `lib/data/handleTopicGet.js`:
+Scatter and bubble charts need two or three measures. The question lists each one in `outcomes` with its role, and all comparisons share them.
 
-| Request | Current use |
+Topic APIs also accept three `GET` requests, through `lib/data/handleTopicGet.js`:
+
+| Request | Use and response |
 |---|---|
-| `?view=locations` | Location chooser; response shape `{ locations: string[], subset: string }` |
-| `?view=preview` | View Data; the first 1,000 rows of the cleaned dataset as `{ records, rowCount, years }`, where the count and years describe the whole dataset |
-| `?view=csv` | Original-data export; the whole cleaned dataset as a streamed CSV download, or only some years with `&years=2020,2021` |
+| `?view=locations&subset=Counties` | Place list: `{ locations: string[], subset: string }` |
+| `?view=preview` | View Data: the first 1,000 rows as `{ records, rowCount, years }`. The count and years describe the whole dataset. |
+| `?view=csv` | Download of the whole dataset, or of some years with `&years=2020,2021` |
 
-Other application APIs are:
-
-| Route | Purpose |
+| Other route | Purpose |
 |---|---|
-| `/api/geography` | County, region, or state polygons or representative points |
-| `/api/module-status` | Latest successful pipeline timestamp for a schema id |
-| `/api/doc-asset` | Validated image assets stored inside `docs/` |
+| `/api/geography` | Map shapes and points |
+| `/api/module-status` | Time of a topic's latest successful pipeline run |
+| `/api/doc-asset` | Images stored in `docs/public/` |
+| `/api/search/documents` | Document results for the site search |
 
-### Observations and calculations
+### Values and calculations
 
-Curated topic adapters and inline tables both produce the observation contract defined in `observationContract.js`. Each row records its comparison, measure, unit, period, value, source, status, value kind, and calculation.
+Topic data and imported tables both become **observations**. Each one has a comparison, measure, unit, period, value, source, status, and calculation. `observationContract.js` defines the format.
 
-`calculationRegistry.js` owns formulas for actual values, aggregation, selected-year averages, numeric and percentage changes, percentage-point change, indexing, benchmark differences, and ranking. Inline data calls the same registry rather than implementing formulas in a browser component.
+`calculationRegistry.js` has every formula. Both kinds of data use it.
 
-### Rendering and exports
+### Drawing and exporting
 
-`lib/visualization/adapters/index.js` converts observations into Plotly figures for the two maps and into rows for the data table; every other chart draws with visx. The non-map Plotly adapters and the `renderer=` preview parameter were removed on October 18, 2026. `toPlotly.js`, which last served only the UI Kit examples, was retired on October 18, 2026; the UI Kit now draws its example charts through the production `ChartFrame` and `ChartRenderer` (`components/ui-kit/SpecimenChart.js`).
+- `components/charts/ChartRenderer.js` draws every chart except the data table. `DataTableView` draws that, without a frame. Each entry in `chartRegistry.js` names its `renderer`, `"visx"` or `"plotly"`. The data table's entry says `"plotly"`, but Plotly does not draw it.
+- **visx charts:** `lib/visualization/models/` calculates the layout, and a visx component draws it.
+- **Maps:** `lib/visualization/adapters/index.js` prepares the map, and Plotly draws it. `PlotlyChart.js` is the only file that loads Plotly.
+- **Frame:** `components/charts/ChartFrame.js` adds the title, key, source, and notes around each chart.
+- **Image export:** `lib/export/exportSvgChart.js` turns the chart and its frame into one picture. The forest plot has no image export.
+- **Tests:** a finished chart has `data-chart-ready="true"`, which browser tests wait for.
 
-Every chart except the two maps draws with visx; the move from Plotly followed the plan of record at [[chart-renderer-implementation-plan]]. Every descriptor in `chartRegistry.js` declares a `renderer` of `"plotly"` or `"visx"`; `VISX_CHART_TYPES` lists the chart types with a visx drawing (currently `line`, `bar`, `dumbbell` (the range chart), `dotPlot`, `scatter`, `bubble`, `forest`, `heatmap`, and `pie`), and `rendererFor(type)` returns the descriptor's renderer, with no page-address override. Stage 1 (writing every test) and Stage 2 groundwork (Workstreams A, B, and C) are done. Stage 3's line chart (Workstream D), bar chart (Workstream E), range chart (Workstream F), dot plot (Workstream G), scatter and bubble charts (Workstream J), forest plot (Workstream H), pie chart (Workstream K), and heatmap (Workstream I) are also done, and all nine now default to visx. The dot plot, scatter, and bubble charts share one Scatter tile in the chart picker with a Variant control (`CHART_FAMILIES` in `chartRegistry.js`); each variant stays its own chart type. Workstream Q (Stage 7) lets a module question ask for the scatter's second measure and the bubble's third. The forest plot is offered only on pasted data, because no module question returns interval bounds; maps (Workstream L) stay on Plotly permanently, drawn inside `ChartFrame`, and `PlotlyChart.js` is the only file that loads `react-plotly.js`. `components/charts/ChartRenderer.js` is the one place that draws a tagged preview result, either `PlotlyChart` or the matching visx component, and it marks its container `data-chart-ready="true"` once drawing finishes, which screenshot tests wait on instead of Plotly's own ready callback. A visx chart draws from a chart model built by `lib/visualization/models/` (`buildChartModel`, `lineModel.js`, `barModel.js`, `rangeModel.js`, `dotPlotModel.js`, `pointModel.js`, `forestModel.js`, `pieModel.js`) and sits inside `components/charts/ChartFrame.js`, which reproduces PPIC's published chart frame: eyebrow, title, subtitle, the drawing and its key, then a source-and-notes box matching the PPIC Datawrapper standard. A "Show source and notes" switch can hide that box; its source line now cites each topic's dataset in full through a `sourceCitations` map on every module schema, resolved by `citeSources` in `lib/visualization/datasetLabels.js`, rather than showing a raw Source filter value. Shared style-guide values (type sizes, line weights, spacing, export widths, the grid rule, the source box, and hover labels) live in `lib/visualization/chartStyle.js`, the one owner both Plotly and visx read from.
+### Saved views
 
-`ExportMenu` and `lib/export/*` own image, data, spreadsheet, and embed output. `DataTableView` renders exact values both as a chart family and inside the topic workbench's data view. Image export (PNG, SVG, JPG, and PDF) of a visx chart goes through `lib/export/exportSvgChart.js`, which flattens the laid-out `ChartFrame` into one SVG; it is on for every visx chart type in `SVG_EXPORT_CHART_TYPES` (all but the forest plot, which still shows a "coming soon" notice). Maps export through `Plotly.toImage`, composed into the same frame. CSV export and embeds work on either renderer.
+A view stores the question and the presentation. The app rejects a view in another format version and shows a message.
 
-### Views and persistence
-
-A view stores the declarative question and presentation. Version 1 and spec v2 saved views are rejected rather than guessed into the current format.
-
-The standalone Visualization Tool can save views in browser storage because its inline table must survive navigation. Topic workbenches do not expose browser-saved views. Both interfaces support multi-chart workspaces and embed serialization.
-
-### Retired frontend history
-
-The current architecture replaced two earlier editor shapes:
-
-- The first shared editor used a step sequence and chart-shaped API responses.
-- **spec v2** introduced top-level `version`, `data`, `format`, and `annotations`; inline tables lived at `data.inline`.
-- The workbench split topic exploration from the standalone wizard.
-- The version 3 cutover replaced chart-shaped requests with questions and observations.
-
-Several names remain useful when reading history or compatibility branches: `DataSourcePanel`, `InputTableEditor`, `ExportMenu`, `lib/export`, `DataTableView`, `ModuleWorkbench`, `ChartContainer`, and `sidebarSections.js`.
-
-Retired files and replaced implementations move to `.trash/` when recovery matters. The visualization-specific quarantine and its review decisions are recorded in [[visualization-backend-removal-changelog]].
-
-### Frontend — Flagged Issues
-
-The earlier frontend issues were resolved by the graph-editor overhaul and the version 3 cutover. The current acceptance contracts require one question format, one calculation registry, an adapter for every registered chart, one section registry, explicit map availability, clear unfinished states, and rejection of unsupported saved-view versions.
-
-Current product limits are documented in [[visualization-specification]] rather than repeated as unresolved migration defects here.
+Readers can save views in their browser on the Custom visualizations page. Topic pages do not offer this. Both pages can hold several charts and create embeds.
 
 ---
 
 ## Conventions & Standards
 
-### Python
-
-Python code follows [[python-skill]]. The important project-wide boundaries are:
-
-- Use snake_case and explicit, descriptive names.
-- Keep imports at the top of the file.
-- Separate configuration, acquisition, cleaning, enrichment, validation, and output.
-- Give public functions docstrings that state inputs, outputs, and the owning test file.
-- Prefer vectorized pandas operations to row-by-row loops.
-- Never hide a failed validation or source fallback.
-- Do not combine data publication with chart rendering.
-- Run Ruff and pytest after Python changes.
-
-### Frontend
-
-Frontend code follows [[frontend-skill]]. Shared rules include:
-
-- Use existing UI primitives and design tokens.
-- Keep server-only readers out of client bundles.
-- Derive repeated product lists from registries.
-- Let chart descriptors and topic schemas declare capability instead of hard-coding ids in components.
-- Preserve the question/presentation boundary.
-- Use accessible labels, native controls, visible focus, and explicit status text.
-- Run Vitest and a production build after frontend changes.
-
-### Markdown
-
-Documentation follows [[markdown-skill]]. Every published document needs valid frontmatter, one H1, ordered headings, meaningful callouts, and a current `Last Updated` value.
-
-Use wikilinks for documents and ordinary Markdown links for external pages. Content must render in both Obsidian and the web reader.
+| For | Read |
+|---|---|
+| Python | [[python-skill]] |
+| App code | [[frontend-skill]] |
+| Documents | [[markdown-skill]] |
 
 ### Naming
 
-| Item | Convention |
+| Item | Format |
 |---|---|
-| Product concept | Topic |
-| Python packages and variables | snake_case |
-| JavaScript functions and variables | camelCase |
-| React components | PascalCase |
-| Markdown filenames | kebab-case |
-| Canonical CSV fields | Stable public title case where already established |
-| Topic ids and routes | Stable kebab-case |
-| Tests | Mirror the implementation path and name the behavior under test |
+| Python packages and variables | `snake_case` |
+| JavaScript functions and variables | `camelCase` |
+| React components | `PascalCase` |
+| Markdown filenames, topic IDs, and addresses | `kebab-case` |
+| Dataset columns | Title case, and unchanged after release |
+| Tests | Same path as the code they test |
 
-Existing code identifiers that use `module` remain valid until a deliberate code migration changes them.
+### Import rules
 
-### Dependency boundary
+- Topic code in `scripts/<topic>/` can import `scripts/shared/`. Shared code cannot import topic code.
+- Server code in `lib/data/` can import the topic schemas. Browser code cannot import server code that reads files.
+- The browser gets data from the API or from page properties. It never reads a dataset file.
 
-`scripts/<topic>/` may import `scripts/shared/`. Shared code must not import topic-specific code.
+### Generated files
 
-Server-side `lib/data/` may import client-safe schemas. Client components must not import server-only readers that use `node:fs`.
+Do not edit these by hand. Change the source, then run the command.
 
-The browser receives serializable data through props, context, or HTTP. It never reads canonical CSV files directly.
-
-### Generated artifacts
-
-Two frontend references are generated:
-
-- PPIC palette CSS in `app/globals.css` from `lib/constants.js`;
-- the visualization settings table in [[visualization-specification]] from `settingsRegistry.js`.
-
-Edit the owner, regenerate, and check the result. Do not hand-edit generated blocks.
+| Generated content | Source | Command |
+|---|---|---|
+| Palette CSS in `app/globals.css` | `lib/constants.js` | `npm run build:palette` |
+| Settings table in [[visualization-specification]] | `settingsRegistry.js` | `npm run generate:settings` |
 
 ---
 
-## Error Handling and Failure Surfacing
+## Error Handling
 
-Errors should answer three questions:
+An error message must say what failed, where it failed, and what to do next.
 
-1. What failed?
-2. Where did it fail?
-3. What can the reader or maintainer do next?
+| Where | What happens |
+|---|---|
+| Pipeline | The error names the phase. `execute_pipeline_run` records the error, file, line, and traceback, and then stops the run. |
+| Pipeline fallback | The run is recorded as `recovered`, not `success`. |
+| API | The response has an error status. A `GET` error names the source of the failure. A chart request returns `issues` that say what is wrong. A bad parameter fails before any data loads. |
+| Chart | Unfinished questions, invalid questions, empty results, and failed requests each have their own message. |
 
-### Pipeline failures
-
-Orchestrators wrap failures with a named phase. `execute_pipeline_run` records the error type, message, repository-relative file, function, line, and traceback, then re-raises the exception.
-
-A fallback sets explicit flags. The run record labels it `recovered`, not `success`.
-
-### API failures
-
-API responses use a non-success status and a body that names the source of the failure. Invalid parameters fail before data loading. A malformed or blocked version 3 question returns structured issues rather than a partial chart.
-
-### Visualization failures
-
-An unfinished question remains `unconfigured` and makes no request. Invalid questions show blocking explanations. Empty results, request failures, and renderer failures have distinct preview states.
-
-### Privacy in logs
-
-Structured run records remove absolute machine paths before writing JSONL. Repository paths remain useful for debugging without publishing a maintainer's home directory.
+Run records use paths relative to the repository, so they do not show anyone's folder names.
 
 ---
 
 ## Logs, Changelog, and Refresh Reporting
 
-### Pipeline records
+Every pipeline runs through `scripts/shared/logging/run_records.py`. One run writes a text log and adds one line to `logs/pipeline-runs.jsonl`. Its severity is `success`, `recovered`, or `error`.
 
-Every orchestrator runs through `scripts/shared/logging/run_records.py`. One run produces:
+The `/logs` page has two tabs:
 
-- a topic text log;
-- one JSON object appended to `logs/pipeline-runs.jsonl`; and
-- a returned summary for the caller.
+- **Pipeline Logs** shows the run records, with filters, summaries, and technical details that a reader can open.
+- **Changelog** shows changes to the app. [[changelog-updater-skill]] explains how to add an entry.
 
-Severity is `success`, `recovered`, or `error`. Results contain JSON-safe summary fields, while dataframes are represented by shape rather than serialized into the log.
-
-### Logs page
-
-The `/logs` page has two feeds:
-
-- **Pipeline Logs** reads structured run records and exposes filters, severity, summaries, fallback flags, and optional technical details.
-- **Changelog** reads the generated application changelog and its curated overlay.
-
-Raw technical details are hidden by default but remain available per entry.
-
-### Change reports
-
-`scripts/shared/logging/change_report.py` turns the newest run record for one topic into reviewer-facing Markdown. It includes the output, row count, new-data indicators, fallback flags, revision summary, and Git line diff where available.
-
-This is the common reporting boundary for scheduled refresh workflows. See [[github-actions-workflow-reference]].
+`scripts/shared/logging/change_report.py` writes a Markdown report about a topic's latest run, for a person to review before new data is accepted. [[github-actions-workflow-reference]] describes how scheduled updates would use it.
 
 ---
 
 ## Documents Library
 
-Markdown under `docs/` is both an Obsidian vault and a published document library.
+The folder decides what the website shows. Files in `docs/public/` appear on `/documents`. Everything else in `docs/` stays in the repository. [[markdown-skill]] lists the folders, content types, and status values.
 
-### Catalog
-
-`lib/docs/documents.js` recursively discovers Markdown, parses frontmatter, derives titles and slugs, and builds the catalog.
-
-The catalog excludes:
-
-- documents with `Status: Archive`;
-- `Content Type: landing page`;
-- files without a content type; and
-- empty documents.
-
-Pinned documents sort first, then published date. Content types, statuses, and topics are derived from document frontmatter rather than hard-coded.
-
-### Reader
-
-`/documents/[slug]` statically generates a reader page with:
-
-- article metadata;
-- a table of contents;
-- GFM tables and task lists;
-- Obsidian callouts;
-- internal wikilinks;
-- local image embeds;
-- KaTeX math;
-- syntax-highlighted code blocks; and
-- trusted inline SVG fences.
-
-Image assets stored under `docs/` are served through the guarded `/api/doc-asset` route.
-
-### Documentation ownership
-
-| Document | Owns |
-|---|---|
-| This project specification | Cross-project product, architecture, API, operations, and extension rules |
-| [[visualization-specification]] | Complete chart-editor and question behavior |
-| Topic guides | Topic sources, contracts, pipeline details, and caveats |
-| [[unit-tests]] | Test organization and behavior expectations |
-| Agent skills | How contributors should perform Markdown, Python, frontend, planning, and changelog work |
-| Refactor guides | Historical rationale, migration sequencing, and reviewed removals |
+- **Which documents appear:** `lib/docs/documents.js` finds the Markdown files in `docs/public/`. It leaves out empty files, files without a content type, and files with `Status: Archive`. The search box in the navigation bar uses the same list.
+- **Order:** `lib/docs/collections.js` groups documents by content type. Topic guides follow the home page's topic order. In other groups, pinned documents come first, then the newest.
+- **Addresses:** a document's address comes from its filename. If you rename or remove a document that has links, add a redirect in `next.config.js`.
+- **Formatting:** the reader supports tables, task lists, callouts, wikilinks, images, math, code blocks, and inline SVG.
 
 ---
 
 ## Testing
 
-The repository has three complementary test layers.
-
-| Layer | Location | Purpose |
+| Tests | Location | What they cover |
 |---|---|---|
-| Python unit and integration tests | `scripts/unit_tests/` | Pipeline workers, orchestrators, fallbacks, validators, archives, logs, and data contracts |
-| JavaScript unit and architecture tests | `tests/js/` | Components, routes, data readers, question behavior, rendering adapters, documentation, and architectural boundaries |
-| Playwright tests | `tests/visual/` | Browser workflows, and chart drawings compared with approved pictures (pictures on macOS only) |
+| pytest | `scripts/unit_tests/` | Pipeline steps, fallbacks, checks, archives, and logs |
+| Vitest | `tests/js/` | Components, API routes, data readers, chart calculations, documents, and code structure |
+| Playwright | `tests/visual/` | Browser steps, and charts compared with approved pictures. The pictures need a Mac. |
+
+[[unit-tests]] describes the tests in detail.
 
 ### Required checks by change type
 
 | Change | Minimum checks |
 |---|---|
-| Markdown only | Relevant document tests and `npm run build` |
-| Frontend behavior | Focused Vitest tests, `npm test`, generated checks, and `npm run build` |
-| Python pipeline | Focused pytest tests, full pytest suite, and Ruff |
-| Visualization setting or palette | Corresponding generated check plus frontend tests, `npm run test:visual`, and build |
-| Chart drawing or style | Frontend tests, `npm run test:visual`, and build |
-| Topic contract | Pipeline tests, adapter/data tests, API tests, and build |
-| Cross-cutting architecture | Full frontend and Python suites, generated checks, and build |
-
-Tests should verify behavior and boundaries rather than copy the implementation. Architecture tests intentionally guard against split request paths, client-side formula duplicates, unsupported imports, and unreviewed deletion of quarantined code.
+| Markdown only | Document tests and `npm run build` |
+| App behavior | `npm test`, `npm run check:palette`, `npm run check:settings`, and `npm run build` |
+| Pipeline | All pytest tests and Ruff |
+| Chart drawing, style, setting, or palette | The app checks and `npm run test:visual` |
+| Dataset format | Pipeline tests, app tests, and `npm run build` |
+| Shared structure | All of the above |
 
 ---
 
@@ -730,85 +541,46 @@ Tests should verify behavior and boundaries rather than copy the implementation.
 
 ### Add a new topic
 
-A new topic is complete only when its data, application, operations, tests, and documentation agree.
+The `add-topic-dataset` skill in `.claude/skills/` has the full process and templates.
 
-1. Define the source, row grain, canonical columns, time tokens, geography, provenance, and missing-value rules.
-2. Add topic configuration under `scripts/<topic>/config/`.
-3. Implement bounded acquisition, cleaning, enrichment, merging, validation, and output workers.
-4. Add an orchestrator using named phase errors and `execute_pipeline_run`.
-5. Publish a canonical CSV only through validated archive-and-save behavior.
-6. Add a server-only reader under `lib/data/`.
-7. Add a client-safe schema under `lib/visualization/moduleSchemas/`.
-8. Add or configure a version 3 question adapter.
-9. Add the API route with POST question handling and the required location and full-table GET helpers.
-10. Add a default question, topic registry entry, documentation route, and any built-in views.
-11. Add mirrored Python tests and frontend contract tests.
-12. Write or finalize the topic guide.
-13. Run the full relevant checks and verify the rendered topic manually.
+1. Decide the source, columns, places, periods, missing-value rules, and what one row means.
+2. Add the topic's settings in `scripts/<topic>/config/`.
+3. Write the functions that download, clean, merge, check, and save the data.
+4. Add a pipeline script that names each phase and uses `execute_pipeline_run`.
+5. Save the dataset with `archive_and_save`, after the checks.
+6. Add a server reader in `lib/data/`.
+7. Add a schema in `lib/visualization/moduleSchemas/`, and register it in `lib/visualization/moduleRegistry.js`.
+8. Add an adapter and an API route.
+9. Add a starting question and an entry in `topicRegistry.js`.
+10. Add pipeline and app tests.
+11. Write the topic specification and the public topic guide.
+12. Run the checks, then look at the finished page.
 
-See [[new-topic-process]] for the working process and templates.
+### Add a chart type
 
-### Add a chart family
-
-1. Add one chart descriptor and capabilities entry to `chartRegistry.js`, declaring its `renderer` (`"plotly"` until the chart's visx workstream lands, per [[chart-renderer-implementation-plan]]).
-2. Define required roles, time contracts, calculations, comparison presentations, color encoding, defaults, limits, and skeleton shape.
-3. Add an observation adapter branch.
-4. Add only the settings the chart consumes.
-5. Confirm topic and inline availability rules.
-6. Add adapter, catalog, readiness, section, export, and visual tests.
-7. Update [[visualization-specification]] and regenerate the settings reference if an approved setting changed.
+1. Add an entry to `chartRegistry.js` with its `renderer`, required roles, time choices, calculations, comparisons, colors, and limits. In the same file, add it to `VISX_CHART_TYPES` and `CAPABILITIES`.
+2. Add a chart model in `lib/visualization/models/`, and list it in `MODEL_BUILDERS` in `index.js`.
+3. Add a visx component, and list it in `VISX_CHARTS` in `ChartRenderer.js`.
+4. Add only the settings that the chart uses.
+5. Check which topics and imported tables can use it.
+6. Add tests for the model, the settings, exports, and the picture.
+7. After a person checks one exported file of each format, add the chart to `SVG_EXPORT_CHART_TYPES`.
+8. Update [[visualization-specification]].
 
 ### Add a setting
 
-A setting needs:
+A setting needs one saved location in `question` or `presentation`, a labeled control, code that uses it, tests, and an entry in `settingsRegistry.js` if more than one part of the app uses it. Decide which charts show it, whether it belongs in Advanced Mode, and what happens to it when the reader changes the chart type.
 
-- one durable owner in `question` or `presentation`;
-- one visible control with an accessible label;
-- a declared standard or advanced mode;
-- a consumer;
-- chart and dataset gates;
-- chart-switch behavior;
-- serialization behavior;
-- tests; and
-- a settings-registry entry when it is cross-layer state.
+### Add a scheduled update
 
-A control with no consumer is not complete.
-
-### Add a scheduled refresh
-
-Use the existing pipeline orchestrator, run-record wrapper, change report, and dataset path. The workflow should install declared dependencies, run the topic pipeline, run relevant tests, detect tracked changes, and create a reviewer-facing change rather than silently publishing unreviewed data.
+Use the topic's existing pipeline script and `change_report.py`. The scheduled job installs the packages, runs the pipeline and its tests, and opens a change for a person to review. It must not publish new data without a review.
 
 ---
 
-## Current Constraints and Follow-Ups
+## Known Limits
 
-These are the important current boundaries:
-
-- Shared map geometry covers California counties, metros, and regions and US states. Cities and jurisdictions have no map.
-- Housing Stress county and region estimates are approximate because PUMAs cross county boundaries.
-- Building Permits deep history depends on its immutable seed because the live source exposes only a rolling window.
-- RHNA Progress stores snapshot history, but the editor currently resolves the latest snapshot instead of offering a static historical picker.
-- Version 1 and spec v2 saved visualization views are unsupported.
-- Some live code still uses legacy `module` identifiers.
-- Quarantined visualization code remains recoverable until its removal ledger records a reviewed decision.
-- The forest plot has no image export yet; it shows a "coming soon" notice. CSV export and embeds work.
-- The project specification remains `Updating` because topics and product capabilities continue to evolve; each section describes current behavior unless explicitly marked historical.
-
----
-
-## Acceptance Checklist
-
-The project is in a healthy state when:
-
-- [ ] Every registered topic has a canonical validated dataset, schema, default question, adapter, API route, tests, and documentation.
-- [ ] Pipeline failures and fallbacks produce structured run records with no absolute machine paths.
-- [ ] Unchanged datasets are not rewritten.
-- [ ] Changed datasets archive the prior canonical file before atomic replacement.
-- [ ] Every production chart uses version 3 questions and observations.
-- [ ] Every registered chart has a renderer adapter and declared capabilities.
-- [ ] Inline and curated data use the same calculation registry.
-- [ ] Archived documents are hidden from the Documents catalog.
-- [ ] Generated palette and settings references are current.
-- [ ] Frontend tests, Python tests, and the production build pass for releases.
-- [ ] Topic-specific caveats remain current in their topic guides.
-
+- Cities have no map shapes.
+- Housing Stress county and region values are approximate, because Census areas cross county lines.
+- Building Permits months before 2024 come only from a saved file.
+- RHNA Progress saves every snapshot, but the editor shows only the latest.
+- The forest plot has no image export. Data export and embeds work.

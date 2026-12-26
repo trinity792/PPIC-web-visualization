@@ -30,6 +30,9 @@
  *   sourceCitations {Object|null} — the topic's { sourceId | "default": citation }
  *                                   map (module schema); without it the raw
  *                                   source ids are shown
+ *   topicNotes   {Array<string>}  — notes the topic adds to this chart
+ *                                   (comparabilityNotes.js), shown before the
+ *                                   reader's own footnote
  *   summary      {string|null}    — written summary, read to screen readers only
  *   legend       {Object|null}    — { entries, position, title, scale? } for ChartKey; drawn
  *                                   only for "top", "right", or "bottom" ("automatic"
@@ -110,6 +113,7 @@ export default function ChartFrame({
   appearance = {},
   observations = [],
   sourceCitations = null,
+  topicNotes = [],
   summary = null,
   legend = null,
   height = null,
@@ -140,7 +144,7 @@ export default function ChartFrame({
   const sizes = resolveTypography(appearance);
   const showSource = showsSourceBox(appearance);
   const sources = showSource ? citeSources(observations, sourceCitations) : [];
-  const footnote = showSource ? shown.footnote : null;
+  const notes = showSource ? [...topicNotes, shown.footnote].filter(Boolean).join(" ") : "";
   const fixedHeight = Number.isFinite(height) && height > 0 ? height : null;
   // A drawing that sizes itself is never handed its own measured height,
   // which would feed back into it.
@@ -234,7 +238,7 @@ export default function ChartFrame({
         {keyPosition === "top" ? null : key}
       </div>
 
-      {sources.length || footnote ? (
+      {sources.length || notes ? (
         <div
           data-frame-part="source"
           style={{
@@ -249,10 +253,10 @@ export default function ChartFrame({
               {` ${sentence(sources.join("; "))}`}
             </p>
           ) : null}
-          {footnote ? (
+          {notes ? (
             <p data-frame-part="notes" className="m-0" style={textStyle(text.source)}>
               <span style={sourceBox.caption}>Notes:</span>
-              {` ${footnote}`}
+              {` ${notes}`}
             </p>
           ) : null}
         </div>

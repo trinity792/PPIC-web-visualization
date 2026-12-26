@@ -1,9 +1,8 @@
 /**
  * LogFilterSidebar.js — module, type, and date filters for the /logs page.
  *
- * Mirrors DocumentFilterSidebar's layout (a "FILTER BY" aside with a Clear
- * action and stacked Select dropdowns) so the logs page matches the documents
- * page. Option lists arrive as props so they stay derived from the run records.
+ * A "FILTER BY" aside with a Clear action and stacked Select dropdowns. Option
+ * lists arrive as props so they stay derived from the run records.
  *
  * Props:
  *   modules    {string[]}   — ["All modules", ...] from getLogModules()
@@ -20,8 +19,8 @@
  *   onClear     {() => void}
  *
  * UI Kit reference:
- *   - Reuses the shared "Select" pattern (matching DocumentFilterSidebar) and the
- *     labeled "Switch" from the UI Kit's Form & Controls "Appearance" toggles.
+ *   - Reuses the shared "Select" pattern and the labeled "Switch" from the UI
+ *     Kit's Form & Controls "Appearance" toggles.
  */
 
 import React from "react";

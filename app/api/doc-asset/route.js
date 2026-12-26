@@ -1,12 +1,12 @@
 /**
- * GET /api/doc-asset?file=<docs-relative path>
+ * GET /api/doc-asset?file=<docs/public-relative path>
  *
- * Serves image assets that live under docs/ (e.g. "reference images/…") so that
- * Obsidian embeds (`![[image.png]]`) render. The path is validated to stay
- * within docs/ to prevent traversal.
+ * Serves image assets that live under docs/public/ so that Obsidian embeds
+ * (`![[image.png]]`) render. The path is validated to stay within docs/public/,
+ * which prevents traversal and keeps repo-only images off the website.
  *
  * Data sources:
- *   - image files under docs/ (via lib/docs/documents.js guard)
+ *   - image files under docs/public/ (via lib/docs/documents.js guard)
  */
 
 import fs from "node:fs";

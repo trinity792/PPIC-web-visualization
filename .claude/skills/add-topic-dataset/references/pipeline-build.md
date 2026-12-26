@@ -1,8 +1,6 @@
 # Pipeline Build Recipe
 
-The technical recipe for Stage 3 (build) and Stage 4 (prove it works) of Mode A, and for any code fix in Mode B. The researcher doesn't see this work, so hold yourself to the standard a developer or programmer will review it against.
-
-**Contents:** 1 Read first · 2 Names · 3 Folder layout · 4 Reuse before writing · 5 Data contract · 6 Orchestrator and phases · 7 Validation · 8 Saving, history, and idempotency · 9 Tests · 10 Commands · 11 Specification · 12 Hand-off items
+Use this reference to build and verify a new pipeline in Stages 3 and 4. For a refresh that needs code changes, use the sections for the affected phases and tests.
 
 ---
 
@@ -11,13 +9,13 @@ The technical recipe for Stage 3 (build) and Stage 4 (prove it works) of Mode A,
 | Read | Why |
 |---|---|
 | `docs/agent/python-skill.md` | File header, section banners, and docstring rules every `.py` file must follow, including the `Test file:` line in each function docstring |
-| `docs/specifications/projectSpec.md` → "Data Pipeline Architecture", "Data Contracts" | The shared rules this pipeline must obey |
+| `docs/specifications/projectSpec.md` → "Data Pipeline Architecture", "Required Format for Datasets" | The shared rules this pipeline must obey |
 | `scripts/orchestrators/rhna_progress_pipeline.py` and `scripts/rhna_progress/` | **The model to copy.** It was built specification → tests → code |
-| `docs/specifications/rhna-progress-report-topic-specification.md` | The model for the topic specification |
+| `docs/specifications/topics/rhna-progress-report-topic-specification.md` | Example of a topic data contract and validation rules |
 | `scripts/building_permits/` | Predictable sources: probing backward for the newest period, plus a rolling window backed by a history file |
 | `scripts/pophousing/` or `scripts/projections/` acquisition | Findable sources discovered from a landing page |
 
-Copy the *patterns*, not the code. Each topic's cleaning is specific to its source.
+Reuse the shared structure. Implement cleaning rules for the actual source.
 
 ---
 
@@ -64,7 +62,7 @@ scripts/<topic_snake>/
     └── finalize_dataset.py      column order and dtypes, plus write via archive_and_save
 ```
 
-**Workers** do one bounded job, take explicit inputs, and return data. **Only the orchestrator** decides sequence, fallback, and what blocks a save. Don't let a worker quietly take over another phase's job (for example, a downloader that also cleans).
+Give each worker one task with explicit inputs and outputs. Keep phase order, fallback selection, and the decision to save in the orchestrator.
 
 ---
 
@@ -84,11 +82,11 @@ Search `scripts/shared/` before writing any helper. Use these where they fit:
 | Run records for the Logs page | `scripts/shared/logging/run_records.py` → `execute_pipeline_run()` |
 | Log lines | `scripts/shared/logging/pipeline_logging.py` → `log_message()` |
 
-**Do not modify shared code**, `lib/config.py`, `lib/pophousing_config.py`, or other topics. If a shared helper almost fits, write a small topic-local helper and record a "needs a developer or programmer" item suggesting the shared change. Do the same for any new pip dependency: stop, design around it if you can, and record it. Use the HTTP and parsing libraries already in `web-viz-venv`.
+Keep new helpers local to the topic. Use the HTTP and parsing libraries in `web-viz-venv`. Record any required shared configuration, shared helper, or dependency change for developer review.
 
 ---
 
-## 5. Data contract (`schemas.py`)
+## 5. Required format (`schemas.py`)
 
 The approved dataset plan is the input. Turn it into code.
 
@@ -124,9 +122,9 @@ Copy the structure of `rhna_progress_pipeline.py`:
 - A **manual file** *is* raw, so it goes through cleaning and validation like a live download.
 - If all three rungs fail, raise a clear error that names every rung that was tried.
 
-**Return a summary dict** with at least `dataframe`, `new_data`, `source_failed`, `source_used_manual`, `output_path` (None when unchanged), `row_count`, and `revisions`. `execute_pipeline_run` marks a run "recovered" instead of "success" only when a truthy key matches `FALLBACK_FLAG_PATTERN` in `run_records.py`: keys ending in `_failed` or `used_manual`. Check that pattern before inventing a new flag name. A fallback flag it doesn't recognize would make a manual-file or last-saved run look like a clean success on the Logs page.
+Return a summary with `dataframe`, `new_data`, `source_failed`, `source_used_manual`, `output_path`, `row_count`, and `revisions`. Use `None` for the output path when the table stays unchanged. The Logs page marks recovery when a true flag matches `FALLBACK_FLAG_PATTERN` in `run_records.py`. Use the recognized flag names.
 
-**Make it automation-ready.** It must run with no arguments and no prompts, and need nothing a scheduled job wouldn't have.
+Make the pipeline run without arguments or prompts so a developer can schedule it.
 
 ---
 
@@ -167,7 +165,7 @@ Never relax a check to make real data pass. If real data fails a check, either t
 
 ## 9. Tests
 
-**Specification → tests → code.** Write each worker's tests from the specification before writing the worker. Then write code until they pass.
+Write each worker’s tests from the approved specification before implementing it.
 
 - **Layout:** mirror the package under `scripts/unit_tests/<topic_snake>/` (`config/`, `acquisition/`, `cleaning/`, … each with `__init__.py`), with shared synthetic frames in `helpers.py` like RHNA's. The orchestrator test goes in `scripts/unit_tests/orchestrators/test_<topic_snake>_pipeline.py`.
 - **No network.** An autouse fixture in `scripts/unit_tests/conftest.py` makes `requests.get` and `requests.post` raise. Mock at the downloader or `fetch_response` boundary. (Using the shared HTTP helpers keeps you inside that guard. A different HTTP library would slip past it, which is one more reason not to add one.)
@@ -193,16 +191,13 @@ web-viz-venv/bin/ruff check scripts/<topic_snake>/ scripts/orchestrators/<topic_
 web-viz-venv/bin/python -m scripts.orchestrators.<topic_snake>_pipeline   # real run against live sources
 ```
 
-Each real run appends a record to `logs/pipeline-runs.jsonl` (gitignored), which feeds the `/logs` page. Read it to confirm the run's severity and that its paths are repo-relative. Record the test counts (passed/failed) for the hand-off. Never report a result you didn't see.
+Read the new record in `logs/pipeline-runs.jsonl`. Confirm the severity and that paths are relative to the repository root. Record test counts, warnings, failures, and skipped checks for handoff.
 
 ---
 
 ## 11. Specification
 
-Extend the Checkpoint 1 draft in `docs/specifications/<topic-slug>-topic-specification.md` into a full topic specification. Follow the RHNA specification's two halves:
-
-- **Plain-language half:** Topic Summary, Data Contract (every column: meaning, units, dtype, allowed values, missing rules), Sources (with link-stability class and cadence), How the Pipeline Runs, Updating this topic (Hand-delivered sources only), Caveats.
-- **Programmer Reference:** one section per folder listing each function's job, inputs, outputs, and test file. Add Validation (hard vs. soft, with reasons), Flagged Issues and Fragilities, Source Facts and Design Decisions (including every judgment call the researcher made and why), and Open Items.
+Extend the Checkpoint 1 draft in `docs/specifications/topics/<topic-slug>-topic-specification.md` into a full topic specification. Use `docs/agent/agent-assets/topic-specification-template.md`. Document the contract, processing steps, shared dependencies, and downstream consumers. For each worker, give its file, inputs, outputs, and test path. Record validation rules, known source issues, researcher decisions, and open items.
 
 Write it before the tests, and keep it in sync as the code settles. Keep `Status: Draft` and update `Last Updated` on each substantive change. A developer or programmer moves it to `Updating` or `Finalized` after review.
 

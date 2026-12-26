@@ -16,7 +16,8 @@
  *   3. a serialized single chart config (deserialize)
  *
  * Props:
- *   viewId         {string|null} — saved-view id or serialized deep link
+ *   viewId         {string|null} — saved-view id or serialized deep link, already
+ *                                  URL-decoded
  *   hasBuiltInView {boolean}     — the initial config already IS this view, so
  *                                  hydrating again would be a no-op overwrite
  *
@@ -63,15 +64,16 @@ export default function ViewHydrator({ viewId, hasBuiltInView = false }) {
         else dispatch({ type: "LOAD_VIEW", config: local });
         return;
       }
-      const decoded = decodeURIComponent(viewId);
+      // `viewId` arrives decoded: Next.js decodes the page address. Decoding it
+      // again fails on a "%" inside the view, as in "Number Over 30%".
       // Multi-chart embeds carry the whole workspace; single views carry one
       // config. deserializeWorkspace returns null for the single-config shape.
-      const workspace = deserializeWorkspace(decoded, schema);
+      const workspace = deserializeWorkspace(viewId, schema);
       if (workspace) {
         dispatch({ type: "LOAD_WORKSPACE", workspace });
         return;
       }
-      const imported = deserialize(decoded, schema);
+      const imported = deserialize(viewId, schema);
       if (isRejectedView(imported)) decline(imported.message);
       else dispatch({ type: "LOAD_VIEW", config: imported });
     } catch (error) {

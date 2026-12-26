@@ -1,6 +1,6 @@
 ---
 name: changelog-entry
-description: How to add an entry to the /logs Changelog tab. Use when asked to update the changelog or log a change.
+description: "Use this skill when asked to add or update an entry on the /logs Changelog tab for a commit."
 ---
 
-Read `docs/agent/changelog-updater-skill.md` from the repository root and follow it.
+Read `docs/agent/changelog-updater-skill.md` from the repository root and follow its workflow.

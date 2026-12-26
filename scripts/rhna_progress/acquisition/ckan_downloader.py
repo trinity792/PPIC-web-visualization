@@ -137,7 +137,7 @@ def download_changed_cycles(cycle_resources, latest_snapshot_by_cycle, paths):
 
 
 def refresh_codebooks_and_details(resources, package_meta, paths):
-    """Download the current DOCX dictionaries to docs/Codebooks and write/update data/details/RHNAInfo.json (coverage, cadence, granularity, last module refresh). Test file: scripts/unit_tests/rhna_progress/acquisition/test_ckan_downloader.py"""
+    """Save the DOCX dictionaries to docs/references/codebooks and write/update data/details/RHNAInfo.json (coverage, cadence, granularity, last module refresh). Test file: scripts/unit_tests/rhna_progress/acquisition/test_ckan_downloader.py"""
     config = get_source_config()
     headers = config["request_headers"]
     timeout = config["timeout"]

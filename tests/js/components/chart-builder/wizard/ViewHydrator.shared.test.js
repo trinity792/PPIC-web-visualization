@@ -45,7 +45,7 @@ describe("shared ViewHydrator", () => {
   it("hydrates a serialized workspace through LOAD_WORKSPACE", async () => {
     const workspace = { layout: "1x2", charts: [] };
     state.deserializeWorkspace.mockReturnValue(workspace);
-    render(<ViewHydrator viewId={encodeURIComponent("workspace")} />);
+    render(<ViewHydrator viewId="workspace" />);
     await waitFor(() =>
       expect(state.dispatch).toHaveBeenCalledWith({
         type: "LOAD_WORKSPACE",
@@ -57,7 +57,7 @@ describe("shared ViewHydrator", () => {
   it("falls back to a serialized single-view deep link", async () => {
     const imported = { module: "widgets", chartType: "line" };
     state.deserialize.mockReturnValue(imported);
-    render(<ViewHydrator viewId={encodeURIComponent("single-view")} />);
+    render(<ViewHydrator viewId="single-view" />);
     await waitFor(() =>
       expect(state.dispatch).toHaveBeenCalledWith({
         type: "LOAD_VIEW",
@@ -72,7 +72,7 @@ describe("shared ViewHydrator", () => {
     // dispatching it would hand the store a rejection object to render.
     const declined = { ok: false, reason: "unsupported-version", message: "Too old." };
     state.deserialize.mockReturnValue(declined);
-    render(<ViewHydrator viewId={encodeURIComponent("old-link")} />);
+    render(<ViewHydrator viewId="old-link" />);
     await waitFor(() =>
       expect(state.logEditorEvent).toHaveBeenCalledWith(
         expect.objectContaining({ severity: "error", detail: "Too old." }),
@@ -87,6 +87,19 @@ describe("shared ViewHydrator", () => {
     render(<ViewHydrator viewId="local-old" />);
     await waitFor(() => expect(state.logEditorEvent).toHaveBeenCalled());
     expect(state.dispatch).not.toHaveBeenCalled();
+  });
+
+  // Next.js has already decoded the address, so a "%" here is part of the view.
+  it("reads a view whose measure name has a percent sign as it is", async () => {
+    const workspace = { layout: "1x1", charts: [] };
+    const view = JSON.stringify({ measureId: "Number Over 30%", title: "50%25" });
+    state.deserializeWorkspace.mockReturnValue(workspace);
+    render(<ViewHydrator viewId={view} />);
+    await waitFor(() =>
+      expect(state.dispatch).toHaveBeenCalledWith({ type: "LOAD_WORKSPACE", workspace }),
+    );
+    expect(state.deserializeWorkspace).toHaveBeenCalledWith(view, { id: "widgets" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("does not overwrite a built-in view already used as initial config", () => {

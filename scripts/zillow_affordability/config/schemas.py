@@ -2,7 +2,7 @@
 schemas.py — the data contract for the Zillow Housing Affordability table: columns, grain, vocabularies, expected places, and check settings.
 
 Data sources:
-    - docs/specifications/zillow-affordability-topic-specification.md — the approved contract this mirrors
+    - docs/specifications/topics/zillow-affordability-topic-specification.md — the approved contract this mirrors
 
 Outputs:
     - dict — schema settings consumed by cleaning, validation, merging, and output

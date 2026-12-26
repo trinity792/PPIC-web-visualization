@@ -1,6 +1,6 @@
 ---
 name: implementation-plan
-description: How to write an implementation plan here: workstreams, diagnosis, and the tests section. Use when the request is for a plan that someone else, or another model, will build from.
+description: "Use this skill to write a plan for another contributor to implement. It covers verified causes, work order, compatibility, and test cases."
 ---
 
-Read `docs/agent/implementation-plan-skill.md` from the repository root and follow it.
+Read `docs/agent/implementation-plan-skill.md` from the repository root and follow its workflow.

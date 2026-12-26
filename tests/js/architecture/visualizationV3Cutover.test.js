@@ -25,7 +25,7 @@ const root = process.cwd();
 const TRASH = path.join(root, ".trash/visualization-backend");
 const CHANGELOG = path.join(
   root,
-  "docs/refractor-guide/visualization-backend-removal-changelog.md",
+  "docs/archive/visualization-backend-removal-changelog.md",
 );
 
 function walk(directory) {

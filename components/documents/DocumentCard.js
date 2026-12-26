@@ -3,7 +3,6 @@
  *
  * Props:
  *   doc {Object} — normalized document from lib/docs/documents.js
- *   variant {string} — "default" or the smaller "compact" plan preview
  *
  * Data sources:
  *   - Via props from DocumentsBrowser
@@ -15,45 +14,13 @@
 import React from "react";
 import Link from "next/link";
 
-import {
-  Bot,
-  BookMarked,
-  BookOpen,
-  FileCog,
-  FileSearch,
-  FileText,
-  FlaskConical,
-  ListChecks,
-  MessageSquareText,
-  NotebookPen,
-  NotepadText,
-  Save,
-  ScrollText,
-  Workflow,
-  Wrench,
-} from "lucide-react";
+import { BookOpen, FileText, MessageSquareText, ScrollText } from "lucide-react";
 
 import { DOCUMENT_PAGE_COLORS } from "@/lib/constants";
 import { docTypeStyle } from "@/lib/docs/docTypeStyles";
 
 // Resolve lucide icon names from docTypeStyles into components.
-const ICONS = {
-  Bot,
-  BookMarked,
-  BookOpen,
-  FileCog,
-  FileSearch,
-  FileText,
-  FlaskConical,
-  ListChecks,
-  MessageSquareText,
-  NotebookPen,
-  NotepadText,
-  Save,
-  ScrollText,
-  Workflow,
-  Wrench,
-};
+const ICONS = { BookOpen, FileText, MessageSquareText, ScrollText };
 
 function formatDate(doc) {
   if (doc.publishedISO) {
@@ -67,38 +34,35 @@ function formatDate(doc) {
   return doc.publishedRaw || "";
 }
 
-export function DocumentCard({ doc, variant = "default" }) {
+export function DocumentCard({ doc }) {
   const style = docTypeStyle(doc.type);
   const Icon = ICONS[style.icon] || FileText;
   const published = formatDate(doc);
-  const isCompact = variant === "compact";
 
   return (
     <Link
       href={`/documents/${doc.slug}`}
-      className={`group flex overflow-hidden rounded-2xl border bg-background font-sans text-foreground transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ppic-brand motion-reduce:transition-none ${
-        isCompact ? "min-h-32" : "min-h-40 lg:min-h-42"
-      }`}
+      className="group flex min-h-40 overflow-hidden rounded-2xl border bg-background font-sans text-foreground transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ppic-brand motion-reduce:transition-none"
       style={{ borderColor: DOCUMENT_PAGE_COLORS.cardBorder }}
     >
       <div
-        className={`flex shrink-0 items-center justify-center ${isCompact ? "w-[26%]" : "w-[17%]"}`}
+        className="flex w-1/5 shrink-0 items-center justify-center"
         style={{ background: style.bg, color: style.fg }}
         aria-hidden="true"
       >
         <Icon className="h-auto w-1/4 max-w-14" />
       </div>
-      <div className={`min-w-0 flex-1 py-4 ${isCompact ? "px-5 lg:px-6" : "px-5 lg:px-8"}`}>
+      <div className="min-w-0 flex-1 px-5 py-4 lg:px-6">
         {published ? (
-          <time dateTime={doc.publishedISO || undefined} className={`block font-proxima font-bold ${isCompact ? "text-[11px]" : "text-[13px]"}`}>
+          <time dateTime={doc.publishedISO || undefined} className="block font-proxima text-[13px] font-bold">
             {published}
           </time>
         ) : null}
-        <h3 className={`mt-2 line-clamp-2 font-serif font-regular leading-tight ${isCompact ? "text-lg" : "text-xl"}`}>
+        <h3 className="mt-2 line-clamp-2 font-serif text-xl font-regular leading-tight">
           {doc.title}
         </h3>
         {doc.summary ? (
-          <p className={`mt-2 line-clamp-2 font-proxima leading-relaxed ${isCompact ? "text-xs" : "text-sm"}`}>
+          <p className="mt-2 line-clamp-2 font-proxima text-sm leading-relaxed">
             {doc.summary}
           </p>
         ) : null}

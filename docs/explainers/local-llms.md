@@ -73,4 +73,4 @@ Before adoption:
 5. Review the model license and the runtime's telemetry and update behavior.
 6. Document who patches, monitors, backs up, and retires the system.
 
-See [[AI Comparison Guide]] for the broader provider and workflow comparison.
+See [[AI-comparison-guide|AI Comparison Guide]] for the broader provider and workflow comparison.

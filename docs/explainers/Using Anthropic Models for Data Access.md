@@ -2,357 +2,251 @@
 Topic: AI
 Content Type: explainer
 pinned: false
-description: "A durable guide to configuring Claude for repeatable web research, data comparison, and auditable results with project instructions and task skills."
+description: "Shows researchers how to set up Claude for repeated data collection so that every value can be checked: project instructions, a skill, checks by script, and human review."
 Date Published: August 25, 2026
-Last Updated: 09/18/2026 - 02:29 PM
-Footnote: Research, outline, and original draft written by Trinity Jones. GPT 5.6 Sol used for editing
-Status: Finalized
+Last Updated: 12/26/2026 - 01:25 PM
+Footnote: Research, outline, and original draft written by Trinity Jones. Edited by GPT 5.6 Sol, then revised by Claude Opus 5.6 to follow the Agent Skills best practices.
+Status: Updating
 ---
 
-# Using Claude for Repeatable Data Access
+# Using Anthropic Models for Data Access
 
-> [!warning] Product details change
-> Claude product surfaces, model names, prices, and limits change more quickly than the workflow in this guide. Confirm current capabilities in Anthropic's product documentation and use [Anthropic's system cards](https://www.anthropic.com/system-cards) when a model-specific decision matters.
+Claude can check web pages, collect values, and report what changed. It can also make mistakes that look correct. This guide shows how to set up repeated data collection so that you can check every result.
 
-## Executive Summary
+The example is a weekly check of deadlines and eligibility rules on eight state grant program pages.
 
-An AI agent needs clear operating instructions for repeated data access work. It also needs a consistent way to record results. Together, these controls make the work easier to review and repeat.
+---
 
-Two project files provide the operating instructions. `AGENTS.md` defines the project goal, boundaries, and approval requirements. `CLAUDE.md` tells Claude how to apply those project rules. A separate skill file, `changelog.md`, defines how the agent records findings and file changes. The agent reads the project instructions at the start of a session. It reads the skill when the skill's trigger applies.
+## What Can Go Wrong
 
-The appendix compares Claude.ai, Claude Code, and Claude Cowork. It also compares the Opus and Sonnet model roles and explains how to preserve that selection rule when release names change. The appendix provides writing rules for Markdown and Python files.
-
-| Section | What it covers |
+| Problem | What reduces it |
 |---|---|
-| The changelog.md skill file | Its purpose, trigger, rules, template, and an example |
-| AGENTS.md and CLAUDE.md | How the two files define project instructions for an agent |
-| Appendix | Claude products, model roles, selection criteria, and supporting writing rules |
+| Claude reports a value that is not on the page | Require a quote and a link for every value. Compare the quote with the saved page by script. |
+| Claude does the task differently each time | Write the steps in a skill, and use a script for steps that must not vary. |
+| A page changes its layout, and the wrong value is collected | Tell Claude to stop and report the change. Check values against an expected format. |
+| Claude cannot open a page and uses an old value | Record the time of each download. Require "not available" instead of a guess. |
+| Nobody can tell what was checked | Write a record of every run. |
+
+None of these removes the need for a person to check important values against the source.
 
 ---
 
-## The changelog.md skill file
+## How the Pieces Fit Together
 
-A skill file contains instructions for a specific type of task. Frontmatter is a metadata block at the top of the file. It gives the skill name and its trigger conditions. These fields help people and agents decide when the skill applies. The `changelog.md` skill makes the work auditable. It tells the agent how to record its checks, findings, and changes for each task.
+| Piece | What it holds | When Claude reads it |
+|---|---|---|
+| `AGENTS.md` | Rules for the whole project: the goal, the limits, and what needs approval | At the start of every session |
+| `CLAUDE.md` | One line that loads `AGENTS.md`, and anything only Claude needs | At the start of every session |
+| A skill | Steps for one type of task | When the task matches the skill's description |
+| A script | Work that must be the same every time, such as downloading and comparing | When the skill says to run it |
+| A changelog | What was checked, found, and changed | Written during every run |
 
-### Template
+A **skill** is a folder with a file named `SKILL.md`. In Claude Code, put it in `.claude/skills/`:
 
-```markdown
----
-name: changelog
-description: >
-  Creates an audit record for each task. Use this skill before you check a source or edit a project file. Use the same changelog file for the entire task. Triggers include: "log this," "start a changelog," "record this finding," and "record this edit." The skill also applies to any task that checks a source or changes a project file.
----
-
-# changelog.md
-
-## Purpose
-
-[Explain what evidence a reviewer needs to verify the findings or untracked file changes.]
-
-## Task
-
-Create one changelog file for each task. Use the path `changelogs/YYYY-MM-DD-<task-slug>.md`. Open the file before the first action.
-
-- `## Scope` — state what the task includes and excludes
-- `## Findings` — use one subsection for each source and quote the previous and new values
-- `## Untracked changes` — quote changes to files that have no version control
-- `## Tracked changes` — give a one-line summary for each version-controlled file
-- `## Verification` — state which checks you completed
-- `## Deferred` — identify incomplete work and its tracking location
-
-Omit an empty section, but always include `## Verification`.
-
-## Trigger
-
-Open the changelog before you check the first source or change the first file. Use this skill for every applicable task, even when you expect no findings.
-
-## Boundaries
-
-Quote only the changed content. Do not quote the complete page or file. Remove sensitive information from each quote. For a credential, record the key name but not the value. Give a one-line summary for each version-controlled file. Do not combine separate tasks in one changelog.
-
+```text
+grant-monitor/
+├── AGENTS.md
+├── CLAUDE.md
+├── sources.csv
+├── snapshots/
+├── changelogs/
+├── tests/
+└── .claude/skills/grant-check/
+    ├── SKILL.md
+    ├── scripts/check_sources.py
+    ├── scripts/validate_findings.py
+    └── assets/changelog-template.md
 ```
 
-### Example
+---
 
-The following example tracks application deadlines and eligibility rules on state grant program pages.
+## Write a Good Skill
+
+These rules come from the [Agent Skills best practices](https://agentskills.io/skill-creation/best-practices). Read that page before you write your first skill.
+
+1. **Start from a real task.** Do the task with Claude once. Write down the steps that worked and every correction you made. A skill that Claude writes from general knowledge is usually too vague.
+2. **Include only what Claude would get wrong without it.** Leave out general advice. Keep facts about your sources, files, and rules.
+3. **Cover one task.** A skill that does too much is used at the wrong time.
+4. **Give one default method.** Name another only for a case where the default fails.
+5. **Be exact where a mistake is costly.** Give the exact command for a step that must not vary. Explain the goal for a step that needs judgment.
+6. **List the traps.** Add a "Gotchas" section with facts that Claude cannot guess. When you correct Claude, add the correction there.
+7. **Show the output format.** A template works better than a description.
+8. **Add a check that must pass.** Claude does the work, runs the check, corrects problems, and repeats until it passes.
+9. **Keep it short.** The advice is fewer than 500 lines and 5,000 tokens. Move long material to other files, and say when to read each one.
+
+The description at the top of the file decides when Claude uses the skill. Say what the skill does and when to use it, in the words you would use to ask for the task.
+
+---
+
+## Example Skill
+
+Save this as `.claude/skills/grant-check/SKILL.md`:
 
 ```markdown
 ---
-name: changelog
-description: >
-  Creates an audit record for the grant program monitor. Use this skill before you check a program page or edit sources.csv. Triggers include: "log this," "start a changelog," "record this finding," and each check_sources.py run.
+name: grant-check
+description: Checks state grant program pages for changes to deadlines and eligibility rules, and records the results. Use when asked to check grant programs, run the weekly check, or look for deadline changes.
 ---
 
-# changelog.md
+# Grant program check
 
-## Purpose
+Copy this list and mark each step when it is done:
 
-An unrecorded deadline change can create false confidence in the stored data. This skill creates a reviewable record for each task. The record covers findings and changes to `sources.csv`. A program officer can verify the work without repeating it.
+- [ ] 1. Create the changelog from `.claude/skills/grant-check/assets/changelog-template.md`. Save it as `changelogs/YYYY-MM-DD-grant-check.md`.
+- [ ] 2. Run `python .claude/skills/grant-check/scripts/check_sources.py`. It downloads each page and lists the differences from the last snapshot.
+- [ ] 3. For each difference, open the saved page. Copy the exact words that show the new value.
+- [ ] 4. Write each finding in the changelog, with the link and download time.
+- [ ] 5. Run `python .claude/skills/grant-check/scripts/validate_findings.py`. If it reports a problem, correct the finding and run it again. Continue only when it passes. Write the result under "Checks".
+- [ ] 6. List every value that a person must confirm. Do not edit `sources.csv` until they do.
 
-## Task
+## Gotchas
 
-Create one changelog file for each task. Use the path `changelogs/YYYY-MM-DD-<task-slug>.md`. Open the file before you check the first program.
+- The housing department posts new deadlines in a banner. The table below it can be out of date. Use the banner, and report the conflict.
+- "Open until funds are exhausted" is a valid deadline. Do not replace it with a date.
+- A page that asks for a login returns a normal response. If the program name is not on the page, report the page as not available.
 
-- `## Scope` — identify the programs in the run
-- `## Findings` — use one subsection for each program and quote the previous and new values
-- `## Untracked changes` — quote changes to `sources.csv`
-- `## Tracked changes` — give a one-line summary of each script change
-- `## Verification` — identify the programs checked against the live pages
-- `## Deferred` — identify incomplete checks and explain the reason
+## If a value is missing or unclear
 
-## Trigger
+Write `not available` and give the reason. Never estimate a value or copy it from the last snapshot.
 
-Open the changelog before you run `check_sources.py`. Use this skill even when you expect no findings.
-
-## Boundaries
-
-Remove contact email addresses and phone numbers from quoted content. Give a one-line summary for a version-controlled file such as `check_sources.py`. Do not combine checks from separate weeks in one changelog.
+If a page has a new layout, stop and report it.
 ```
 
-The changelog for one weekly run can contain the following information:
+The two scripts are short programs that you or Claude write and test once:
+
+- **`check_sources.py`** downloads the pages, saves them, and compares them with the last snapshot.
+- **`validate_findings.py`** confirms that each "Before" quote is in the last snapshot and each "Now" quote is in the new one. It also confirms that each finding has a link and time, and that each deadline is a real date or an allowed phrase, such as "Open until funds are exhausted."
+
+`sources.csv` lists each program, its link, and the fields to check. The first run has no earlier snapshot to compare with, so it only saves the pages. Check those values by hand.
+
+A matching quote shows that the words are on the page. It does not show that they belong to the right program or are current.
+
+### Changelog template
+
+Save this as `.claude/skills/grant-check/assets/changelog-template.md`:
 
 ```markdown
----
-title: 2026-08-25 Weekly Grant Program Check
-description: "Weekly check of eight state grant program pages for deadline and eligibility changes."
-date: 2026-08-25
----
-
-# 2026-08-25 Weekly Grant Program Check
+# [Date] Grant program check
 
 ## Scope
 
-The run covered all eight programs in `sources.csv`. It checked only the deadline and eligibility fields.
+[Programs and fields checked]
 
 ## Findings
 
-### California Housing and Community Development, Multifamily Housing Program
+### [Program name]
 
-**Was:** "Applications due September 30, 2026"
-**Now:** "Applications due October 15, 2026"
-**Why:** The agent verified the new deadline on the live program page. The agent did not use the cached snapshot.
+- **Before:** "[exact words from the last snapshot]"
+- **Now:** "[exact words from the page]"
+- **Source:** [link], downloaded [date and time]
+- **Confirmed by a person:** no
 
-### Remaining seven programs
+## No change
 
-No change from the prior snapshot.
+[Programs with no difference]
 
-## Untracked changes
+## Not available
 
-### `sources.csv`
+[Programs that could not be checked, and why]
 
-**Was:** "CA Housing and Community Development, Multifamily Housing Program, checked monthly"
-**Now:** "CA Housing and Community Development, Multifamily Housing Program, checked weekly"
-**Why:** The deadline changed twice in one month. A monthly check did not detect the first change.
+## Checks
 
-## Verification
+- **Model:** [name]
+- **Result of `validate_findings.py`:** [passed or failed]
+```
 
-The agent checked all eight programs against the live pages. The agent did not use cached pages for verification. A second review of the live page confirmed the deadline change.
+A finished entry looks like this:
 
-## Deferred
+```markdown
+### Multifamily Housing Program
 
-None.
+- **Before:** "Applications due September 30, 2026"
+- **Now:** "Applications due October 15, 2026"
+- **Source:** [program page link], downloaded August 25, 2026, 9:04 AM
+- **Confirmed by a person:** yes, program officer
 ```
 
 ---
 
-## AGENTS.md and CLAUDE.md
+## Example Project Instructions
 
-`AGENTS.md` and `CLAUDE.md` contain project-level instructions. These instructions apply throughout a session. A skill such as `changelog.md` applies only when its trigger conditions are present. Use `AGENTS.md` for rules that must work across different AI tools. Use `CLAUDE.md` for Claude-specific instructions. Claude Code reads `CLAUDE.md` automatically, but it does not read `AGENTS.md` by default. Therefore, keep `CLAUDE.md` short and use it to direct Claude Code to `AGENTS.md`.
-
-### Template
-
-#### AGENTS.md
+Save this as `AGENTS.md`. Other AI tools can read it too.
 
 ```markdown
 # AGENTS.md
 
 ## Goal
 
-This project uses an AI agent for repeated research. The agent collects specified data from an approved list of web sources. It compares the new data with the last confirmed values and reports changes. The output includes the current data and an audit record. The record states what the agent checked, when it checked it, and what it found.
-
-## Tech stack
-
-- **Sources:** [the monitored sites, pages, or APIs]
-- **Retrieval:** [the retrieval method, such as a Python script, browser automation, or a manual procedure]
-- **Comparison:** [the rule that defines a change, such as a comparison with a saved snapshot]
-- **Output:** [the output locations, such as one snapshot per source and one changelog per task]
-
-## Workspace
-
-- `[project-folder]/` — the project root for all work
+Check the state grant programs in `sources.csv` for changes to deadlines and eligibility rules. Every reported value must have a quote, a link, and a download time.
 
 ## Commands
 
-- `[command]` — run one comparison
-- `[command]` — run the validation checks
+- `python -m pytest`: test the scripts
 
-## Boundaries
+## Always
 
-**Always:**
-- Record the source URL and the retrieval timestamp for every value pulled
-- Report an unreachable source, a paywall, or a structure change
-- Record each result that a person must review as specified in `changelog.md`
-  - If `changelog.md` does not exist, stop and ask the user for it
+- Report a page that cannot be opened or has a new layout.
+- Keep the previous snapshot when you save a new one.
 
-**Ask first:**
-- Adding a new source to monitor
-- Changing the definition of a change or a significant result
-- Removing or archiving a source that is no longer tracked
+## Ask first
 
-**Never:**
-- Scrape content behind a login or paywall without explicit authorization
-- Store personal data or data that the task does not require
-- Overwrite a snapshot unless the previous version remains available
-- Invent or estimate a value that the agent could not retrieve
+- Add or remove a program.
+- Change what counts as a change.
+- Edit `sources.csv`.
 
-## Uncertainty
+## Never
 
-Mark each low-confidence finding as unconfirmed. If a source structure changes, determine whether the extraction logic still applies. If it does not apply, stop and ask for instructions. Do not guess a solution. Give a confidence value from 0 to 100 percent and explain the value.
-
-## Context
-
-- `[source-list file]` — the tracked sources and their locations
-- `changelog.md` — the instructions for recording findings
+- Collect data behind a login or paywall without permission.
+- Save personal information, such as contact names and email addresses.
+- Report a value that you could not find on the page.
 ```
 
-#### CLAUDE.md
+Save this as `CLAUDE.md`. The `@` tells Claude Code to load the other file:
 
 ```markdown
-# CLAUDE.md
-
-## Commands
-
-- `[command]` — run one comparison
-- `[command]` — run the validation checks
-
-## Workflow
-
-Review and report changes. Do not act on a change unless the task requires the action. Process one source at a time. Ask for approval before you change multiple sources. Follow `changelog.md`. Open the changelog before you check the first source or change the first file.
-
-## Project context
-
-- Read `AGENTS.md` for the project goal, defaults, and boundaries
-- Read `[source-list file]` for the tracked sources and their locations
-- Read `changelog.md` before you start a task
-
-## Permissions
-
-- List project files without approval
-- Run an existing comparison or validation check without approval
-- Ask for approval before you add a source, change the tracked data, or work outside the defined scope
+@AGENTS.md
 ```
 
-### Example
-
-The following `AGENTS.md` and `CLAUDE.md` files continue the grant program example.
-
-#### AGENTS.md
-
-```markdown
-# AGENTS.md
-
-## Goal
-
-This project monitors an approved list of state grant program pages. It reports changes to application deadlines and eligibility rules. The output includes one snapshot for each program and a reviewable change record. The record includes the change date and the agent's confidence value.
-
-## Tech stack
-
-- **Sources:** eight state grant program pages in `sources.csv`
-- **Retrieval:** a Python script that uses `requests` and `BeautifulSoup`
-- **Comparison:** a field comparison with the last saved snapshot in `snapshots/`
-- **Output:** one updated snapshot for each program and one task changelog in `changelogs/`
-
-## Workspace
-
-- `grant-monitor/` — the project root for all work
-
-## Commands
-
-- `python check_sources.py` — compare all sources
-- `python -m pytest` — test the comparison logic
-
-## Defaults
-
-Retrieve only the required deadline and eligibility fields. Do not retrieve the complete page. Use the existing snapshot format when you add a program. If the scope is not clear, list the programs before you start the run.
-
-## Boundaries
-
-**Always:**
-- Record the source URL and retrieval timestamp for every value pulled
-- Report an unreachable page or a page structure change
-- Confirm that the source permits automated access before you add it
-- Add a changelog entry for each result that requires review
-
-**Ask first:**
-- Adding a new program to track
-- Changing the definition of a significant deadline or eligibility change
-- Removing a program that is no longer active
-
-**Never:**
-- Scrape a page that requires a login without authorization
-- Overwrite a snapshot unless the previous version remains available
-- Report a deadline or rule that the agent could not retrieve
-
-## Uncertainty
-
-Mark a low-confidence value, such as an unclear date, as unconfirmed. Do not guess. If a page layout change makes the extraction logic invalid, stop and ask for instructions.
-
-## Context
-
-- `sources.csv` — the tracked programs and their URLs
-- `changelog.md` — the instructions for recording findings
-```
-
-#### CLAUDE.md
-
-```markdown
-# CLAUDE.md
-
-## Commands
-
-- `python check_sources.py` — run one comparison
-- `python -m pytest` — run the tests
-
-## Workflow
-
-Review and report deadline or eligibility changes. Do not act on a change unless the task requires the action. Process one program at a time. Ask for approval before you change multiple programs. Follow `changelog.md`. Open the changelog before you run `check_sources.py`.
-
-## Project context
-
-- Read `AGENTS.md` for the project goal, defaults, and boundaries
-- Read `sources.csv` for the tracked programs and their URLs
-- Read `changelog.md` before you start a check
-
-## Permissions
-
-Read and list project files without approval. Run `check_sources.py` or the tests without approval. Ask for approval before you add a program, change the significance rules, or work outside this scope.
-```
+Keep steps for one task in a skill, not here. Claude reads these files in every session, so long files leave less room for the work.
 
 ---
 
-## Appendix
+## Test Before You Rely on It
 
-### Claude.ai, Claude Code, and Claude Cowork
+1. **Choose pages with known answers.** Include one with a change, one without, and one that cannot be opened.
+2. **Run the skill in a new session.** An old session may remember your corrections.
+3. **Compare every value with the source yourself.** Count the values that are wrong, missing, or invented.
+4. **Read the steps Claude took,** not only the result. Repeated attempts often mean that an instruction is unclear.
+5. **Correct the skill and run it again.** Add new traps to "Gotchas."
 
-You can use Claude through three products. Each product supports a different type of work.
+Repeat the test when you change the skill, the model, or the sources. [Evaluating skill output quality](https://agentskills.io/skill-creation/evaluating-skills) explains how to do this in more detail.
 
-| | Claude.ai (chat) | Claude Code | Claude Cowork |
-|---|---|---|---|
-| Built for | Conversation, questions, and drafting | Software development and command-line tasks | Research, analysis, and other multi-step knowledge work |
-| Where it runs | A web browser or the Claude mobile app | A terminal, an IDE extension, the desktop app, or a web browser | The desktop app, with web and mobile access in beta |
-| How it works | Responds to messages in a conversation | Reads and changes project files, runs commands, and supports automated workflows | Plans and completes multi-step tasks, can use subagents, and can work with local or cloud files |
-| Standing instructions | A project provides context and memory across conversations | Claude Code reads `CLAUDE.md` at the start of a session | Project instructions and project knowledge provide persistent context |
+### What a person must still check
 
-Use Claude Code when scripts retrieve and compare the data. Claude Code can read, change, and run the scripts. It reads `CLAUDE.md` automatically. That file can direct Claude Code to `AGENTS.md` and applicable skill files. Claude Code also supports scheduled and pipeline-based workflows. These workflows can run a check without an interactive conversation.
+- Every value that will be published or used in a decision.
+- Every finding that Claude marked as unclear.
+- A few "no change" results in each run. A missed change does not appear in the findings.
 
-Use Claude Cowork when the task does not require code maintenance. For example, Cowork can check a list of pages and prepare a report. Put the project rules in the Cowork project instructions. Cowork does not read a coding project's `CLAUDE.md` automatically. You can use the same changelog process if Cowork can read and write the `changelogs/` folder. Cowork isolates cloud sessions from the rest of your network. Before you use sensitive data, confirm that this isolation meets the project security requirements.
+A second model can find mistakes, but it does not replace a check against the source.
 
-Use Claude.ai for a one-time question, a draft, or a joint review. A standard chat does not provide the same persistent file access as Claude Code or Claude Cowork. Therefore, it is less suitable for repeated tasks that change project files.
+---
 
-### Opus and Sonnet
+## Choose a Product and Model
 
-Sonnet is the balanced model role for high-volume, well-defined work. Its speed and usage profile make it suitable for repeated source checks, routine implementation, and changelog entries. Opus is the higher-capability model role. Use it when a task requires more judgment, such as an unfamiliar site structure, an unclear instruction, planning a high-consequence change, or reviewing work where an incorrect result creates significant risk.
+| Product | Use it for |
+|---|---|
+| Claude Code | Repeated checks with scripts and files. This guide assumes it. |
+| Claude Cowork | Research and reports with several steps, when you do not maintain code. It does not read a project's `CLAUDE.md`, so put the rules in its project instructions. |
+| Claude.ai chat | One question, or a draft |
 
-Use Opus to plan work that requires judgment, including adding a source or changing significance rules. Use Sonnet for routine implementation and repeated comparisons. Document these as capability roles rather than binding the workflow to a numbered release: “use the current balanced model for routine comparisons; escalate to the highest-capability approved model when the source structure changes or confidence is low.” Verify the current lineup in [Anthropic's system cards](https://www.anthropic.com/system-cards).
+| Model type | Use it for |
+|---|---|
+| Sonnet | Routine checks with clear steps |
+| Opus | Writing or changing the skill, unfamiliar pages, and unclear results |
 
-Before finalizing `## Verification`, ask a person to review consequential output. A second-model pass can find omissions, but the model that performed the task must not be the only reviewer, and model review does not replace checking the original sources.
+Record the model name in the changelog. A new model can behave differently with the same instructions.
+
+> [!note] These details change often
+> Check Anthropic's documentation for current products, and [Anthropic's system cards](https://www.anthropic.com/system-cards) for what is known about each model's reliability.
+
+Before you use confidential data, confirm that PPIC's rules and the product's data settings allow it.

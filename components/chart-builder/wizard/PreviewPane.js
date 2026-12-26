@@ -54,8 +54,11 @@ import { useEditData } from "@/components/chart-builder/wizard/EditDataContext";
 import { Button } from "@/components/ui/button";
 import { CHART_HEIGHTS } from "@/lib/constants";
 import { CHART_STYLE } from "@/lib/visualization/chartStyle";
+import { applyFinding } from "@/lib/tabular/cleanTable";
 import { tabValues } from "@/lib/tabular/toSeries";
 import { getChartType } from "@/lib/visualization/chartRegistry";
+import { inlineTableOf } from "@/lib/visualization/inlineQuestion";
+import { doubleCountedTotals } from "@/lib/visualization/inlineTotals";
 import { missingQuestionSelections } from "@/lib/visualization/questionReadiness";
 import { unsetRoles } from "@/lib/visualization/validation";
 
@@ -204,6 +207,7 @@ function VisxFrame({ result, height, className = "", frameRef = null }) {
       appearance={result.frame?.appearance}
       observations={result.frame?.observations}
       sourceCitations={result.frame?.sourceCitations}
+      topicNotes={result.frame?.topicNotes}
       summary={result.model?.summary ?? null}
       legend={result.model?.key ?? null}
       height={height}
@@ -244,6 +248,7 @@ function MapFrame({ result, height, className = "", embedded = false, onHandle =
       appearance={result.frame?.appearance}
       observations={result.frame?.observations}
       sourceCitations={result.frame?.sourceCitations}
+      topicNotes={result.frame?.topicNotes}
       summary={result.summary ?? null}
       legend={result.key ?? null}
       height={height}
@@ -372,6 +377,9 @@ function ChartSlot({ preview, layout, multi, embedded, fill, onGraphDiv }) {
       (issue.code !== "inlineRowsShareMapping" || advanced),
   );
 
+  // Only where the reader can act on it: never in an embed or an export.
+  const totals = editData ? doubleCountedTotals(config) : null;
+
   return (
     <div
       // No orange ring on the active chart: in a workspace
@@ -486,6 +494,25 @@ function ChartSlot({ preview, layout, multi, embedded, fill, onGraphDiv }) {
             </p>
           ))}
         </div>
+      ) : null}
+
+      {totals ? (
+        <p className="mx-3 mt-2 text-xs font-medium text-foreground" role="status">
+          {totals.message}{" "}
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            onClick={() => dispatch({
+              type: "SET_DATA_SOURCE",
+              source: "inline",
+              inline: applyFinding(inlineTableOf(config), totals),
+            })}
+          >
+            {totals.action.label}
+          </Button>
+        </p>
       ) : null}
 
       {/* Bottom padding matches the sides, so the chart's gray source box

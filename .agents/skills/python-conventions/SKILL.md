@@ -1,6 +1,6 @@
 ---
 name: python-conventions
-description: Conventions for this repository's Python files: header docstring, section order, docstrings with test paths, error handling, and output. Use when creating or changing a .py file here.
+description: "Use this skill when writing or changing a Python file in this repository. It covers script headers, command-line arguments, test paths, and pipeline failures."
 ---
 
-Read `docs/agent/python-skill.md` from the repository root and follow it.
+Read `docs/agent/python-skill.md` from the repository root and follow its workflow.

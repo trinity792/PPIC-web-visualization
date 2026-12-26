@@ -1,8 +1,8 @@
 """
 dataset_archive.py — shared conditional archive-and-save for module dataset write paths.
 
-Every topic writes its cleaned CSV through archive_and_save. Design notes:
-docs/archive/shared-archive-and-save-guide.md.
+Every topic writes its cleaned CSV through archive_and_save. Rules: "Archive and save" in
+docs/specifications/projectSpec.md.
 
 Data sources:
     - pandas.DataFrame — the prepared output frame, already through the module's prepare_output

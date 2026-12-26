@@ -470,6 +470,7 @@ body {
 .ppic-markdown li > ol { margin-bottom: 0; }
 
 /* Ordered list numbers */
+.ppic-markdown ol { list-style: decimal; }
 .ppic-markdown ol > li::marker { color: var(--ppic-neutral-100); }
 
 /* Unordered bullets: a "-" marker (all nesting levels) */

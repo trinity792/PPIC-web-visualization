@@ -53,6 +53,7 @@ import {
 import { adaptObservations } from "@/lib/visualization/adapters";
 import { seriesNamesFor } from "@/lib/visualization/seriesNames";
 import { rendererFor } from "@/lib/visualization/chartRegistry";
+import { comparabilityNotesFor } from "@/lib/visualization/comparabilityNotes";
 import { heatmapCategoryNames } from "@/lib/visualization/heatmapGrid";
 import { buildChartModel } from "@/lib/visualization/models";
 import { pieSliceNames } from "@/lib/visualization/pieSlices";
@@ -113,7 +114,7 @@ function canHoldV3MapWhileLoading(state, config) {
   );
 }
 
-/** What ChartFrame draws around a chart: its labels, settings, and sources. */
+/** What ChartFrame draws around a chart: its labels, settings, sources, and notes. */
 function frameFor(input, schema) {
   return {
     labels: input.labels,
@@ -121,6 +122,7 @@ function frameFor(input, schema) {
     observations: input.observations,
     // The topic's full citations, for the source line.
     sourceCitations: schema?.sourceCitations || null,
+    topicNotes: comparabilityNotesFor(schema, input),
   };
 }
 

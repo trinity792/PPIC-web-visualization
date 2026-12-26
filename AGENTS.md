@@ -91,7 +91,8 @@ Read a document when its row applies, not at the start of every session.
 | Adding a Changelog entry for `/logs` | `docs/agent/changelog-updater-skill.md` |
 | Adding a topic, or refreshing one from a new release | `.claude/skills/add-topic-dataset/SKILL.md` |
 | Changing how the shared system fits together | The relevant section of `docs/specifications/projectSpec.md` |
-| Changing one topic's pipeline | Its guide in `docs/topic-guides/` or specification in `docs/specifications/` |
-| Checking how V1 or V2 behaved | `docs/specifications/previous_tool_analysis.md` |
+| Changing one topic's pipeline | Its `*-topic-specification.md` in `docs/specifications/topics/`. Update its public guide in `docs/public/topic-guides/` too if a measure's meaning or coverage changes. |
+| Adding a document, or deciding whether one belongs on the website | "Choose the Folder and Content Type" in `docs/agent/markdown-skill.md` |
+| Checking how V1 or V2 behaved | `docs/archive/previous_tool_analysis.md` |
 
 The same instructions are available as skills in `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex and Gemini CLI). Those files only point here and to `docs/agent/`, so edit the originals.
