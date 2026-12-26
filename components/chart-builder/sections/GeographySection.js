@@ -1,17 +1,22 @@
 "use client";
 
 /**
- * GeographySection.js — geographic level, which places to draw, and how they are
- * ranked and ordered.
+ * GeographySection.js — the Data tab's Locations group: the geographic level,
+ * which places to draw, and how they are ordered and ranked.
  *
- * The geographic level, the explicit place selection, and — for chart types
- * whose categories *are* places — the ordering and Top/Bottom N controls. For
- * every other chart type those last two are in `CategoriesSection`. A place row has one inclusion control: its
- * checkbox. It does not also carry a visibility switch.
+ * Ordering is here only for chart types whose categories *are* places; for the
+ * others, the Categories group owns the arrangement (`CategoriesSection`). A
+ * place row has one inclusion control: its checkbox. On a line chart the row
+ * also shows the color its line has.
  *
  * Selection writes the first-class `filters.locations` array. V3 line charts
  * treat an empty selection as unfinished authoring state; level-wide maps and
  * ranked views treat it as every place.
+ *
+ * Exports:
+ *   default                       — the group
+ *   hasGeographicSubsets(config, schema) — whether the schema offers any level
+ *   hasPlaceRows(chartType)       — whether this group owns the chart's rows
  *
  * Props:
  *   None.
@@ -19,46 +24,53 @@
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider
  *   - components/chart-builder/useLocationOptions.js (GET ?view=locations)
+ *   - The line colors, from the loaded preview
  *
  * UI Kit reference:
- *   - Implements the select, checkbox-list, and draggable list-row patterns
+ *   - Implements the "Editor Sidebar" setting group with the segmented control,
+ *     select, search, and list row patterns
  */
 
-import { readOutcomes } from "@/lib/visualization/questionSpec";
-import { getChartType } from "@/lib/visualization/chartRegistry";
 import React, { useMemo, useState } from "react";
 
-import { Search } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-import {
-  geometrySubsetsFor,
-  requiresGeometry,
-} from "@/lib/visualization/chartAvailability";
-import { availableSubsets } from "@/lib/visualization/comparisons";
 import { useAdvancedMode } from "@/components/chart-builder/advancedMode";
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
-import useLocationOptions from "@/components/chart-builder/useLocationOptions";
-import CategoriesSection from "@/components/chart-builder/sections/CategoriesSection";
 import {
   CategoryList,
   RankingControls,
   orderedCategories,
 } from "@/components/chart-builder/sections/categoryControls";
+import {
+  FieldNote,
+  SearchField,
+  SegmentedControl,
+  SelectAllCheckbox,
+  SelectField,
+} from "@/components/chart-builder/sections/controls";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
+import {
+  useDrawnSeries,
+  useLoadedResult,
+} from "@/components/chart-builder/sections/useStyleSettings";
+import useLocationOptions from "@/components/chart-builder/useLocationOptions";
+import {
+  geometrySubsetsFor,
+  requiresGeometry,
+} from "@/lib/visualization/chartAvailability";
+import { getChartType } from "@/lib/visualization/chartRegistry";
+import { availableSubsets } from "@/lib/visualization/comparisons";
+import { buildLineModel } from "@/lib/visualization/models/lineModel";
+import { readOutcomes } from "@/lib/visualization/questionSpec";
 
-// How many places show before "Show more".
+// A list this short shows in full; a longer one shows this many rows, then
+// "Show more".
+const FULL_LIST_COUNT = 9;
 const COLLAPSED_LOCATION_COUNT = 7;
+
+// Levels fit in one row of segments up to this many, each this short; more or
+// longer ones get a dropdown.
+const MAX_LEVEL_SEGMENTS = 4;
+const MAX_LEVEL_SEGMENT_LENGTH = 13;
 
 /**
  * Chart types whose categories are the places themselves, so ordering and
@@ -70,13 +82,54 @@ const COLLAPSED_LOCATION_COUNT = 7;
 const PLACE_CATEGORY_CHART_TYPES = new Set(["line", "bar", "dumbbell", "dotPlot", "heatmap"]);
 
 // Charts whose marks are places but have no order to drag: Ranked values still
-// applies (Advanced Mode), and the Categories panel would only repeat the
-// place list.
-const PLACE_RANKING_ONLY_CHART_TYPES = new Set(["scatter", "bubble", "choroplethMap", "symbolMap"]);
+// applies, and the Categories group would only repeat the place list.
+const PLACE_RANKING_ONLY_CHART_TYPES = new Set([
+  "scatter",
+  "bubble",
+  "choroplethMap",
+  "symbolMap",
+  "dataTable",
+]);
+
+/** Whether the Locations group owns this chart's rows (else Categories does). */
+export function hasPlaceRows(chartType) {
+  return (
+    PLACE_CATEGORY_CHART_TYPES.has(chartType) || PLACE_RANKING_ONLY_CHART_TYPES.has(chartType)
+  );
+}
 
 /** Whether a schema offers any geography at all (bring-your-own-data does not). */
 export function hasGeographicSubsets(config, schema) {
   return Object.keys(schema?.subsets || {}).length > 0;
+}
+
+/** The selected places in a few words, for the collapsed header. */
+function locationSummary({ level, selected, total }) {
+  if (!level || !selected.length) return "";
+  if (selected.length === 1) return selected[0];
+  // "Regions" reads as "3 regions"; a combined level has no such noun.
+  const noun = /^\w+$/.test(level) ? level.toLowerCase() : "places";
+  return selected.length === total ? `All ${total} ${noun}` : `${selected.length} ${noun}`;
+}
+
+/** The color of each place's line, when every place has exactly one. */
+function useLineColors(enabled) {
+  const series = useDrawnSeries("line", enabled ? buildLineModel : null);
+  const observations = useLoadedResult()?.observations;
+  return useMemo(() => {
+    if (!enabled) return undefined;
+    const names = new Map(
+      (observations || []).map((row) => [String(row.geographyId ?? row.geographyLabel), row.geographyLabel]),
+    );
+    const colors = {};
+    for (const { geographyId, color } of series) {
+      const name = names.get(String(geographyId));
+      // Several comparisons give one place several lines, so no single color.
+      if (!name || name in colors) return undefined;
+      colors[name] = color;
+    }
+    return Object.keys(colors).length ? colors : undefined;
+  }, [enabled, series, observations]);
 }
 
 export default function GeographySection() {
@@ -84,7 +137,7 @@ export default function GeographySection() {
   const v3 = storedConfig.version === 3;
   const ranking = storedConfig.question?.calculation?.params?.ranking;
   const outcomes = readOutcomes(storedConfig.question);
-  const roleLabels = { y: "Outcome (vertical axis)", ...Object.fromEntries((getChartType(storedConfig.presentation?.chartType)?.additionalOutcomeRoles || []).map(({ role, label }) => [role, label])) };
+  const roleLabels = { y: "Vertical axis", ...Object.fromEntries((getChartType(storedConfig.presentation?.chartType)?.additionalOutcomeRoles || []).map(({ role, label }) => [role, label])) };
   const config = v3
     ? {
         ...storedConfig,
@@ -107,6 +160,8 @@ export default function GeographySection() {
   // The level a reader pressed Clear on while a map showed every place: the
   // list shows nothing checked until they check a place (see `selected`).
   const [clearedLevel, setClearedLevel] = useState(null);
+  const [search, setSearch] = useState({ level: null, query: "" });
+  const lineColors = useLineColors(v3 && config.chartType === "line");
 
   if (!hasGeographicSubsets(config, schema)) return null;
 
@@ -144,6 +199,13 @@ export default function GeographySection() {
   const names = reorderable
     ? orderedCategories(options.locations, config.appearance?.categoryOrder)
     : options.locations;
+
+  // The search belongs to the level it was typed against: "Fresno" searched in
+  // counties must not silently filter a fresh list of regions.
+  const query = search.level === level ? search.query : "";
+  const needle = query.trim().toLowerCase();
+  const filtered = needle ? names.filter((name) => name.toLowerCase().includes(needle)) : names;
+  const ready = options.status === "ready" && Boolean(level) && names.length > 0;
 
   function setSubset(value) {
     if (v3) {
@@ -206,221 +268,226 @@ export default function GeographySection() {
     commitLocations([...next]);
   }
 
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="geography-level">Geographic level</Label>
-        <Select value={config.filters?.subset || ""} onValueChange={setSubset}>
-          <SelectTrigger id="geography-level">
-            <SelectValue placeholder="Choose a level" />
-          </SelectTrigger>
-          <SelectContent>
-            {subsets.map((subset) => (
-              <SelectItem key={subset} value={subset}>
-                {subset}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+  const segmented =
+    subsets.length <= MAX_LEVEL_SEGMENTS &&
+    subsets.every((subset) => subset.length <= MAX_LEVEL_SEGMENT_LENGTH);
+  const levelOptions = subsets.map((subset) => ({ value: subset, label: subset }));
 
-      {config.filters?.subset ? (
+  return (
+    <SettingGroup
+      label="Locations"
+      summary={locationSummary({ level, selected, total: options.locations?.length })}
+      actions={
+        ready ? (
+          <SelectionActions
+            batch={filtered}
+            searching={needle !== ""}
+            selected={selected}
+            onSelectMany={selectMany}
+          />
+        ) : null
+      }
+    >
+      {segmented ? (
+        <SegmentedControl
+          ariaLabel="Geographic level"
+          value={level || ""}
+          options={levelOptions}
+          onChange={setSubset}
+        />
+      ) : (
+        <SelectField
+          id="geography-level"
+          label="Level"
+          ariaLabel="Geographic level"
+          value={level || ""}
+          placeholder="Choose a level"
+          options={levelOptions}
+          onChange={setSubset}
+        />
+      )}
+
+      {level ? (
         <LocationPicker
-          // Keyed on the level so a search typed against counties does not carry
-          // over to regions, where it would silently filter a fresh list.
-          key={config.filters.subset}
           status={options.status}
+          level={level}
+          otherLevels={subsets.filter((subset) => subset !== level)}
           names={names}
+          filtered={filtered}
+          query={query}
+          onQuery={(next) => setSearch({ level, query: next })}
           selected={selected}
           reorderable={reorderable}
-          visibilityControls={false}
+          colors={lineColors}
           onSelect={toggleLocation}
-          onSelectMany={selectMany}
           onReorder={(value) =>
             dispatch({ type: "SET_APPEARANCE", key: "categoryOrder", value })
           }
         />
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Select a geographic level to choose locations.
-        </p>
+        <FieldNote>Select a geographic level to choose locations.</FieldNote>
       )}
 
-      {config.filters?.subset && clearedHere ? (
-        <p className="text-sm text-muted-foreground">
-          Until you check places, the map shows every place.
-        </p>
+      {level && clearedHere ? (
+        <FieldNote>Until you check places, the map shows every place.</FieldNote>
       ) : null}
 
-      {config.filters?.subset && (reorderable || PLACE_RANKING_ONLY_CHART_TYPES.has(config.chartType)) ? (
-        // Ranked values sits behind Advanced Mode; the place list above still
-        // carries ordering and checkbox selection, so hiding it costs no reach.
-        advanced ? (
-          <>
+      {level && hasPlaceRows(config.chartType) ? (
+        <>
           <RankingControls
             idPrefix="geography-ranking"
             enabled={v3 ? Boolean(ranking) : config.filters?.topN != null}
             topN={config.filters?.topN ?? 20}
             sort={config.appearance?.sort || "value"}
-            onChange={({ topN, sort }) => dispatch({ type: "SET_RANKING", topN, sort, ...(ranking?.role ? { role: ranking.role } : {}) })}
+            onChange={({ topN, sort }) =>
+              dispatch({
+                type: "SET_RANKING",
+                topN,
+                sort,
+                ...(ranking?.role ? { role: ranking.role } : {}),
+              })
+            }
           />
-          {ranking && outcomes.length > 1 ? (
-            <div className="grid gap-2">
-              <Label htmlFor="geography-rank-by">Rank by</Label>
-              <Select value={ranking.role || "y"} onValueChange={(role) => dispatch({ type: "SET_RANKING", role, topN: ranking.n, sort: config.appearance.sort })}>
-                <SelectTrigger id="geography-rank-by" aria-label="Rank by"><SelectValue /></SelectTrigger>
-                <SelectContent>{outcomes.map(({ role }) => <SelectItem key={role} value={role}>{roleLabels[role] || role}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
+          {advanced && ranking && outcomes.length > 1 ? (
+            <SelectField
+              id="geography-rank-by"
+              label="Rank by"
+              value={ranking.role || "y"}
+              options={outcomes.map(({ role }) => ({ value: role, label: roleLabels[role] || role }))}
+              onChange={(role) =>
+                dispatch({ type: "SET_RANKING", role, topN: ranking.n, sort: config.appearance.sort })
+              }
+            />
           ) : null}
-          </>
-        ) : null
-      ) : config.filters?.subset ? (
-        // This chart's categories are something other than places (a pie of
-        // housing types, a heatmap of age groups), so ordering, visibility, and
-        // ranking belong to those values rather than to the place list above.
-        <CategoriesSection />
+        </>
       ) : null}
-    </div>
+    </SettingGroup>
   );
 }
 
 // ── Tightly coupled sub-components ───────────────────────────────────
 
 /**
- * The place list: a search box, a select-all control, and the rows themselves.
+ * Select all and Clear, in the group's header. Select all works on `batch`, the
+ * places a search leaves in the list, and its label says so. Clear removes the
+ * whole selection, not just the matches; otherwise places would stay selected
+ * that the reader cannot see to uncheck.
+ */
+function SelectionActions({ batch, searching, selected, onSelectMany }) {
+  const chosen = new Set(selected);
+  const count = batch.filter((name) => chosen.has(name)).length;
+  const every = batch.length > 0 && count === batch.length;
+  const label = searching
+    ? `All matching (${batch.length})`
+    : count > 0 && !every
+      ? `${count} of ${batch.length}`
+      : `All (${batch.length})`;
+  return (
+    <>
+      {batch.length ? (
+        <SelectAllCheckbox
+          ariaLabel={
+            searching
+              ? `Select all ${batch.length} matching locations`
+              : `Select all ${batch.length} locations`
+          }
+          label={label}
+          checked={every ? true : count > 0 ? "indeterminate" : false}
+          onChange={(checked) => onSelectMany(batch, checked)}
+        />
+      ) : null}
+      {selected.length ? (
+        <button
+          type="button"
+          aria-label="Clear locations"
+          onClick={() => onSelectMany(selected, false)}
+          className="cursor-pointer rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          Clear
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+/** "Try Counties, Cities, or State.", or nothing when there is no other level. */
+function levelHint(levels) {
+  if (!levels.length) return "";
+  const names =
+    levels.length > 2
+      ? `${levels.slice(0, -1).join(", ")}, or ${levels.at(-1)}`
+      : levels.join(" or ");
+  return ` Try ${names}.`;
+}
+
+/**
+ * The place list: a search box and the rows themselves.
  *
  * Every async state is named rather than collapsed into an empty list, because a
  * blank list and a failed request must not look alike.
  */
 function LocationPicker({
   status,
+  level,
+  otherLevels,
   names,
+  filtered,
+  query,
+  onQuery,
   selected,
   reorderable,
+  colors,
   onSelect,
-  onSelectMany,
   onReorder,
-  visibilityControls,
 }) {
-  const [query, setQuery] = useState("");
-
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return names;
-    return names.filter((name) => name.toLowerCase().includes(needle));
-  }, [names, query]);
-
-  const selectedSet = new Set(selected);
-  const allFilteredSelected =
-    filtered.length > 0 && filtered.every((name) => selectedSet.has(name));
-  // Search only earns its space once the list is long enough to collapse. Five
-  // regions do not need a filter; five hundred cities are unusable without one.
-  const searchable = names.length > COLLAPSED_LOCATION_COUNT;
   const searching = query.trim() !== "";
+  const noun = /^\w+$/.test(level) ? level.toLowerCase() : "locations";
 
   if (status === "loading" || status === "idle") {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading locations…
-      </p>
-    );
+    return <FieldNote role="status">Loading locations…</FieldNote>;
   }
   if (status === "error") {
     return (
-      <p className="text-sm text-destructive">
+      <FieldNote tone="error">
         We could not load locations for this geographic level. Try refreshing, or
         pick a different level.
-      </p>
+      </FieldNote>
     );
   }
   if (!names.length) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No locations available for this geographic level.
-      </p>
-    );
+    return <FieldNote>No locations available for this geographic level.</FieldNote>;
   }
 
   return (
-    <div className="grid gap-2">
-      {searchable ? (
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            aria-label="Search locations"
-            placeholder="Search locations"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="pl-8"
-          />
-        </div>
+    <>
+      {/* Search only earns its space once the list is long enough to need it. */}
+      {names.length > COLLAPSED_LOCATION_COUNT ? (
+        <SearchField label="Search locations" value={query} onChange={onQuery} />
       ) : null}
-
-      {filtered.length ? (
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <Checkbox
-              aria-label={
-                searching
-                  ? `Select all ${filtered.length} matching locations`
-                  : `Select all ${filtered.length} locations`
-              }
-              checked={allFilteredSelected}
-              onCheckedChange={(checked) =>
-                onSelectMany?.(filtered, checked === true)
-              }
-            />
-            <span>
-              Select all
-              <span className="ml-1 text-muted-foreground">
-                ({filtered.length}
-                {searching ? " matching" : ""})
-              </span>
-            </span>
-          </label>
-          {selected.length ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
-              // Clears the whole selection, not just the matches — otherwise a
-              // filtered "Clear" would leave places selected that the reader
-              // cannot see to unselect.
-              onClick={() => onSelectMany?.(selected, false)}
-            >
-              Clear ({selected.length})
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-
       {filtered.length ? (
         <CategoryList
-          // Keyed on the query so collapsing resets between searches: leaving a
-          // list expanded from a previous filter would hide the new match count.
-          key={query}
+          // Keyed on the level and query so an expanded list collapses again:
+          // staying open from an earlier search would hide the new match count.
+          key={`${level}|${query}`}
           names={filtered}
-          collapsed={COLLAPSED_LOCATION_COUNT}
+          collapsed={
+            filtered.length <= FULL_LIST_COUNT ? filtered.length : COLLAPSED_LOCATION_COUNT
+          }
           selectable
           selected={selected}
           onSelect={onSelect}
           // Reordering a filtered list would write an order covering only the
           // matches, silently dropping every place the filter hid.
           reorderable={reorderable && !searching}
-          visibilityControls={visibilityControls}
+          visibilityControls={false}
+          colors={colors}
           onReorder={onReorder}
         />
       ) : (
-        <p className="px-0.5 text-sm text-muted-foreground">
-          No locations match “{query.trim()}”.
-        </p>
+        <FieldNote>
+          No {noun} match “{query.trim()}”.{levelHint(otherLevels)}
+        </FieldNote>
       )}
-    </div>
+    </>
   );
 }

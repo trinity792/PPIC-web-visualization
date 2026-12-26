@@ -141,7 +141,7 @@ describe("projections v3 POST", () => {
         expect.objectContaining({
           code: "incompleteComparison",
           comparisonId: "cmp_unfinished",
-          message: expect.stringMatching(/Race\/ethnicity.*Sex.*Age group/i),
+          message: expect.stringMatching(/Sex.*Age group.*Race\/ethnicity/i),
         }),
       ]),
     );

@@ -1,32 +1,24 @@
 "use client";
 
 /**
- * ChartTypeSection.js — the sidebar's chart-type grid.
+ * ChartTypeSection.js — the sidebar's chart type grid.
  *
- * Two columns of icon tiles — a small chart drawing over the label
- * (`chartTypeIcons.js`) — in a fixed
- * order. It is declared here rather than read from the registry because
- * it is a design decision, not a data one; any registered type missing from
- * the list still appears, appended, so a new chart type is never silently
- * unreachable.
- *
- * For a pasted table the tiles behind "Show more" follow the shape ranking
- * (lib/visualization/inlineProfile.js), best first.
- *
- * Only the first four available tiles show until the reader asks for more
- * ("Show more (N)"); the rest stay one click away. The grid opens, and
- * re-opens, on its own whenever the selected chart is one of the hidden tiles,
- * so a selection is never out of sight. The expanded state is not remembered
- * between visits.
+ * Icon tiles, a small chart drawing over the label (`chartTypeIcons.js`), in a
+ * fixed order: four columns for a module, three for a pasted table, which can
+ * also draw a forest plot. The order is declared here rather than read from the
+ * registry because it is a design decision, not a data one; any registered type
+ * missing from the list still appears, appended, so a new chart type is never
+ * silently unreachable.
  *
  * A chart family (`CHART_FAMILIES` in the registry) is ONE tile: Scatter
- * stands for the scatter, bubble, and dot plot charts, and
- * Maps for the choropleth and symbol maps.
- * Choosing it opens the first variant this surface can draw, and a Variant
- * control under the grid switches between them. Each variant stays its own
- * chart type, so choosing one dispatches SET_CHART_TYPE exactly as a tile
- * does. A variant this surface cannot draw (scatter and bubble on a module,
- * which has one outcome measure) omits the unavailable variants.
+ * stands for the scatter, bubble, and dot plot charts, and Maps for the
+ * choropleth and symbol maps. Choosing it opens the first variant this surface
+ * can draw, and a control under the grid switches between them. Each variant
+ * stays its own chart type, so choosing one dispatches SET_CHART_TYPE exactly as
+ * a tile does.
+ *
+ * A type the schema can never draw has no tile. A type that only this question
+ * or table cannot draw has a faded tile, with the reason under the grid.
  *
  * Both editor shells render this one grid, so the tile set, its order, and its
  * availability filtering have a single answer.
@@ -43,18 +35,14 @@
  *   - Implements the "Chart Type tile" pattern in the Editor Sidebar showcase
  */
 
-import React, { useId, useMemo, useState } from "react";
-
-import { ChevronDown, ChevronUp } from "lucide-react";
+import React from "react";
 
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
 import { ChartTypeIcon, hasChartTypeIcon } from "@/components/chart-builder/sections/chartTypeIcons";
-import GraphTabs from "@/components/charts/GraphTabs";
-import { Button } from "@/components/ui/button";
+import { FieldNote, SegmentedControl } from "@/components/chart-builder/sections/controls";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 import { cn } from "@/components/ui/utils";
 import { isChartTypeAvailable } from "@/lib/visualization/chartAvailability";
-import { inlineTableOf } from "@/lib/visualization/inlineQuestion";
-import { profileTable, rankInlineCharts } from "@/lib/visualization/inlineProfile";
 import {
   CHART_FAMILIES,
   CHART_TYPE_IDS,
@@ -62,10 +50,9 @@ import {
   getChartType,
 } from "@/lib/visualization/chartRegistry";
 
-// Mockup order, reading left-to-right across the two columns. The first four
-// — Line, Bar, Range ("dumbbell"), Maps — are the ones shown before "Show
-// more". "map" is the Maps family's tile (choropleth,
-// symbols); "scatter" is the Scatter family's tile (scatter, bubble, dot plot).
+// Reading order across the grid. "dumbbell" is Range; "map" is the Maps family's
+// tile (choropleth, symbols); "scatter" is the Scatter family's tile (scatter,
+// bubble, dot plot).
 const TILE_ORDER = [
   "line",
   "bar",
@@ -78,10 +65,10 @@ const TILE_ORDER = [
   "dataTable",
 ];
 
-// How many tiles show before "Show more". Counted over the tiles this schema
-// can draw, so an unavailable top tile (Maps on a module with no geometry)
-// lets the next one move up rather than leaving a gap.
-const VISIBLE_TILES = 4;
+// A tile is too narrow for these registry labels.
+const SHORT_LABELS = { forest: "Forest", heatmap: "Heatmap" };
+// With nine tiles the labels are shorter still.
+const PASTED_TABLE_LABELS = { pie: "Pie", dataTable: "Table" };
 
 /**
  * One tile per chart type, or per family: a family's id stands for all of its
@@ -118,23 +105,6 @@ function orderedTiles(schema) {
 }
 
 /**
- * For a pasted table, the tiles behind "Show more" follow the shape ranking, so
- * the next-best charts come first. The first tiles keep their curated places; a
- * tile ranks by its best variant.
- */
-function rankedTiles(tiles, ranking) {
-  if (!ranking?.length) return tiles;
-  const rank = new Map(ranking.map((candidate, index) => [candidate.chartType, index]));
-  const best = (tile) => Math.min(...tile.ids.map((id) => rank.get(id) ?? Infinity));
-  const rest = tiles
-    .slice(VISIBLE_TILES)
-    .map((tile, index) => ({ tile, index }))
-    .sort((a, b) => best(a.tile) - best(b.tile) || a.index - b.index)
-    .map(({ tile }) => tile);
-  return [...tiles.slice(0, VISIBLE_TILES), ...rest];
-}
-
-/**
  * The drawing a tile shows: the selected variant's own drawing when the tile
  * is a family standing for it (Maps follows Choropleth / Symbols), else the
  * family's opening variant, else the chart's own.
@@ -145,7 +115,7 @@ function iconIdFor(tile, selectedId) {
   return tile.family.variants[0].id;
 }
 
-function ChartTypeTile({ tile, iconId, selected, disabled = false, onSelect }) {
+function ChartTypeTile({ tile, label, iconId, selected, disabled = false, onSelect }) {
   return (
     <button
       type="button"
@@ -154,79 +124,47 @@ function ChartTypeTile({ tile, iconId, selected, disabled = false, onSelect }) {
       onClick={onSelect}
       title={tile.purpose}
       className={cn(
-        "flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border px-2 py-4 text-center text-sm font-medium text-foreground transition-colors",
-        "disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-16 min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-0.5 text-center text-xs leading-4 text-foreground outline-none transition-colors",
+        "focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
         selected
-          ? "border-ppic-brand bg-ppic-orange-50/30"
-          : "border-border bg-card hover:border-ppic-brand/50 hover:bg-muted/60",
+          ? "border-ppic-brand bg-ppic-orange-50/30 font-bold"
+          : "border-border bg-background enabled:hover:border-ppic-brand/50 enabled:hover:bg-muted/60",
       )}
     >
-      <ChartTypeIcon id={iconId} />
-      <span>{tile.label}</span>
+      <ChartTypeIcon id={iconId} className="h-6.75 w-9" />
+      <span className="max-w-full truncate">{label}</span>
     </button>
   );
 }
 
-/** The selected family's variants, with the reason any of them is unavailable. */
-function VariantControl({ tile, selectedId, choiceOf, onSelect }) {
-  const variants = tile.family.variants.filter((variant) => tile.ids.includes(variant.id));
-  const reasons = [
-    ...new Set(
-      variants
-        .filter((variant) => !choiceOf(variant.id).available)
-        .map((variant) => choiceOf(variant.id).reason)
-        .filter(Boolean),
-    ),
-  ];
-  return (
-    <div className="grid gap-1.5" data-chart-variants={tile.id}>
-      <GraphTabs
-        label="Variant"
-        options={variants.map((variant) => ({
-          value: variant.id,
-          label: variant.label,
-          disabled: !choiceOf(variant.id).available && variant.id !== selectedId,
-        }))}
-        value={selectedId}
-        onValueChange={onSelect}
-      />
-      {reasons.map((reason) => (
-        <p key={reason} className="m-0 text-xs text-muted-foreground">
-          {reason}
-        </p>
-      ))}
-    </div>
-  );
-}
+// ── Group ────────────────────────────────────────────────────────────
 
 export default function ChartTypeSection() {
   const { config, dispatch, schema, editorModel } = useChartConfig();
-  const table = config?.question?.dataset?.kind === "inline" ? inlineTableOf(config) : null;
-  const ranking = useMemo(() => (table ? rankInlineCharts(profileTable(table)) : null), [table]);
-  const tiles = rankedTiles(orderedTiles(schema), ranking);
+  const pasted = Boolean(schema?.inlineOnly);
+  const tiles = orderedTiles(schema);
   const choices = new Map((editorModel?.chartChoices || []).map((choice) => [choice.id, choice]));
   // A type the editor model says nothing about is available.
   const choiceOf = (id) => choices.get(id) || { available: true };
   const selectedId = config.presentation?.chartType || config.chartType;
-  const gridId = useId();
+  const selectedTile = tiles.find((tile) => tile.ids.includes(selectedId));
   const select = (id) => dispatch({ type: "SET_CHART_TYPE", chartType: id });
-  const selectedIndex = tiles.findIndex((tile) => tile.ids.includes(selectedId));
-  const selectedTile = tiles[selectedIndex];
-  const selectionHidden = selectedIndex >= VISIBLE_TILES;
-
-  // Collapsed on every mount unless the selection sits among the hidden tiles.
-  // When the selection later moves to a hidden tile from elsewhere (a preset,
-  // a restored view), the grid opens again — adjusted during render, as React
-  // recommends for state derived from a changed prop, rather than in an effect.
-  const [expanded, setExpanded] = useState(selectionHidden);
-  const [seenTileId, setSeenTileId] = useState(selectedTile?.id);
-  if (selectedTile?.id !== seenTileId) {
-    setSeenTileId(selectedTile?.id);
-    if (selectionHidden) setExpanded(true);
-  }
-
-  const hiddenCount = Math.max(tiles.length - VISIBLE_TILES, 0);
-  const shownTiles = expanded ? tiles : tiles.slice(0, VISIBLE_TILES);
+  const isOff = (tile) => tile.ids.every((id) => !choiceOf(id).available);
+  const labelOf = (tile) =>
+    SHORT_LABELS[tile.id] || (pasted && PASTED_TABLE_LABELS[tile.id]) || tile.label;
+  // One line per reason, however many tiles or variants share it.
+  const reasonsFor = (ids) => [
+    ...new Set(
+      ids.filter((id) => !choiceOf(id).available).map((id) => choiceOf(id).reason).filter(Boolean),
+    ),
+  ];
+  const variants = selectedTile?.family
+    ? selectedTile.family.variants.filter((variant) => selectedTile.ids.includes(variant.id))
+    : [];
+  const reasons = reasonsFor([
+    ...tiles.filter(isOff).flatMap((tile) => tile.ids),
+    ...variants.map((variant) => variant.id),
+  ]);
 
   /** A family tile keeps its current variant, else opens the first one available. */
   const selectTile = (tile) => {
@@ -235,36 +173,40 @@ export default function ChartTypeSection() {
   };
 
   return (
-    <div className="grid gap-3">
-      <div id={gridId} role="group" aria-label="Chart type" className="grid grid-cols-2 gap-3">
-        {shownTiles.map((tile) => (
+    <SettingGroup
+      label="Chart type"
+      summary={getChartType(selectedId)?.label}
+      divider={false}
+      className="py-2"
+    >
+      <div className={cn("grid gap-2", pasted ? "grid-cols-3" : "grid-cols-4")}>
+        {tiles.map((tile) => (
           <ChartTypeTile
             key={tile.id}
             tile={tile}
+            label={labelOf(tile)}
             iconId={iconIdFor(tile, selectedId)}
             selected={tile.ids.includes(selectedId)}
-            disabled={tile.ids.every((id) => !choiceOf(id).available)}
+            disabled={isOff(tile)}
             onSelect={() => selectTile(tile)}
           />
         ))}
       </div>
-      {hiddenCount > 0 ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={expanded}
-          aria-controls={gridId}
-          onClick={() => setExpanded((current) => !current)}
-          className="justify-self-center text-sm font-normal text-muted-foreground"
-        >
-          {expanded ? "Show less" : `Show more (${hiddenCount})`}
-          {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-        </Button>
+      {variants.length ? (
+        <SegmentedControl
+          ariaLabel="Variant"
+          value={selectedId}
+          options={variants.map((variant) => ({
+            value: variant.id,
+            label: variant.label,
+            disabled: !choiceOf(variant.id).available && variant.id !== selectedId,
+          }))}
+          onChange={select}
+        />
       ) : null}
-      {selectedTile?.family ? (
-        <VariantControl tile={selectedTile} selectedId={selectedId} choiceOf={choiceOf} onSelect={select} />
-      ) : null}
-    </div>
+      {reasons.map((reason) => (
+        <FieldNote key={reason}>{reason}</FieldNote>
+      ))}
+    </SettingGroup>
   );
 }

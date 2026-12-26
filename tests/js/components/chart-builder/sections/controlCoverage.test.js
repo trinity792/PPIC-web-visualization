@@ -1,132 +1,130 @@
+/**
+ * The full list of controls each chart type shows on the Style and Text tabs, in
+ * standard and Advanced Mode. The Data tab's groups have their own suites; the
+ * measure selects are listed at the end.
+ */
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { config, schema, lineRows } from "@/tests/fixtures/visualization-v3/renderer";
+import { SidebarTab, controlNames, renderInMode } from "./styleTestUtils";
+
 const state = vi.hoisted(() => ({ config: null, schema: null, dispatch: vi.fn() }));
+const preview = vi.hoisted(() => ({ result: null }));
 vi.mock("@/components/chart-builder/chartConfigStore", () => ({ useChartConfig: () => state }));
-vi.mock("@/components/chart-builder/wizard/PreviewContext", () => ({ usePreview: () => ({ result: { observations: lineRows, periods: [2020,2025,2030] } }) }));
-import { AdvancedModeProvider } from "@/components/chart-builder/advancedMode";
-import AppearanceSection from "@/components/chart-builder/sections/AppearanceSection";
-beforeEach(() => { state.config = config(); state.schema = schema; state.dispatch.mockClear(); });
-function show(type = "line", appearance = {}, advanced = true) {
-  state.config = config(type, appearance);
-  return render(<AdvancedModeProvider defaultAdvanced={advanced}><AppearanceSection /></AdvancedModeProvider>);
-}
-
-import LabelsSection from "@/components/chart-builder/sections/LabelsSection";
-import { visibleSectionsFor } from "@/lib/visualization/sidebarSections";
-// Explicit inventory of the rendering controls.
-// Query/transform controls have separate existing section suites. Gated
-// rendering controls are exercised below with their parent switches enabled.
-const shared = ["Title", "Show title", "Subtitle", "Show subtitle", "X-Axis Label", "Show X-axis label", "Y-Axis Label", "Show Y-axis label", "Color Palette", "Legend Position", "Footnote", "Show source and notes"];
-const noAxisLabels = shared.filter(name => !/axis label/i.test(name));
-// Typography, line spacing, Markers, and the dashed
-// range are Advanced Mode (with both tick increments, enumerated
-// separately below). ADVANCED_ONLY lists what standard mode must not show.
-const typography = ["Title Size", "Subtitle Size", "Axis Label Size", "Legend Text Size", "Data Label Size", "Decimal Places"];
-const spacing = ["Horizontal Line Spacing (px)", "Vertical Line Spacing (px)"];
-// A line's horizontal axis is its implied temporal field, so its tick
-// increment shows even with no bindings.
-const lineYearTick = "Horizontal tick increment (Year)";
-// Bar references: Show values, Sort, and Stack
-// totals are standard; the other new bar controls are Advanced Mode only.
-const barAdvanced = ["Track rail", "Label which series", "Label position", "Bars along", "Color bars by"];
-// PPIC range references: Range style is standard;
-// Value axis position and Label which end are Advanced Mode only.
-const rangeAdvanced = ["Value axis position", "Label which end"];
-// Axis range (Advanced Mode): one min-max pair per numeric axis
-// the chart draws.
-const axisRange = (...axes) => axes.flatMap(axis => [`${axis} axis minimum`, `${axis} axis maximum`]);
-const ADVANCED_ONLY = new Set([...typography, ...spacing, lineYearTick, ...axisRange("Horizontal", "Vertical"), "Markers", "Dashed lines for a range of periods", "Start period", "End period", "Range label", ...barAdvanced, ...rangeAdvanced]);
-const row = ["Group alignment", "Variable alignment", "Show point values"];
-// Hide grid lines is standard, on every chart that draws a grid.
-const grid = "Hide grid lines";
-const expected = {
-  line: [...shared, grid, ...typography, ...spacing, lineYearTick, ...axisRange("Vertical"), "Markers", "Dashed lines for a range of periods", "Start period", "End period", "Range label"],
-  bar: [...shared, grid, ...typography, ...spacing, "Orientation", "Diverging bars", "Stacking", "Space between groups", "Center reference", "Reference line", "Reference line label", ...axisRange("Horizontal"), "Minimal axis", "Threshold colors", "Show values", "Stack totals", "Sort", ...barAdvanced],
-  dumbbell: [...shared, grid, ...typography, ...spacing, ...row, ...axisRange("Horizontal"), "First Line Only", "Range style", ...rangeAdvanced],
-  // Show values for names the dots the chart draws: the
-  // fixture's question holds one comparison over three periods, so the dots
-  // are the years. The Plotly-derived seriesNames are only the fallback.
-  dotPlot: [...shared, grid, ...typography, ...spacing, ...row, ...axisRange("Horizontal"), "2020", "2025", "2030", "Marker size"],
-  forest: [...shared, grid, ...typography, ...spacing, ...row, ...axisRange("Horizontal"), "Interval ends", "Estimate marker", "Line of no effect", "Value axis center"],
-  heatmap: [...shared, ...typography, ...spacing, "Color scale", "Invert color scale", "Show cell values"],
-  // Point names and the axes' start.
-  scatter: [...shared, grid, ...typography, ...spacing, ...axisRange("Horizontal", "Vertical"), "Point labels", "Fit both axes to the data"],
-  bubble: [...shared, grid, ...typography, ...spacing, ...axisRange("Horizontal", "Vertical"), "Point labels", "Fit both axes to the data"],
-  pie: [...shared, ...typography, "Donut hole"],
-  // Maps color by class; Number of
-  // classes shows unless Class breaks is Continuous.
-  // A map has no axes, so no axis label fields.
-  choroplethMap: [...noAxisLabels, ...typography, "Color scale", "Invert color scale", "Class breaks", "Number of classes"],
-  symbolMap: [...noAxisLabels, ...typography, "Color gradient", "Invert color scale", "Class breaks", "Number of classes"],
-};
-function controls(container) {
-  return [...container.querySelectorAll('input:not([type="hidden"]), textarea, [role="switch"], [role="combobox"], [role="slider"]')]
-    // Radix puts a hidden native input beside switches; it is not a second control.
-    .filter(el => !(el.tagName === "INPUT" && el.getAttribute("aria-hidden") === "true"))
-    .map(el => el.getAttribute("aria-label") || [...container.querySelectorAll("label")].find(l => l.htmlFor === el.id)?.textContent.trim() || "UNLABELLED CONTROL").sort();
-}
-for(const type of Object.keys(expected)) for(const advanced of [false,true]) {
-  it(`${type} shows exactly the controls in its settings table (${advanced ? "advanced" : "standard"})`, () => {
-    // Bar: Show values reveals the two label controls and stacking reveals
-    // Stack totals. Color bars by needs several comparisons and several
-    // periods, which the mocked preview's lineRows already have.
-    const barGates = type === "bar" ? { showValueLabels: true, stackMode: "stacked" } : {};
-    state.config = config(type, { diverging: type === "bar", showPointLabels: true, symbolGradient: true, colorScale: "diverging", dashedRange: { from: 2025, to: 2030, label: "Projected" }, ...barGates });
-    // No axis bindings: the axis-dependent controls are enumerated separately
-    // below with a meaningful numeric binding and range.
-    state.config.presentation.bindings = ["dumbbell", "dotPlot", "forest"].includes(type) ? { group: "Location" } : {};
-    // Render the sections the sidebar registry shows in this mode, as the
-    // editor does, so section-level Advanced gating (Typography) is covered.
-    const sections = visibleSectionsFor(state.config, state.schema, { only: ["labels", "appearance", "typography"], advanced });
-    const { container } = render(<AdvancedModeProvider defaultAdvanced={advanced}>{sections.map(({ value, Component }) => <Component key={value} />)}</AdvancedModeProvider>);
-    const extra = advanced && ["dumbbell","dotPlot","forest"].includes(type) ? ["Hide X-Axis"] : [];
-    if(advanced && ["heatmap","choroplethMap","symbolMap"].includes(type)) extra.push("Custom diverging colors");
-    const shown = expected[type].filter(name => advanced || !ADVANCED_ONLY.has(name));
-    expect(controls(container)).toEqual([...shown, ...extra].sort());
-  });
-  it(`${type} shows no removed or hidden control (${advanced ? "advanced" : "standard"})`, () => {
-    show(type, {}, advanced);
-    for(const name of [/tooltip template/i, /indentation/i, /legend label for/i, /choose a color for Latina Women/i]) expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
-    expect(screen.queryByText("Legend items")).not.toBeInTheDocument();
-  });
-}
-it("shows Legend Position in the Appearance section only", () => {
-  const labels = render(<LabelsSection />);
-  expect(screen.queryByLabelText("Legend Position")).not.toBeInTheDocument();
-  expect(screen.queryByRole("switch", { name: /^(Show legend|Legend)$/i })).not.toBeInTheDocument();
-  labels.unmount(); show();
-  expect(screen.getAllByLabelText("Legend Position")).toHaveLength(1);
-});
-it("enumerates both numeric axis controls when their bindings are present", () => {
-  state.config = config("scatter");
-  state.config.presentation.bindings = { x: "Population", y: "Population" };
-  state.config.axisRanges = { horizontal: { min: 0, max: 50 }, vertical: { min: 0, max: 50 } };
-  const { container } = render(<AdvancedModeProvider defaultAdvanced><AppearanceSection /></AdvancedModeProvider>);
-  expect(controls(container).filter(name => /number type|tick increment/i.test(name))).toEqual([
-    "Horizontal number type (Population)", "Horizontal tick increment (Population)",
-    "Vertical number type (Population)", "Vertical tick increment (Population)",
-  ]);
-});
-
-it("keeps both tick increments in Advanced Mode only", () => {
-  state.config = config("scatter");
-  state.config.presentation.bindings = { x: "Population", y: "Population" };
-  state.config.axisRanges = { horizontal: { min: 0, max: 50 }, vertical: { min: 0, max: 50 } };
-  const { container } = render(<AdvancedModeProvider defaultAdvanced={false}><AppearanceSection /></AdvancedModeProvider>);
-  expect(controls(container).filter(name => /tick increment/i.test(name))).toEqual([]);
-  // The number types stay in standard mode.
-  expect(controls(container).filter(name => /number type/i.test(name))).toEqual([
-    "Horizontal number type (Population)", "Vertical number type (Population)",
-  ]);
-});
-
-// The extra-measure selects and Rank by are controls too. A
-// module scatter shows its Horizontal axis select and a bubble adds Bubble
-// size, and Rank by shows only with Ranked values and several measures.
-import OutcomeSection from "@/components/chart-builder/sections/OutcomeSection";
+vi.mock("@/components/chart-builder/wizard/PreviewContext", () => ({ usePreview: () => preview }));
 import GeographySection from "@/components/chart-builder/sections/GeographySection";
+import OutcomeSection from "@/components/chart-builder/sections/OutcomeSection";
+
+beforeEach(() => {
+  state.config = config();
+  state.schema = schema;
+  state.dispatch.mockClear();
+  preview.result = { observations: lineRows, periods: [2020, 2025, 2030] };
+});
+
+const TITLES = ["Show title", "Title", "Title size", "Show subtitle", "Subtitle", "Subtitle size"];
+const TEXT_WITHOUT_AXES = [...TITLES, "Show source and notes", "Notes", "Legend", "Data labels", "Decimal places"];
+const TEXT = [...TEXT_WITHOUT_AXES, "Axis labels"];
+const COLORS = ["Color palette", "Legend position"];
+const AXIS_LABELS = ["Show X axis label", "X axis label", "Show Y axis label", "Y axis label"];
+const valueAxis = (axis) => [`${axis} axis minimum`, `${axis} axis maximum`, "Number type"];
+const X_VALUES = [...AXIS_LABELS, ...valueAxis("X"), "Grid lines"];
+const ROW_LABELS = ["Groups", "Rows"];
+const RAMP = ["Color palette", "Legend position", "Invert color scale", "Pick my own colors"];
+const MAP_CLASSES = ["Class breaks", "Classes"];
+
+const EXPECTED = {
+  line: [
+    ...TEXT, ...COLORS, ...AXIS_LABELS, ...valueAxis("Y"), "Grid lines", "Years per tick",
+    "Markers", "Dashed lines for a range of years", "First dashed year", "Last dashed year", "Range label",
+    "Space between years (px)", "Space between grid lines (px)",
+  ],
+  // Diverging bars run left to right, so the X axis holds the values.
+  bar: [
+    ...TEXT, ...COLORS, ...X_VALUES,
+    "Orientation", "Bars along", "Stacking", "Show total on each bar", "Sort", "Space between groups",
+    "Show values", "Label", "Position", "Diverging bars",
+    "Center", "Reference line", "Line label", "Threshold colors",
+  ],
+  dumbbell: [
+    ...TEXT, ...COLORS, ...X_VALUES, ...ROW_LABELS, "Show axis", "Position",
+    "Style", "Show point values", "Label", "First line only",
+  ],
+  // Show values for names the dots the chart draws. The fixture's question holds
+  // one comparison over three years, so the dots are the years.
+  dotPlot: [
+    ...TEXT, ...COLORS, ...X_VALUES, ...ROW_LABELS, "Show axis",
+    "Marker size", "Show point values", "2020", "2025", "2030",
+  ],
+  forest: [
+    ...TEXT, ...COLORS, ...X_VALUES, ...ROW_LABELS, "Show axis",
+    "Interval ends", "Estimate", "No-effect line", "Axis center", "Show point values",
+  ],
+  heatmap: [...TEXT, ...RAMP, ...AXIS_LABELS, "Scale", "Show cell values"],
+  scatter: [...TEXT, ...COLORS, ...X_VALUES, ...valueAxis("Y"), "Point labels", "Fit both axes to the data"],
+  bubble: [...TEXT, ...COLORS, ...X_VALUES, ...valueAxis("Y"), "Point labels", "Fit both axes to the data"],
+  pie: [...TEXT_WITHOUT_AXES, ...COLORS, "Size"],
+  choroplethMap: [...TEXT_WITHOUT_AXES, ...RAMP, ...MAP_CLASSES, "Scale"],
+  symbolMap: [...TEXT_WITHOUT_AXES, ...RAMP, ...MAP_CLASSES, "Color by value"],
+};
+
+// The value axis's tick increment needs a numeric field on that axis, so only
+// the charts bound below show it.
+const ADVANCED_ONLY = {
+  line: ["Tick increment"],
+  bar: ["Track rail", "Minimal axis", "Color bars by", "Tick increment"],
+  scatter: ["Tick increment", "Tick increment"],
+  bubble: ["Tick increment", "Tick increment"],
+};
+
+/** Every switch that reveals more controls, turned on. */
+function openConfig(type) {
+  const next = config(type, {
+    diverging: type === "bar",
+    showPointLabels: true,
+    symbolGradient: true,
+    colorScale: "diverging",
+    dashedRange: { from: 2025, to: 2030, label: "Projected" },
+    ...(type === "bar" ? { showValueLabels: true, stackMode: "stacked" } : {}),
+  });
+  next.presentation.bindings = {
+    line: { x: "Year", y: "Population" },
+    bar: { category: "Location", y: "Population" },
+    scatter: { x: "Horizontal", y: "Population" },
+    bubble: { x: "Horizontal", y: "Population" },
+    dumbbell: { group: "Location" },
+    dotPlot: { group: "Location" },
+    forest: { group: "Location" },
+  }[type] || {};
+  return next;
+}
+
+for (const type of Object.keys(EXPECTED)) {
+  it.each([["standard", false], ["advanced", true]])(
+    `${type} shows exactly its Style and Text controls in %s mode`,
+    (_, advanced) => {
+      state.config = openConfig(type);
+      const { container } = renderInMode(<><SidebarTab tab="style" /><SidebarTab tab="text" /></>, advanced);
+      expect(controlNames(container)).toEqual(
+        [...EXPECTED[type], ...(advanced ? ADVANCED_ONLY[type] || [] : [])].sort(),
+      );
+      for (const name of [/tooltip template/i, /indentation/i, /legend label for/i, /watermark/i]) {
+        expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
+      }
+    },
+  );
+}
+
+it("shows Legend position on the Style tab only", () => {
+  renderInMode(<SidebarTab tab="text" />, true);
+  expect(screen.queryByLabelText("Legend position")).not.toBeInTheDocument();
+  cleanup();
+  renderInMode(<SidebarTab tab="style" />, true);
+  expect(screen.getAllByLabelText("Legend position")).toHaveLength(1);
+});
+
+// ── Measure selects and Rank by ──────────────────────────────────────
 
 const qSchema = {
   id: "housing", inlineOnly: false, subsets: { Counties: ["County"] },
@@ -156,31 +154,32 @@ function moduleQuestion(chartType, outcomes, ranking) {
 const y = { role: "y", measureId: "M0" };
 const x = { role: "x", measureId: "M1" };
 const size = { role: "size", measureId: "M2" };
-function measureControls(chartType, outcomes, ranking) {
+const ranking = { n: 5, direction: "top" };
+function measureControls(chartType, outcomes, ranked, advanced = true) {
   state.schema = qSchema;
-  state.config = moduleQuestion(chartType, outcomes, ranking);
-  const { container } = render(<AdvancedModeProvider defaultAdvanced><OutcomeSection /><GeographySection /></AdvancedModeProvider>);
-  return controls(container).filter(name => /^(Outcome|Horizontal axis|Bubble size|Rank by)/.test(name));
+  state.config = moduleQuestion(chartType, outcomes, ranked);
+  const { container } = renderInMode(<><OutcomeSection /><GeographySection /></>, advanced);
+  return controlNames(container).filter((name) =>
+    /^(Outcome|Vertical axis|Horizontal axis|Bubble size|Rank by)/.test(name),
+  );
 }
 
-it("scatter shows the vertical and horizontal measure selects", () => {
-  expect(measureControls("scatter", [y, x])).toEqual(["Horizontal axis", "Outcome (vertical axis)"].sort());
+it.each([
+  ["scatter", [y, x], ["Horizontal axis", "Vertical axis"]],
+  ["bubble", [y, x, size], ["Bubble size", "Horizontal axis", "Vertical axis"]],
+  ["line", [y], ["Outcome"]],
+])("%s shows only its own measure selects", (type, outcomes, names) => {
+  expect(measureControls(type, outcomes)).toEqual(names);
 });
-it("bubble shows the vertical, horizontal, and size selects", () => {
-  expect(measureControls("bubble", [y, x, size])).toEqual(["Bubble size", "Horizontal axis", "Outcome (vertical axis)"].sort());
-});
-it("line shows only the single Outcome select", () => {
-  expect(measureControls("line", [y])).toEqual(["Outcome"]);
-});
-it("Rank by shows with Ranked values on a chart of several measures, and not otherwise", () => {
-  const ranking = { n: 5, direction: "top" };
+it("shows Rank by in Advanced Mode, with Ranked values on a chart of several measures", () => {
   expect(measureControls("scatter", [y, x], ranking)).toContain("Rank by");
+  cleanup();
+  expect(measureControls("scatter", [y, x], ranking, false)).not.toContain("Rank by");
   cleanup();
   // One measure: nothing to rank by but the outcome itself.
   expect(measureControls("scatter", [y], ranking)).not.toContain("Rank by");
   cleanup();
   expect(measureControls("line", [y], ranking)).not.toContain("Rank by");
-});
-it("Rank by is absent while Ranked values is off", () => {
+  cleanup();
   expect(measureControls("scatter", [y, x])).not.toContain("Rank by");
 });

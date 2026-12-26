@@ -1,99 +1,89 @@
 "use client";
 
 /**
- * TypographySection.js — text sizes and numeric precision.
+ * TypographySection.js — the Text tab's Text sizes and Numbers groups. The
+ * title and subtitle sizes sit beside their text, in LabelsSection.js.
  *
- * These six controls are all "how big / how precise" and are edited together when
- * preparing a chart for publication.
- *
- * Every field clamps to its own range on the way into the config rather than
- * relying on the input's `min`/`max` attributes, which browsers only enforce for
- * form submission — typing 200 into a number input still fires a change event.
- *
- * Props:
- *   None.
+ * Exports:
+ *   default        — Text sizes (no props)
+ *   NumberSection  — Numbers: decimal places (no props)
+ *   TextSizeInput  — settingKey {string}, ariaLabel {string}, id {string}
  *
  * Data sources:
  *   - Chart configuration from ChartConfigProvider
- *   - lib/visualization/models/sharedSettings.js (TYPOGRAPHY_LIMITS)
+ *   - lib/visualization/models/sharedSettings.js (TYPOGRAPHY_LIMITS), which also
+ *     holds saved values to the same limits when a chart is drawn
  *
  * UI Kit reference:
- *   - Implements the number-input form pattern
+ *   - Implements the "Editor Sidebar" setting group and number field
  */
 
 import React from "react";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
+import { NumberInput } from "@/components/chart-builder/sections/controls";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
+import { useStyleSettings } from "@/components/chart-builder/sections/useStyleSettings";
 import { TYPOGRAPHY_LIMITS } from "@/lib/visualization/models/sharedSettings";
 
-/**
- * [appearance key, label, min, max, fallback]. The ranges and fallbacks come
- * from sharedSettings.js, which clamps saved values to the same limits when a
- * chart is drawn; decimal places is a precision cap, not a size.
- */
-const TYPOGRAPHY_FIELDS = [
-  ["titleFontSize", "Title Size"],
-  ["subtitleFontSize", "Subtitle Size"],
-  ["axisFontSize", "Axis Label Size"],
-  ["legendFontSize", "Legend Text Size"],
-  ["dataLabelFontSize", "Data Label Size"],
-  ["decimalPlaces", "Decimal Places"],
-].map(([key, label]) => {
-  const { min, max, fallback } = TYPOGRAPHY_LIMITS[key];
-  return [key, label, min, max, fallback];
-});
+const SIZE_FIELDS = [
+  ["axisFontSize", "Axis labels"],
+  ["legendFontSize", "Legend"],
+  ["dataLabelFontSize", "Data labels"],
+];
+const CHARTS_WITHOUT_AXES = new Set(["choroplethMap", "symbolMap", "pie"]);
 
-export default function TypographySection() {
-  const { config: storedConfig, dispatch } = useChartConfig();
-  const appearance = storedConfig.version === 3
-    ? storedConfig.presentation?.appearance || {}
-    : storedConfig.appearance || {};
-
+/** One number from TYPOGRAPHY_LIMITS. A cleared box returns to the default. */
+export function TextSizeInput({ settingKey, ariaLabel, id }) {
+  const { appearance, setAppearance } = useStyleSettings();
+  const { min, max, fallback } = TYPOGRAPHY_LIMITS[settingKey];
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {TYPOGRAPHY_FIELDS.map(([key, label, min, max, fallback]) => (
-        <NumberField
-          key={key}
-          id={`typography-${key}`}
-          label={label}
-          min={min}
-          max={max}
-          value={appearance[key] ?? fallback}
-          onChange={(value) => dispatch({ type: "SET_APPEARANCE", key, value })}
-        />
-      ))}
+    <NumberInput
+      id={id}
+      ariaLabel={ariaLabel}
+      value={appearance[settingKey] ?? fallback}
+      min={min}
+      max={max}
+      integer
+      onChange={(value) => setAppearance(settingKey, value ?? undefined)}
+    />
+  );
+}
+
+function SizeRow({ settingKey, label }) {
+  const id = `typography-${settingKey}`;
+  return (
+    <div className="flex min-h-8 items-center gap-2">
+      <label htmlFor={id} className="flex-1 text-sm leading-5">
+        {label}
+      </label>
+      <TextSizeInput id={id} settingKey={settingKey} />
     </div>
   );
 }
 
-// ── Tightly coupled sub-components ───────────────────────────────────
-
-function NumberField({ id, label, min, max, value, onChange }) {
+export default function TypographySection() {
+  const { appearance, chartType } = useStyleSettings();
+  const fields = SIZE_FIELDS.filter(
+    ([key]) => !(key === "axisFontSize" && CHARTS_WITHOUT_AXES.has(chartType)),
+  );
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="number"
-        inputMode="numeric"
-        min={String(min)}
-        max={String(max)}
-        step="1"
-        value={value}
-        onChange={(event) => {
-          const raw = event.target.value;
-          const next = Number(raw);
-          // Clearing the field restores the chart default rather than pinning 0.
-          if (raw === "" || !Number.isFinite(next)) {
-            onChange(undefined);
-            return;
-          }
-          onChange(Math.min(max, Math.max(min, Math.round(next))));
-        }}
-      />
-    </div>
+    <SettingGroup
+      label="Text sizes"
+      summary={fields.map(([key]) => appearance[key] ?? TYPOGRAPHY_LIMITS[key].fallback).join(", ")}
+    >
+      {fields.map(([key, label]) => (
+        <SizeRow key={key} settingKey={key} label={label} />
+      ))}
+    </SettingGroup>
+  );
+}
+
+export function NumberSection() {
+  const { appearance } = useStyleSettings();
+  const places = appearance.decimalPlaces ?? TYPOGRAPHY_LIMITS.decimalPlaces.fallback;
+  return (
+    <SettingGroup label="Numbers" summary={`${places} ${places === 1 ? "decimal" : "decimals"}`}>
+      <SizeRow settingKey="decimalPlaces" label="Decimal places" />
+    </SettingGroup>
   );
 }

@@ -21,17 +21,11 @@ const resolveEditorModel = () => import("@/lib/visualization/resolveEditorModel"
 const questionSpecModule = () => import("@/lib/visualization/questionSpec");
 
 /**
- * The Advanced Mode inventory from the implementation plan. Each row is a
- * control the audit found gated today, plus the two the refactor adds. Every
- * one of them must be reachable ONLY when its capability declares a consumer.
+ * The Advanced Mode settings that depend on a chart capability. Each must be
+ * reachable ONLY when its capability is declared.
  */
 const ADVANCED_INVENTORY = [
-  { setting: "ranking", capability: "calculations", value: "ranking" },
   { setting: "benchmarkDifference", capability: "calculations", value: "benchmarkDifference" },
-  { setting: "comparisonGeographyOverride", capability: "comparison", value: "geographyOverride" },
-  { setting: "comparisonTimeOverride", capability: "comparison", value: "timeOverride" },
-  { setting: "customDivergingStops", capability: "appearance", value: "divergingStops" },
-  { setting: "hideXAxis", capability: "appearance", value: "hideXAxis" },
 ];
 
 function v3Question(overrides = {}) {
@@ -63,7 +57,7 @@ const rateSchema = {
   },
 };
 
-describe("Workstream D Advanced Mode boundaries", () => {
+describe("Advanced Mode boundaries", () => {
   it("shows every inventoried advanced setting only with its capability", async () => {
     const { resolveEditorModel: resolve } = await resolveEditorModel();
 

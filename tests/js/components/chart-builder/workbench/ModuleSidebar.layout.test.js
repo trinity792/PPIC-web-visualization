@@ -1,5 +1,5 @@
 /**
- * Responsive height contract. Class assertions are deliberate here:
+ * The sidebar's height at each screen size. Class assertions are deliberate here:
  * the CSS positioning is the behavior that prevents sidebar intrinsic height
  * from growing the desktop chart row, and jsdom cannot perform layout.
  */
@@ -17,14 +17,15 @@ vi.mock("@/components/chart-builder/chartConfigStore", () => ({
   }),
 }));
 vi.mock("@/lib/visualization/sidebarSections", () => ({
+  SIDEBAR_TABS: [{ value: "data", label: "Data" }],
   visibleSectionsFor: () => [],
 }));
 
 import ModuleSidebar from "@/components/chart-builder/workbench/ModuleSidebar";
 
 // The sidebar always mounts inside the workbench's page shell, so the shell is
-// part of what these assertions are about: the panel, not <main>, owns the
-// scroll. Rendering it bare would leave `closest("main")` null.
+// part of what these assertions are about: the groups under the tabs, not
+// <main>, own the scroll. Rendering it bare would leave `closest("main")` null.
 function renderInShell() {
   return render(
     <main>
@@ -40,11 +41,7 @@ describe("ModuleSidebar layout", () => {
     const cell = sidebar.parentElement;
 
     expect(cell).toHaveClass("lg:relative", "lg:h-full");
-    expect(sidebar).toHaveClass(
-      "lg:absolute",
-      "lg:inset-0",
-      "lg:overflow-y-auto",
-    );
+    expect(sidebar).toHaveClass("lg:absolute", "lg:inset-0", "overflow-hidden");
   });
 
   it("keeps natural static flow below the lg breakpoint", () => {
@@ -54,10 +51,12 @@ describe("ModuleSidebar layout", () => {
     expect(sidebar).not.toHaveClass("absolute", "inset-0", "overflow-y-auto");
   });
 
-  it("owns vertical overflow instead of assigning it to the page shell", () => {
-    renderInShell();
-    const sidebar = screen.getByRole("complementary", { name: /chart controls/i });
-    expect(sidebar).toHaveClass("lg:overflow-y-auto");
-    expect(sidebar.closest("main")).not.toHaveClass("overflow-y-auto");
+  it("scrolls only the groups, so the mode switch and tabs stay in view", () => {
+    const { container } = renderInShell();
+    const scroller = container.querySelector("[data-slot='scroll-area']");
+    expect(screen.getByRole("tabpanel")).toContainElement(scroller);
+    expect(scroller).not.toContainElement(screen.getByRole("tablist"));
+    expect(scroller).not.toContainElement(screen.getByRole("switch", { name: /advanced mode/i }));
+    expect(container.querySelector("main")).not.toHaveClass("overflow-y-auto");
   });
 });

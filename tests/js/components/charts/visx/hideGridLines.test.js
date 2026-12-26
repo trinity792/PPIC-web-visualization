@@ -1,4 +1,4 @@
-/** Hide grid lines: every chart that draws an internal grid drops it, and only it. */
+/** Grid lines off: every chart that draws an internal grid drops it, and only it. */
 
 import React from "react";
 import { render } from "@testing-library/react";
@@ -32,7 +32,7 @@ function draw(chartType, appearance = {}) {
   return render(<Chart model={model} width={650} height={400} />).container;
 }
 
-describe("Hide grid lines", () => {
+describe("Grid lines off", () => {
   it("is offered on exactly the charts that draw a grid", () => {
     expect(getSetting("hideGridLines").charts).toEqual(Object.keys(RENDERERS));
     for (const chartType of Object.keys(RENDERERS)) {

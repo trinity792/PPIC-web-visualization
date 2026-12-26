@@ -1,40 +1,36 @@
 "use client";
 
 /**
- * OutcomeSection.js — which variable is plotted, and what the chart type
- * already knows without asking.
+ * OutcomeSection.js — the Data tab's Measure group: which variable is plotted,
+ * and how its values are expressed.
  *
- * For a chart type where one axis is
- * already determined by context — a line's x is always time, a bar's category
- * is always the geographic level chosen above it — that role is not asked for
- * as a dropdown. It renders as a sentence naming the section that owns the
- * setting instead (`impliedRoleHint`), and the remaining "what is plotted"
- * choice reads as **Outcome** rather than Y-Axis. Series, Group, and
- * Add tabs still fills in beside it, and bar/diverging bar's orientation toggle
- * lives here too — the one degree of freedom Settings Reframing keeps as an
- * explicit control. The former Transform section is nested here as a setting,
- * so related outcome and value-expression choices share one sidebar section.
- * Line, Bar, Scatter, and Bubble put their optional Color binding in Appearance
- * beside the palette; other chart types keep Color here.
+ * A pasted table gets one dropdown per role its chart type declares, so a forest
+ * plot asks for a study and its confidence bounds and a line asks for its x
+ * column and values. A module gets its outcome (and, for a scatter or bubble,
+ * the measures on the other axes). Both then get the transformation.
  *
- * Roles come from the chart-type descriptor rather than a fixed x/y list, so a
- * forest plot asks for a study and its confidence bounds and a dot plot asks for
- * rows and series — the same control, relabelled by `roleLabel`.
+ * Whether pasted column names are periods, the benchmark, and how a measure
+ * combines across places show in Advanced Mode only.
+ *
+ * An older view keeps its own path here: it asks for each role the chart type
+ * does not already imply, and names the group that owns the ones it does
+ * (`impliedRoleHint`).
  *
  * Geographic level is deliberately absent: it belongs to GeographySection, which
  * also owns the place selection it drives.
  *
  * Props:
- *     Off for the module workbench (layers are a standalone-tool feature), on
- *     for the wizard's Edit step.
+ *   None.
  *
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider
+ *   - The module schema's `measureGroups` (headings in the outcome menu)
  *   - lib/visualization/inlineMapping.js for bring-your-own-data columns
  *   - lib/visualization/impliedRoles.js for what the chart type infers
  *
  * UI Kit reference:
- *   - Implements the select and draggable list-row patterns
+ *   - Implements the "Editor Sidebar" setting group with the select, toggle row,
+ *     and draggable list-row patterns
  */
 
 import { outcomeFor, readOutcomes } from "@/lib/visualization/questionSpec";
@@ -51,6 +47,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -60,9 +57,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/components/ui/utils";
 
 import { useAdvancedMode } from "@/components/chart-builder/advancedMode";
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
+import {
+  FieldNote,
+  FieldRow,
+  INPUT_CLASS,
+  MENU_CLASS,
+  SelectField,
+  ToggleField,
+  TRIGGER_CLASS,
+} from "@/components/chart-builder/sections/controls";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 import TransformSection from "@/components/chart-builder/sections/TransformSection";
 import { tabValues } from "@/lib/tabular/toSeries";
 import {
@@ -74,6 +82,7 @@ import {
   isMeasure,
   supportsRole,
 } from "@/lib/visualization/fieldTypes";
+import { deriveLabels } from "@/lib/visualization/deriveLabels";
 import { impliedBindings, impliedRoleHint } from "@/lib/visualization/impliedRoles";
 import { bindableFields, bindingColumns, inlineFields } from "@/lib/visualization/inlineMapping";
 import { parseDateToken } from "@/lib/tabular/columnTypes";
@@ -88,7 +97,7 @@ const NONE = "__none__";
  * outcome is not a separate choice here - it is whichever column the chart's
  * measure role points at, so this grid is the whole encoding question.
  */
-function InlineRoles({ config, dispatch }) {
+function InlineRoles({ config, dispatch, advanced }) {
   const chartType = config.presentation?.chartType;
   const chart = getChartType(chartType);
   const table = config.question?.dataset?.inline;
@@ -99,7 +108,7 @@ function InlineRoles({ config, dispatch }) {
     (role) => !(chart.hiddenRoles || []).includes(role),
   );
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <>
       {roles.map((role) => {
         if (role === chart.multiValueRole) {
           return (
@@ -111,6 +120,7 @@ function InlineRoles({ config, dispatch }) {
               accepted={chart.roleConstraints[role] || []}
               bindings={bindings}
               dispatch={dispatch}
+              advanced={advanced}
             />
           );
         }
@@ -121,33 +131,24 @@ function InlineRoles({ config, dispatch }) {
         const options = Object.entries(fields).filter(
           ([, field]) => !accepted.length || accepted.includes(field.kind),
         );
-        const id = `v3-role-${role}`;
         return (
-          <div key={role} className="grid gap-2">
-            <Label htmlFor={id}>
-              {roleLabel(role, chartType)}
-              {required ? null : <span className="text-muted-foreground"> (optional)</span>}
-            </Label>
-            <Select
-              value={bindings[role] || NONE}
-              onValueChange={(value) =>
-                dispatch({ type: "SET_BINDING", role, column: value === NONE ? null : value })
-              }
-            >
-              <SelectTrigger id={id} aria-label={roleLabel(role, chartType)}>
-                <SelectValue placeholder="Choose a column" />
-              </SelectTrigger>
-              <SelectContent>
-                {required ? null : <SelectItem value={NONE}>None</SelectItem>}
-                {options.map(([name]) => (
-                  <SelectItem key={name} value={name}>{name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelectField
+            key={role}
+            id={`v3-role-${role}`}
+            label={roleLabel(role, chartType)}
+            value={bindings[role] || (required ? undefined : NONE)}
+            placeholder="Choose a column"
+            options={[
+              ...(required ? [] : [{ value: NONE, label: "None" }]),
+              ...options.map(([name]) => ({ value: name, label: name })),
+            ]}
+            onChange={(value) =>
+              dispatch({ type: "SET_BINDING", role, column: value === NONE ? null : value })
+            }
+          />
         );
       })}
-    </div>
+    </>
   );
 }
 
@@ -158,7 +159,7 @@ function InlineRoles({ config, dispatch }) {
  * On a line chart whose checked columns are all named like periods, a switch
  * reads them as the time axis instead (years across the top).
  */
-function ValueColumnSelect({ role, chartType, fields, accepted, bindings, dispatch }) {
+function ValueColumnSelect({ role, chartType, fields, accepted, bindings, dispatch, advanced }) {
   const options = Object.entries(fields)
     .filter(([, field]) => !accepted.length || accepted.includes(field.kind))
     .map(([name]) => name);
@@ -208,8 +209,8 @@ function ValueColumnSelect({ role, chartType, fields, accepted, bindings, dispat
   const id = `v3-role-${role}`;
 
   return (
-    <div className="col-span-2 grid min-w-0 gap-2">
-      <Label htmlFor={id}>{label}</Label>
+    <>
+      <FieldRow label={label} htmlFor={id}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -217,7 +218,7 @@ function ValueColumnSelect({ role, chartType, fields, accepted, bindings, dispat
             type="button"
             variant="outline"
             aria-label={label}
-            className="h-9 w-full min-w-0 justify-between border-input bg-input-background px-3 py-2 font-normal shadow-none"
+            className={TRIGGER_CLASS}
           >
             <span ref={summaryRef} className="flex min-w-0 flex-1 text-left" title={sortedChosen.join(", ") || undefined}>
               <span className="truncate">
@@ -228,7 +229,7 @@ function ValueColumnSelect({ role, chartType, fields, accepted, bindings, dispat
             <ChevronDown aria-hidden="true" className="size-4 opacity-50" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" aria-label={label} className="w-(--radix-dropdown-menu-trigger-width)">
+        <DropdownMenuContent align="start" aria-label={label} className={cn(MENU_CLASS, "w-(--radix-dropdown-menu-trigger-width)")}>
           <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setColumns(options); }}>
             Select all
           </DropdownMenuItem>
@@ -248,20 +249,35 @@ function ValueColumnSelect({ role, chartType, fields, accepted, bindings, dispat
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      {chartType === "line" && (periodHeaders || bindings.valuesArePeriods) ? (
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="v3-values-are-periods" className="text-sm font-normal">
-            Columns are periods
-          </Label>
-          <Switch
-            id="v3-values-are-periods"
-            checked={Boolean(bindings.valuesArePeriods)}
-            onCheckedChange={(value) => dispatch({ type: "SET_BINDING", role: "valuesArePeriods", value })}
-          />
-        </div>
+      </FieldRow>
+      {advanced && chartType === "line" && (periodHeaders || bindings.valuesArePeriods) ? (
+        <ToggleField
+          id="v3-values-are-periods"
+          label="Columns are periods"
+          checked={Boolean(bindings.valuesArePeriods)}
+          onChange={(value) => dispatch({ type: "SET_BINDING", role: "valuesArePeriods", value })}
+        />
       ) : null}
-    </div>
+    </>
   );
+}
+
+/**
+ * The outcome menu's headings, from the module's `measureGroups`. Measures no
+ * group names follow under "Other"; a module without groups gets one plain list.
+ */
+function measureMenu(measures, groups) {
+  const option = ([id, field]) => ({ value: id, label: field.label || id });
+  if (!groups?.length) return [{ label: null, options: measures.map(option) }];
+  const byId = new Map(measures);
+  const named = new Set(groups.flatMap(({ measures: ids }) => ids));
+  return [
+    ...groups.map(({ label, measures: ids }) => ({
+      label,
+      options: ids.filter((id) => byId.has(id)).map((id) => option([id, byId.get(id)])),
+    })),
+    { label: "Other", options: measures.filter(([id]) => !named.has(id)).map(option) },
+  ].filter(({ options }) => options.length);
 }
 
 function V3Outcome({ config, dispatch, schema, advanced, editorModel }) {
@@ -285,7 +301,7 @@ function V3Outcome({ config, dispatch, schema, advanced, editorModel }) {
   const measures = Object.entries(schema.fields || {}).filter(([, field]) => isMeasure(field));
   const extras = getChartType(config.presentation?.chartType)?.additionalOutcomeRoles || [];
   const outcomes = readOutcomes(config.question);
-  const outcomeRoles = [{ role: "y", label: extras.length ? "Outcome (vertical axis)" : "Outcome" }, ...extras];
+  const outcomeRoles = [{ role: "y", label: extras.length ? "Vertical axis" : "Outcome" }, ...extras];
   calculations = calculations.filter((id) => outcomes.every((entry) => calculationOptionsFor({ id: entry.measureId, ...(schema.fields?.[entry.measureId] || entry) }).includes(id)));
   const benchmarkAllowed =
     advanced &&
@@ -316,88 +332,80 @@ function V3Outcome({ config, dispatch, schema, advanced, editorModel }) {
   }
 
   return (
-    <div className="grid gap-3">
+    <SettingGroup
+      label="Measure"
+      summary={
+        inline
+          ? deriveLabels(config, schema).title
+          : outcomes
+              .map((entry) => schema.fields?.[entry.measureId]?.label || entry.measureId)
+              .filter(Boolean)
+              .join(", ")
+      }
+    >
       {inline ? (
-        <InlineRoles config={config} dispatch={dispatch} />
+        <InlineRoles config={config} dispatch={dispatch} advanced={advanced} />
       ) : (
         outcomeRoles.map(({ role, label }) => (
-          <div className="grid gap-2" key={role}>
-            <Label htmlFor={`v3-outcome-${role}`}>{label}</Label>
-            <Select
-              value={outcomeFor(config.question, role)?.measureId || ""}
-              onValueChange={(value) => dispatch({ type: "SET_OUTCOME", ...(role !== "y" ? { role } : {}), outcome: { measureId: value } })}
-            >
-              <SelectTrigger id={`v3-outcome-${role}`} aria-label={label}><SelectValue placeholder="Select a measure" /></SelectTrigger>
-              <SelectContent>
-                {measures.filter(([id]) => !outcomes.some((entry) => entry.role !== role && entry.measureId === id))
-                  .map(([id, field]) => <SelectItem key={id} value={id}>{field.label || id}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+          <SelectField
+            key={role}
+            id={`v3-outcome-${role}`}
+            label={label}
+            value={outcomeFor(config.question, role)?.measureId || ""}
+            placeholder="Select a measure"
+            groups={measureMenu(
+              measures.filter(([id]) => !outcomes.some((entry) => entry.role !== role && entry.measureId === id)),
+              schema.measureGroups,
+            )}
+            onChange={(value) =>
+              dispatch({ type: "SET_OUTCOME", ...(role !== "y" ? { role } : {}), outcome: { measureId: value } })
+            }
+          />
         ))
       )}
       {inline && !measureId ? null : (
-      <div className="grid gap-2">
-        <Label htmlFor="v3-calculation">Transformation</Label>
-        <Select
+        <SelectField
+          id="v3-calculation"
+          label="Transformation"
           value={calculation.id}
-          onValueChange={selectCalculation}
-        >
-          <SelectTrigger id="v3-calculation" aria-label="Transformation"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {calculations.map((id) => (
-              <SelectItem key={id} value={id}>{getCalculation(id)?.label || id}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+          options={calculations.map((id) => ({ value: id, label: getCalculation(id)?.label || id }))}
+          onChange={selectCalculation}
+        />
       )}
       {calculation.id === "indexed" && baseYears.length ? (
-        <div className="grid gap-2">
-          <Label htmlFor="v3-base-year">Base year</Label>
-          <Select
-            value={defaultBaseYear != null ? String(defaultBaseYear) : ""}
-            onValueChange={(value) => {
-              const baseYear =
-                baseYears.find((period) => String(period) === value) ?? value;
-              dispatch({
-                type: "SET_CALCULATION",
-                calculation: {
-                  ...calculation,
-                  params: { ...(calculation.params || {}), baseYear },
-                },
-              });
-            }}
-          >
-            <SelectTrigger id="v3-base-year" aria-label="Base year">
-              <SelectValue placeholder="Choose a year" />
-            </SelectTrigger>
-            <SelectContent>
-              {baseYears.map((year) => (
-                <SelectItem key={year} value={String(year)}>
-                  {year}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <SelectField
+          id="v3-base-year"
+          label="Base year"
+          value={defaultBaseYear != null ? String(defaultBaseYear) : ""}
+          placeholder="Choose a year"
+          options={baseYears.map((year) => ({ value: String(year), label: String(year) }))}
+          onChange={(value) => {
+            const baseYear = baseYears.find((period) => String(period) === value) ?? value;
+            dispatch({
+              type: "SET_CALCULATION",
+              calculation: {
+                ...calculation,
+                params: { ...(calculation.params || {}), baseYear },
+              },
+            });
+          }}
+        />
       ) : null}
       {benchmarkAllowed ? (
-        <label className="grid gap-1 text-sm">
-          Benchmark
-          <input aria-label="Benchmark" />
-        </label>
+        <FieldRow label="Benchmark" htmlFor="v3-benchmark">
+          <Input id="v3-benchmark" className={INPUT_CLASS} />
+        </FieldRow>
       ) : null}
-      {measure.aggregation && measure.aggregation !== "notAllowed" ? (
+      {advanced && measure.aggregation && measure.aggregation !== "notAllowed" ? (
         // How the measure combines across places and periods, said as a
         // sentence rather than a bare "Sum".
-        <p className="text-xs text-muted-foreground">
+        <FieldNote>
           {measure.aggregation === "weightedMean"
             ? `Combined values are a weighted mean${measure.weightField ? `, weighted by ${measure.weightField.toLowerCase()}` : ""}.`
             : "Combined values are added together."}
-        </p>
+        </FieldNote>
       ) : null}
-    </div>
+    </SettingGroup>
   );
 }
 
@@ -491,7 +499,7 @@ export default function OutcomeSection() {
   const inline = catalog !== schema.fields;
 
   return (
-    <div className="grid gap-4">
+    <SettingGroup label="Measure" summary={deriveLabels(config, schema).title}>
       {hasEncodingControls ? (
         <div className="grid grid-cols-2 gap-3">
           {roles.map((role) => {
@@ -623,7 +631,7 @@ export default function OutcomeSection() {
 
       {hasEncodingControls ? <TabFilterControl /> : null}
 
-    </div>
+    </SettingGroup>
   );
 }
 

@@ -1,108 +1,109 @@
 "use client";
 
 /**
- * LabelsSection.js — chart-label text plus independent label visibility.
+ * LabelsSection.js — the Text tab's Title and subtitle and Source and notes
+ * groups.
  *
- * Each field placeholders the label the chart would derive from its bindings, so
- * an author sees what they are overriding before they type. A blank field means
- * "keep the derived label", which is why the placeholder and not a pre-filled
- * value carries it: a derived title keeps tracking the data when a binding
- * changes, a typed one deliberately stops.
+ * A blank title keeps the one the chart builds from its data, shown as the
+ * placeholder, so it keeps up when the data changes; a typed one stays as typed.
+ * Axis labels are in the Style tab's axis groups, and the key is under Legend.
  *
- * The key (legend) is not controlled here. Its only setting is Legend Position
- * in the Appearance section. A saved `showLegend` is ignored.
- *
- * Props:
- *   None.
+ * Exports (no props):
+ *   default        — Title and subtitle
+ *   SourceSection  — Source and notes, the gray box under the chart
  *
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider
  *   - lib/visualization/deriveLabels.js (the placeholder text)
  *
  * UI Kit reference:
- *   - Implements the text-input form pattern
+ *   - Implements the "Editor Sidebar" setting group with the toggle row, text
+ *     input, and number field patterns
  */
 
 import React from "react";
 
+import { INPUT_CLASS, ToggleField } from "@/components/chart-builder/sections/controls";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
+import { TextSizeInput } from "@/components/chart-builder/sections/TypographySection";
+import { useStyleSettings } from "@/components/chart-builder/sections/useStyleSettings";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-
-import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/components/ui/utils";
 import { deriveLabels } from "@/lib/visualization/deriveLabels";
+import { showsSourceBox } from "@/lib/visualization/models/sharedSettings";
 
-// Label text key, editor label, appearance visibility key, visibility wording.
-const LABEL_FIELDS = [
-  ["title", "Title", "showTitle", "Show title"],
-  ["subtitle", "Subtitle", "showSubtitle", "Show subtitle"],
-  ["xAxis", "X-Axis Label", "showXAxisLabel", "Show X-axis label"],
-  ["yAxis", "Y-Axis Label", "showYAxisLabel", "Show Y-axis label"],
+// Label key, its name, its show switch's key, its text size's key.
+const TITLE_FIELDS = [
+  ["title", "Title", "showTitle", "titleFontSize"],
+  ["subtitle", "Subtitle", "showSubtitle", "subtitleFontSize"],
 ];
-const AXIS_LABELS = new Set(["xAxis", "yAxis"]);
-// A map has no axes, so its axis label fields could only do nothing; its key
-// title names the measure instead.
-const CHARTS_WITHOUT_AXES = new Set(["choroplethMap", "symbolMap"]);
 
 export default function LabelsSection() {
-  const { config: storedConfig, dispatch, schema } = useChartConfig();
-  const config = storedConfig.version === 3
-    ? {
-        ...storedConfig,
-        chartType: storedConfig.presentation?.chartType,
-        labels: storedConfig.presentation?.labels || {},
-        appearance: storedConfig.presentation?.appearance || {},
-        bindings: storedConfig.presentation?.bindings || {},
-      }
-    : storedConfig;
-  // The live auto-labels the chart would use, shown as placeholders.
-  const auto = deriveLabels(config, schema);
-  const appearance = config.appearance || {};
+  const { config, schema, chartType, appearance, setAppearance, setLabel } = useStyleSettings();
+  const automatic = deriveLabels(config, schema);
 
   return (
-    <div className="grid gap-4">
-      {LABEL_FIELDS.filter(
-        ([key]) => !(AXIS_LABELS.has(key) && CHARTS_WITHOUT_AXES.has(config.chartType)),
-      ).map(([key, label, visibilityKey, visibilityLabel]) => {
-        const isVisible = appearance[visibilityKey] !== false;
+    <SettingGroup
+      label="Title and subtitle"
+      summary={appearance.showTitle === false ? "No title" : config.labels?.title || automatic.title}
+    >
+      {TITLE_FIELDS.map(([key, name, showKey, sizeKey]) => {
+        const shown = appearance[showKey] !== false;
         return (
-          <div className="grid gap-2" key={key}>
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor={`label-${key}`}>{label}</Label>
-              <div className="flex items-center gap-2">
-                <Label
-                  htmlFor={`label-${key}-visible`}
-                  className="text-xs font-normal text-muted-foreground"
-                >
-                  {visibilityLabel}
-                </Label>
-                <Switch
-                  id={`label-${key}-visible`}
-                  checked={isVisible}
-                  onCheckedChange={(checked) =>
-                    dispatch({
-                      type: "SET_APPEARANCE",
-                      key: visibilityKey,
-                      value: checked,
-                    })
-                  }
-                />
-              </div>
-            </div>
-            <Input
-              id={`label-${key}`}
-              value={config.labels?.[key] || ""}
-              disabled={!isVisible}
-              // Never blank: a placeholder that reads "" would look like a broken
-              // field rather than an inherited label.
-              placeholder={auto[key] || label}
-              onChange={(event) =>
-                dispatch({ type: "SET_LABEL", key, value: event.target.value })
-              }
+          <React.Fragment key={key}>
+            <ToggleField
+              id={`label-${key}-visible`}
+              label={name}
+              ariaLabel={`Show ${name.toLowerCase()}`}
+              checked={shown}
+              onChange={(on) => setAppearance(showKey, on)}
             />
-          </div>
+            {shown ? (
+              <div className="flex items-center gap-2">
+                <Input
+                  id={`label-${key}`}
+                  aria-label={name}
+                  value={config.labels?.[key] || ""}
+                  placeholder={automatic[key] || name}
+                  onChange={(event) => setLabel(key, event.target.value)}
+                  className={cn(INPUT_CLASS, "flex-1")}
+                />
+                {/* The data table's text has no size settings. */}
+                {chartType === "dataTable" ? null : (
+                  <TextSizeInput settingKey={sizeKey} ariaLabel={`${name} size`} />
+                )}
+              </div>
+            ) : null}
+          </React.Fragment>
         );
       })}
-    </div>
+    </SettingGroup>
+  );
+}
+
+export function SourceSection() {
+  const { config, appearance, setAppearance, setLabel } = useStyleSettings();
+  const shown = showsSourceBox(appearance);
+
+  return (
+    <SettingGroup label="Source and notes" summary={shown ? "On" : "Off"}>
+      <ToggleField
+        id="appearance-show-source"
+        label="Show source and notes"
+        checked={shown}
+        onChange={(on) => setAppearance("showSource", on)}
+      />
+      {shown ? (
+        <Textarea
+          id="appearance-footnote"
+          aria-label="Notes"
+          value={config.labels?.footnote || ""}
+          placeholder="Optional source note shown beneath the chart"
+          onChange={(event) => setLabel("footnote", event.target.value)}
+          className={cn(INPUT_CLASS, "h-auto min-h-16 py-2")}
+        />
+      ) : null}
+    </SettingGroup>
   );
 }

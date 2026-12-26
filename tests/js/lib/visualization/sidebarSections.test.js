@@ -1,15 +1,16 @@
 /**
- * Acceptance contract for the workbench section registry.
+ * The list of sidebar groups: which tab each is on, and when it applies.
  *
  * Both editor shells compose their sidebar from this list, and every
- * config that reaches it is a v3 question, so the fixtures here are v3 specs. Transform is never a section: calculation choices
- * live inside Outcome.
+ * config that reaches it is a v3 question, so the fixtures here are v3 specs.
+ * Transform is never a group: calculation choices live inside Outcome.
  */
 
 import { describe, expect, it } from "vitest";
 
 import {
   SIDEBAR_SECTIONS,
+  SIDEBAR_TABS,
   visibleSectionsFor,
 } from "@/lib/visualization/sidebarSections";
 
@@ -44,15 +45,23 @@ function config(chartType = "line", { time = { contract: "range" }, comparisons 
  * registry order.
  */
 const LINE_SECTIONS = [
-  "datasets",
   "chart-type",
+  "datasets",
   "axis",
   "geography",
   "time",
-  "appearance",
+  "colors",
+  "legend",
+  "lines",
+  "x-axis",
+  "y-axis",
   "labels",
+  "source",
   "typography",
+  "numbers",
 ];
+const valuesOf = (chartType, options) =>
+  visibleSectionsFor(config(chartType, options), schema).map((item) => item.value);
 
 describe("visibleSectionsFor", () => {
   it("lists a line chart's sections in registry order", () => {
@@ -66,7 +75,12 @@ describe("visibleSectionsFor", () => {
     // Outcome always applies on v3: a data table still has an outcome and a
     // calculation to choose.
     expect(table).toContain("axis");
-    expect(table).toEqual(expect.arrayContaining(["labels", "appearance"]));
+    // It draws no marks, so it keeps its text and decimals but has no colors,
+    // legend, or text sizes.
+    expect(table).toEqual(expect.arrayContaining(["labels", "source", "numbers"]));
+    for (const value of ["colors", "legend", "typography", "x-axis", "y-axis"]) {
+      expect(table).not.toContain(value);
+    }
   });
 
   it("never offers a standalone Transform section", () => {
@@ -100,15 +114,28 @@ describe("visibleSectionsFor", () => {
     );
   });
 
-  it("puts Geographic Level directly above Comparisons", () => {
-    // The comparison drafts' Create Chart button waits on a geographic level,
-    // so the place is chosen before the people being compared in it.
+  it("puts Comparisons between the measure and the locations", () => {
     const demographic = { ...schema, comparisonDimensions: [{ id: "Race/Ethnicity" }] };
-    const values = visibleSectionsFor(config(), demographic).map((item) => item.value);
-    expect(values.indexOf("comparisons") - values.indexOf("geography")).toBe(1);
+    const data = visibleSectionsFor(config(), demographic)
+      .filter((item) => item.tab === "data")
+      .map((item) => item.value);
+    expect(data).toEqual(["datasets", "axis", "comparisons", "geography", "time"]);
   });
 
-  it("shows Geographic Level only for a schema with subsets", () => {
+  // A map's rows are its places, so Locations already covers them. A pie's or a
+  // heatmap's are not, and Categories waits until the preview has named them.
+  it("shows Categories for a chart whose rows are not places, once they are known", () => {
+    const withLevel = (chartType, categoryNames) => {
+      const next = config(chartType);
+      next.question.geography = { subset: "Counties", locations: ["Alameda"] };
+      return visibleSectionsFor({ ...next, categoryNames }, schema).map((item) => item.value);
+    };
+    expect(withLevel("pie", [])).not.toContain("categories");
+    expect(withLevel("pie", ["0-4", "5-9"])).toContain("categories");
+    expect(withLevel("choroplethMap", ["Alameda"])).not.toContain("categories");
+  });
+
+  it("shows Locations only for a schema with subsets", () => {
     const byod = { id: "byod", inlineOnly: true, fields: {}, subsets: {} };
     const inline = {
       version: 3,
@@ -135,7 +162,7 @@ describe("visibleSectionsFor", () => {
       LINE_SECTIONS,
     );
 
-    const requested = ["appearance", "datasets", "axis", "chart-type"];
+    const requested = ["colors", "datasets", "axis", "chart-type"];
     const only = visibleSectionsFor(config(), schema, { only: requested }).map(
       (item) => item.value,
     );
@@ -151,12 +178,41 @@ describe("visibleSectionsFor", () => {
   });
 });
 
-// Typography is Advanced Mode only.
-describe("Advanced Mode sections", () => {
-  it("drops Typography outside Advanced Mode and keeps it inside", () => {
-    const standard = visibleSectionsFor(config("line"), schema, { advanced: false }).map((item) => item.value);
-    expect(standard).not.toContain("typography");
-    expect(standard).toContain("appearance");
-    expect(visibleSectionsFor(config("line"), schema, { advanced: true }).map((item) => item.value)).toContain("typography");
+describe("tabs", () => {
+  it("gives every group a tab the sidebar draws", () => {
+    const tabs = ["top", ...SIDEBAR_TABS.map((tab) => tab.value)];
+    expect(tabs).toEqual(["top", "data", "style", "text"]);
+    for (const { value, tab } of SIDEBAR_SECTIONS) expect(tabs, value).toContain(tab);
+    expect(new Set(SIDEBAR_SECTIONS.map((item) => item.value)).size).toBe(SIDEBAR_SECTIONS.length);
+  });
+
+  it("has words for the Style tab, which is empty on a data table", () => {
+    const style = visibleSectionsFor(config("dataTable"), schema).filter((item) => item.tab === "style");
+    expect(style).toEqual([]);
+    expect(SIDEBAR_TABS.find((tab) => tab.value === "style").emptyText).toMatch(/no style settings/i);
+  });
+
+  it.each([
+    ["bar", "bars"], ["dumbbell", "range"], ["forest", "intervals"], ["scatter", "points"],
+    ["dotPlot", "dots"], ["pie", "donut-hole"], ["heatmap", "cells"],
+  ])("gives a %s its own marks group and no line settings", (chartType, group) => {
+    expect(valuesOf(chartType)).toContain(group);
+    expect(valuesOf(chartType)).not.toContain("lines");
+  });
+
+  it("shows Diverging bars only while the bars diverge", () => {
+    expect(valuesOf("bar")).not.toContain("diverging-bars");
+    const diverging = config("bar");
+    diverging.presentation.appearance = { diverging: true };
+    expect(visibleSectionsFor(diverging, schema).map((item) => item.value)).toContain("diverging-bars");
+  });
+
+  it("offers the same groups in standard and Advanced Mode", () => {
+    for (const chartType of ["line", "bar", "pie"]) {
+      const modes = [false, true].map((advanced) =>
+        visibleSectionsFor(config(chartType), schema, { advanced }).map((item) => item.value),
+      );
+      expect(modes[0]).toEqual(modes[1]);
+    }
   });
 });

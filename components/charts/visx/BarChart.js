@@ -192,7 +192,7 @@ function overlaps(a, b) {
 // ── Component ────────────────────────────────────────────────────────
 
 export default function BarChart({ model, width, height }) {
-  // The reader's Hide grid lines switch (axes, zero lines and baselines stay).
+  // The reader's Grid lines switch (axes, zero lines and baselines stay).
   const showGrid = model.grid?.show !== false;
   // The hover label belongs to one model; a new model (new data) starts closed.
   const [active, setActive, setPointerActive] = useChartHover(model);

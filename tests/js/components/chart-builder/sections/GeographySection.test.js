@@ -1,10 +1,10 @@
-/** Geographic level, locations, ordering, and ranking contract. */
+/** The Locations group: level, places, order, and ranking. */
 
 import React from "react";
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const locations = Array.from({ length: 10 }, (_, index) => `Place ${index + 1}`);
 const state = vi.hoisted(() => ({
@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
 vi.mock("@/components/chart-builder/chartConfigStore", () => ({
   useChartConfig: () => state,
 }));
+const preview = vi.hoisted(() => ({ result: null }));
+vi.mock("@/components/chart-builder/wizard/PreviewContext", () => ({ usePreview: () => preview }));
 vi.mock("@/components/chart-builder/useLocationOptions", () => ({
   default: () => state.options,
   useLocationOptions: () => state.options,
@@ -25,6 +27,11 @@ vi.mock("@/components/chart-builder/useLocationOptions", () => ({
 import CategoriesSection from "@/components/chart-builder/sections/CategoriesSection";
 import GeographySection from "@/components/chart-builder/sections/GeographySection";
 import { COMPONENTS_OF_CHANGE_SCHEMA } from "@/lib/visualization/moduleSchemas/componentsOfChange";
+import {
+  config as fixtureConfig,
+  observations,
+  schema as fixtureSchema,
+} from "@/tests/fixtures/visualization-v3/renderer";
 
 function baseConfig(overrides = {}) {
   return {
@@ -57,48 +64,45 @@ describe("GeographySection", () => {
     state.options = { status: "ready", locations, error: null };
   });
 
-  it("lists schema subsets and restricts maps to the levels with shapes", async () => {
-    const user = userEvent.setup();
+  // Short level names fit in one row of segments, so the reader sees them all.
+  const levels = () =>
+    [...screen.getByRole("radiogroup", { name: "Geographic level" }).querySelectorAll('[role="radio"]')].map(
+      (level) => level.textContent,
+    );
+
+  it("lists the module's levels, and only those with shapes on a map", () => {
     state.schema = { ...baseSchema, subsets: { Cities: ["City"], ...baseSchema.subsets } };
-    const { unmount } = render(<GeographySection />);
-    await user.click(screen.getByRole("combobox", { name: /geographic level/i }));
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Cities",
-      "Regions",
-      "Counties",
-      "States",
-    ]);
-    unmount();
+    const line = render(<GeographySection />);
+    expect(levels()).toEqual(["Cities", "Regions", "Counties", "States"]);
+    line.unmount();
 
-    // The levels with shapes keep the order the module lists them in.
-    state.config = baseConfig({ chartType: "choroplethMap" });
-    const second = render(<GeographySection />);
-    await user.click(screen.getByRole("combobox", { name: /geographic level/i }));
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Regions",
-      "Counties",
-      "States",
-    ]);
-    second.unmount();
+    // A symbol map's points come from the shapes a choropleth draws, so it has
+    // the same limit. The levels keep the order the module lists them in.
+    for (const chartType of ["choroplethMap", "symbolMap"]) {
+      state.config = baseConfig({ chartType });
+      const { unmount } = render(<GeographySection />);
+      expect(levels()).toEqual(["Regions", "Counties", "States"]);
+      unmount();
+    }
+  });
 
-    // A symbol map's points are derived from the same polygons a choropleth
-    // draws, so it gets the same limit.
-    state.config = baseConfig({ chartType: "symbolMap" });
+  it.each([
+    ["more than four levels", { A: ["A"], B: ["B"], C: ["C"], D: ["D"], E: ["E"] }],
+    ["a name too long for a segment", { Regions: ["Region"], "Cities and Counties": ["City", "County"] }],
+  ])("uses a dropdown for %s", async (_, subsets) => {
+    const user = userEvent.setup();
+    state.schema = { ...baseSchema, subsets };
+    state.config = baseConfig({ filters: { subset: Object.keys(subsets)[0], locations: [], topN: 6 } });
     render(<GeographySection />);
-    await user.click(screen.getByRole("combobox", { name: /geographic level/i }));
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Regions",
-      "Counties",
-      "States",
-    ]);
+    expect(screen.queryByRole("radiogroup", { name: "Geographic level" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Geographic level" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(Object.keys(subsets));
   });
 
   it("keeps subset source side effects and the States/Census rule", async () => {
     const user = userEvent.setup();
     render(<GeographySection />);
-    const level = screen.getByRole("combobox", { name: /geographic level/i });
-    await user.click(level);
-    await user.click(screen.getByRole("option", { name: "Regions" }));
+    await user.click(screen.getByRole("radio", { name: "Regions" }));
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_FILTER",
       key: "source",
@@ -106,8 +110,7 @@ describe("GeographySection", () => {
     });
 
     state.dispatch.mockClear();
-    await user.click(level);
-    await user.click(screen.getByRole("option", { name: "States" }));
+    await user.click(screen.getByRole("radio", { name: "States" }));
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_FILTER",
       key: "source",
@@ -120,6 +123,13 @@ describe("GeographySection", () => {
     for (const name of locations.slice(0, 7)) expect(screen.getByText(name)).toBeInTheDocument();
     for (const name of locations.slice(7)) expect(screen.queryByText(name)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show more (3)" })).toBeInTheDocument();
+  });
+
+  it("shows a list of nine or fewer in full", () => {
+    state.options = { status: "ready", locations: locations.slice(0, 9), error: null };
+    render(<GeographySection />);
+    for (const name of locations.slice(0, 9)) expect(screen.getByText(name)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /show more/i })).not.toBeInTheDocument();
   });
 
   it("reveals every remaining location and reports the remaining count", async () => {
@@ -150,8 +160,7 @@ describe("GeographySection", () => {
       filters: { subset: "Counties", locations: ["Place 1"], topN: 6 },
     });
     render(<GeographySection />);
-    await user.click(screen.getByRole("combobox", { name: /geographic level/i }));
-    await user.click(screen.getByRole("option", { name: "Regions" }));
+    await user.click(screen.getByRole("radio", { name: "Regions" }));
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_FILTER",
       key: "locations",
@@ -176,8 +185,7 @@ describe("GeographySection", () => {
     };
     render(<GeographySection />);
 
-    await user.click(screen.getByRole("combobox", { name: /geographic level/i }));
-    await user.click(screen.getByRole("option", { name: "Regions" }));
+    await user.click(screen.getByRole("radio", { name: "Regions" }));
 
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_GEOGRAPHY",
@@ -200,8 +208,7 @@ describe("GeographySection", () => {
     state.schema = COMPONENTS_OF_CHANGE_SCHEMA;
     render(<GeographySection />);
 
-    await user.click(screen.getByRole("combobox", { name: /geographic level/i }));
-    await user.click(screen.getByRole("option", { name: "California" }));
+    await user.click(screen.getByRole("radio", { name: "California" }));
 
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_GEOGRAPHY",
@@ -223,9 +230,9 @@ describe("GeographySection", () => {
     state.options = { status: "idle", locations: [], error: null };
     render(<GeographySection />);
 
-    expect(screen.getByRole("combobox", { name: /geographic level/i })).toHaveTextContent(
-      "Choose a level",
-    );
+    for (const level of screen.getByRole("radiogroup", { name: "Geographic level" }).querySelectorAll('[role="radio"]')) {
+      expect(level).not.toBeChecked();
+    }
     expect(
       screen.getByText("Select a geographic level to choose locations."),
     ).toBeInTheDocument();
@@ -344,7 +351,6 @@ describe("GeographySection", () => {
   });
 });
 
-// Ranked values could not be switched off once set.
 describe("Ranked values Off", () => {
   beforeEach(() => {
     state.dispatch.mockClear();
@@ -371,16 +377,15 @@ describe("Ranked values Off", () => {
     const user = userEvent.setup();
     state.config = v3({ n: 5, direction: "top" });
     render(<GeographySection />);
-    expect(screen.getByRole("radio", { name: "Top values" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Top" })).toBeChecked();
     await user.click(screen.getByRole("radio", { name: "Off" }));
     expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_RANKING", topN: null, sort: "value" });
   });
 });
 
 // Rank by lists the chart's measures, so it only matters (and
-// only appears) when the chart has more than one. Unset ranks by y, so every
-// ranked view saved before Q keeps its order.
-describe("Rank by (Workstream Q)", () => {
+// only appears) when the chart has more than one. Unset ranks by y.
+describe("Rank by", () => {
   beforeEach(() => {
     state.dispatch.mockClear();
     state.schema = baseSchema;
@@ -403,7 +408,7 @@ describe("Rank by (Workstream Q)", () => {
   it("offers Rank by only when the chart has more than one measure", () => {
     state.config = v3("scatter", yAndX);
     const { unmount } = render(<GeographySection />);
-    expect(screen.getByRole("radio", { name: "Top values" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Top" })).toBeChecked();
     expect(screen.getByRole("combobox", { name: "Rank by" })).toBeInTheDocument();
     unmount();
 
@@ -424,9 +429,9 @@ describe("Rank by (Workstream Q)", () => {
     render(<GeographySection />);
 
     const select = screen.getByRole("combobox", { name: "Rank by" });
-    expect(select).toHaveTextContent("Outcome (vertical axis)");
+    expect(select).toHaveTextContent("Vertical axis");
     await user.click(select);
-    expect(screen.getByRole("option", { name: "Outcome (vertical axis)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Vertical axis" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Horizontal axis" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Bubble size" })).not.toBeInTheDocument();
 
@@ -492,5 +497,84 @@ describe("GeographySection on a map", () => {
     state.config = baseConfig({ chartType: "line" });
     render(<GeographySection />);
     for (const name of locations.slice(0, 7)) expect(screen.getByRole("checkbox", { name: `Select ${name}` })).not.toBeChecked();
+  });
+});
+
+describe("search, select all, and the collapsed summary", () => {
+  const chosen = (names) => baseConfig({ filters: { subset: "Counties", locations: names, topN: 6 } });
+  const lastLocations = () =>
+    state.dispatch.mock.calls.filter(([action]) => action.key === "locations").at(-1)?.[0].value;
+  beforeEach(() => {
+    state.dispatch.mockClear();
+    state.schema = baseSchema;
+    state.options = { status: "ready", locations, error: null };
+    state.config = chosen(["Place 1", "Place 2"]);
+  });
+
+  it("shows how many are checked, and selects or clears them all", async () => {
+    const user = userEvent.setup();
+    render(<GeographySection />);
+    const all = screen.getByRole("checkbox", { name: "Select all 10 locations" });
+    expect(all).toHaveAttribute("aria-checked", "mixed");
+    expect(screen.getByText("2 of 10")).toBeInTheDocument();
+    await user.click(all);
+    expect(lastLocations()).toEqual(locations);
+    await user.click(screen.getByRole("button", { name: "Clear locations" }));
+    expect(lastLocations()).toEqual([]);
+  });
+
+  it("selects only the matches while a search is on", async () => {
+    const user = userEvent.setup();
+    render(<GeographySection />);
+    await user.type(screen.getByRole("searchbox"), "place 1");
+    expect(screen.getByText("All matching (2)")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select all 2 matching locations" }));
+    expect(lastLocations()).toEqual(["Place 1", "Place 2", "Place 10"]);
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  it("points to the other levels when nothing matches", async () => {
+    render(<GeographySection />);
+    await userEvent.setup().type(screen.getByRole("searchbox"), "Fresno");
+    expect(screen.getByText("No counties match “Fresno”. Try Regions or States.")).toBeInTheDocument();
+  });
+
+  it.each([
+    [["Place 1"], "Place 1"],
+    [["Place 1", "Place 2"], "2 counties"],
+    [locations, "All 10 counties"],
+  ])("says what is selected once collapsed: %#", async (names, summary) => {
+    state.config = chosen(names);
+    render(<GeographySection />);
+    const header = screen.getByRole("button", { name: "Locations" });
+    await userEvent.setup().click(header);
+    expect(header).toHaveAccessibleDescription(summary);
+  });
+});
+
+describe("line colors beside the places", () => {
+  const ids = { "San Francisco": "06075", "Los Angeles": "06037" };
+  function show(rows, comparisons = ["latina"]) {
+    state.schema = fixtureSchema;
+    state.config = fixtureConfig("line");
+    state.config.question.comparisons = comparisons.map((id) => ({ id, dimensions: {}, customLabel: id, color: null }));
+    state.options = { status: "ready", locations: Object.keys(ids), error: null };
+    preview.result = { observations: rows, periods: [2020, 2025, 2030] };
+    const { container } = render(<GeographySection />);
+    return [...container.querySelectorAll("[data-swatch]")].map((swatch) => swatch.dataset.swatch);
+  }
+  afterEach(() => { preview.result = null; });
+
+  it("shows each place in the color of its line", () => {
+    const swatches = show(observations.filter((row) => row.comparisonId === "latina"));
+    expect(swatches).toHaveLength(2);
+    expect(new Set(swatches).size).toBe(2);
+    expect(swatches).not.toContain("none");
+  });
+
+  it("shows none when a place has a line for each comparison", () => {
+    const rows = observations.filter((row) => row.comparisonId !== "black");
+    expect(show(rows, ["latina", "white"])).toEqual([]);
   });
 });

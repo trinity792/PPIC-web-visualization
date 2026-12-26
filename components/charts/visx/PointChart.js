@@ -101,7 +101,7 @@ function pointAt(points, positions, x, y, shown) {
 // ── Component ────────────────────────────────────────────────────────
 
 export default function PointChart({ model, width, height }) {
-  // The reader's Hide grid lines switch (the axes stay).
+  // The reader's Grid lines switch (the axes stay).
   const showGrid = model.grid?.show !== false;
   // The hover label belongs to one model; a new model (new data) starts closed.
   const [active, setActive, setPointerActive] = useChartHover(model);

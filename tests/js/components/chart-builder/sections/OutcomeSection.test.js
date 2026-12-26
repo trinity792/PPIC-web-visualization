@@ -100,9 +100,9 @@ describe("OutcomeSection", () => {
     state.config = lineConfig();
   });
 
-  it("hides the implied X-Axis for a line and labels the measure Outcome", () => {
+  it("hides the implied X axis for a line and labels the measure Outcome", () => {
     render(<OutcomeSection />);
-    expect(screen.queryByLabelText("X-Axis")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("X axis")).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Outcome/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Series/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Color/i)).not.toBeInTheDocument();
@@ -187,8 +187,8 @@ describe("OutcomeSection", () => {
       });
       render(<OutcomeSection />);
       expect(screen.getByLabelText(/^Outcome/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^X-Axis/)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^Y-Axis/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^X axis/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Y axis/)).toBeInTheDocument();
       expect(screen.queryByLabelText(/^Color/i)).not.toBeInTheDocument();
     });
 
@@ -234,7 +234,7 @@ describe("OutcomeSection", () => {
     expect(screen.getByLabelText(/^Bubble size/i)).toBeInTheDocument();
   });
 
-  it("renders the implied X-Axis hint naming Date Range, not a dropdown", () => {
+  it("renders the implied X axis hint naming Date Range, not a dropdown", () => {
     render(<OutcomeSection />);
     expect(screen.getByText(/Plotted against Year, set in Date Range/i)).toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe("OutcomeSection", () => {
     render(<OutcomeSection />);
     expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
     expect(
-      screen.getByText(/One bar per location in Counties, set in Geographic Level/i),
+      screen.getByText(/One bar per location in Counties, set in Locations/i),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Outcome/)).toBeInTheDocument();
   });
@@ -336,7 +336,7 @@ describe("OutcomeSection", () => {
     expect(screen.queryByRole("option", { name: "Value" })).not.toBeInTheDocument();
   });
 
-  it("keeps a real X-Axis dropdown for bring-your-own-data, which has no temporal field to imply", () => {
+  it("keeps a real X axis dropdown for bring-your-own-data, which has no temporal field to imply", () => {
     state.schema = BYOD_SCHEMA;
     state.config = lineConfig({
       data: {
@@ -353,7 +353,7 @@ describe("OutcomeSection", () => {
       bindings: { x: "Period", y: "Amount" },
     });
     render(<OutcomeSection />);
-    expect(screen.getByLabelText(/^X-Axis/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^X axis/)).toBeInTheDocument();
   });
 
   it("hides catalog-disallowed measures out of advanced mode", async () => {
@@ -390,7 +390,7 @@ describe("OutcomeSection", () => {
     }
   });
 
-  it("keeps a pasted line's X-Axis temporal-only, offering no dimension", async () => {
+  it("keeps a pasted line's X axis temporal-only, offering no dimension", async () => {
     // The standalone tool stays temporal-only: `buildLineShape` coerces the x
     // column to a number, so a categorical x draws an empty chart, and offering
     // one suppresses inlineMapping's "retype it as Date" hint. See
@@ -411,7 +411,7 @@ describe("OutcomeSection", () => {
       { name: "Amount", type: "number" },
     ]);
     const view = render(<OutcomeSection />);
-    await user.click(screen.getByLabelText(/^X-Axis/i));
+    await user.click(screen.getByLabelText(/^X axis/i));
     expect(screen.queryByRole("option", { name: "Age group" })).not.toBeInTheDocument();
     view.unmount();
 
@@ -421,7 +421,7 @@ describe("OutcomeSection", () => {
       { name: "Amount", type: "number" },
     ]);
     render(<OutcomeSection />);
-    await user.click(screen.getByLabelText(/^X-Axis/i));
+    await user.click(screen.getByLabelText(/^X axis/i));
     expect(screen.getByRole("option", { name: "Wave" })).toBeInTheDocument();
   });
 
@@ -726,10 +726,12 @@ describe("Workstream D Outcome and Transformation", () => {
     expect(screen.queryByLabelText(/benchmark/i)).not.toBeInTheDocument();
   });
 
-  it("shows a measure-owned aggregation as additional information", async () => {
+  it("says in Advanced Mode how a measure is combined", async () => {
     const user = userEvent.setup();
     state.config = v3Config("Crude Birth Rate");
     renderV3(<OutcomeSection />);
+    expect(screen.queryByText(/weighted mean/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: /advanced mode/i }));
 
     // Read-only: the schema declares that a crude rate is combined as a
     // population-weighted mean. Offering a Sum here would let a reader ask for
@@ -738,9 +740,6 @@ describe("Workstream D Outcome and Transformation", () => {
     expect(aggregation).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /aggregation/i })).not.toBeInTheDocument();
     expect(screen.getByText(/weighted by total population/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("switch", { name: /advanced mode/i }));
-    expect(screen.queryByRole("combobox", { name: /aggregation/i })).not.toBeInTheDocument();
   });
 
   it("no longer renders the scalar demographic filters the Comparison section replaced", () => {
@@ -805,7 +804,7 @@ describe("Workstream Q extra measure selects", () => {
     ]);
     renderV3(<OutcomeSection />);
 
-    expect(screen.getByRole("combobox", { name: "Outcome (vertical axis)" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Vertical axis" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Horizontal axis" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Bubble size" })).toBeInTheDocument();
 

@@ -23,6 +23,7 @@ vi.mock("@/components/chart-builder/useLocationOptions", () => ({
   useLocationOptions: () => state.options,
 }));
 vi.mock("@/lib/visualization/sidebarSections", () => ({
+  SIDEBAR_TABS: [{ value: "data", label: "Data" }],
   visibleSectionsFor: () => [],
 }));
 vi.mock("@/components/chart-builder/ValidationNotice", () => ({
@@ -88,27 +89,17 @@ describe("Advanced Mode", () => {
     state.options = { status: "ready", locations, error: null };
   });
 
-  it("starts off, so Ranked values is hidden until the reader asks", async () => {
-    const user = userEvent.setup();
+  it("starts off, with the place list and Ranked values both in reach", () => {
     render(<Surface><GeographySection /></Surface>);
-
-    const toggle = screen.getByRole("switch", { name: /advanced mode/i });
-    expect(toggle).not.toBeChecked();
-    expect(rankedValues()).not.toBeInTheDocument();
-    // The place list is not advanced: ordering and selection stay reachable.
-    expect(
-      screen.getByRole("checkbox", { name: "Select Place 1" }),
-    ).toBeInTheDocument();
-
-    await user.click(toggle);
+    expect(screen.getByRole("switch", { name: /advanced mode/i })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select Place 1" })).toBeInTheDocument();
     expect(rankedValues()).toBeInTheDocument();
   });
 
-  it("still dispatches SET_RANKING once revealed", async () => {
+  it("ranks locations in standard mode", async () => {
     const user = userEvent.setup();
     render(<Surface><GeographySection /></Surface>);
 
-    await user.click(screen.getByRole("switch", { name: /advanced mode/i }));
     await user.click(screen.getByRole("radio", { name: /bottom/i }));
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_RANKING",
@@ -117,7 +108,7 @@ describe("Advanced Mode", () => {
     });
   });
 
-  it("gates the Categories copy of Ranked values too", async () => {
+  it("keeps ranking categories in Advanced Mode", async () => {
     const user = userEvent.setup();
     state.config = baseConfig({ chartType: "pie" });
     render(<Surface><CategoriesSection /></Surface>);

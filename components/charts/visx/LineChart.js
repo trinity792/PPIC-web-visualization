@@ -155,7 +155,7 @@ function neighbourSeries(series, active, yOf, direction) {
 // ── Component ────────────────────────────────────────────────────────
 
 export default function LineChart({ model, width, height }) {
-  // The reader's Hide grid lines switch (axes, zero lines and baselines stay).
+  // The reader's Grid lines switch (axes, zero lines and baselines stay).
   const showGrid = model.grid?.show !== false;
   // The hover label belongs to one model; a new model (new data) starts closed.
   const [active, setActiveTarget, setPointerTarget] = useChartHover(model);

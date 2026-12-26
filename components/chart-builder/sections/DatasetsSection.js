@@ -19,12 +19,14 @@
  *   - lib/visualization/datasetLabels.js (public names for raw source ids)
  *
  * UI Kit reference:
- *   - Implements the "Radio Group" form-control pattern (via ChoiceList)
+ *   - Implements the "Editor Sidebar" setting group and the "Radio Group"
+ *     form-control pattern (via ChoiceList)
  */
 
 import React from "react";
 
 import ChoiceList from "@/components/chart-builder/sections/ChoiceList";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
 import { datasetOptions } from "@/lib/visualization/datasetLabels";
@@ -80,7 +82,10 @@ export default function DatasetsSection() {
   }
 
   return (
-    <div className="grid gap-2">
+    <SettingGroup
+      label="Dataset"
+      summary={options.find((option) => option.id === active)?.label}
+    >
       {/* One dataset at a time, so radio buttons (a checkbox would promise
           multi-select). Re-picking the active one is a no-op: a chart always
           reads from somewhere. */}
@@ -91,9 +96,9 @@ export default function DatasetsSection() {
         onChoose={(id) => {
           if (id !== active) selectDataset(id);
         }}
-        className="grid gap-1.5"
-        rowClassName="flex cursor-pointer items-center gap-2 text-sm"
+        className="grid"
+        rowClassName="flex h-7 cursor-pointer items-center gap-2 text-sm"
       />
-    </div>
+    </SettingGroup>
   );
 }

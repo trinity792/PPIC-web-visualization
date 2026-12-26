@@ -17,6 +17,7 @@ vi.mock("@/components/chart-builder/chartConfigStore", () => ({
   }),
 }));
 vi.mock("@/lib/visualization/sidebarSections", () => ({
+  SIDEBAR_TABS: [{ value: "data", label: "Data" }],
   visibleSectionsFor: () => [],
 }));
 vi.mock("@/components/chart-builder/ValidationNotice", () => ({

@@ -140,6 +140,26 @@ describe("the registry is complete", () => {
   });
 });
 
+describe("the registry matches the sidebar", () => {
+  const modes = (mode) =>
+    listSettings().filter((setting) => setting.mode === mode).map((setting) => setting.id).sort();
+
+  it("lists exactly the settings that Advanced Mode reveals", () => {
+    expect(modes("advanced")).toEqual(
+      ["barColorBy", "benchmarkDifference", "comparisonColor", "rankBy", "seriesBinding"],
+    );
+  });
+
+  it("names a group the sidebar draws for every setting", () => {
+    const groups = new Set([
+      "Measure", "Comparisons", "Locations", "Years",
+      "Colors", "Lines", "Bars", "Range", "Dots", "Points", "Donut hole", "Cells",
+      "X axis", "X axis or Y axis", "Source and notes",
+    ]);
+    for (const setting of listSettings()) expect(groups, setting.id).toContain(setting.section);
+  });
+});
+
 describe("the approval gate", () => {
   it("rejects an unapproved visible setting", () => {
     const visible = resolveVisibleSettings(editorModel({ mode: "advanced" }));
@@ -194,7 +214,7 @@ describe("multi-outcome settings (Workstream Q)", () => {
     const outcomes = getSetting("outcomes");
     expect(outcomes).toMatchObject({
       id: "outcomes",
-      section: "Outcome",
+      section: "Measure",
       mode: "standard",
       classification: "question",
       configPath: "question.outcomes",
@@ -209,7 +229,7 @@ describe("multi-outcome settings (Workstream Q)", () => {
     const rankBy = getSetting("rankBy");
     expect(rankBy).toMatchObject({
       id: "rankBy",
-      section: "Geography",
+      section: "Locations",
       mode: "advanced",
       classification: "question",
       configPath: "question.calculation.params.ranking.role",

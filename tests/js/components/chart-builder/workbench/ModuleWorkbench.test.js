@@ -93,7 +93,7 @@ describe("ModuleWorkbench", () => {
       <ModuleWorkbench schema={schema} initialConfig={{ module: "widgets" }} />,
     );
     const columns = container.querySelector('[style*="--sb-w"]');
-    const handle = screen.getByRole("button", { name: "Resize panel" });
+    const handle = screen.getByRole("separator", { name: "Resize panel" });
 
     expect(columns).toHaveStyle({ "--sb-w": "360px" });
     fireEvent.pointerDown(handle, { clientX: 100 });
@@ -102,6 +102,25 @@ describe("ModuleWorkbench", () => {
 
     expect(columns).toHaveStyle({ "--sb-w": "440px" });
     expect(window.localStorage.getItem("wizardSidebarWidth")).toBe("440");
+  });
+
+  it("resizes from the keyboard and stops at the narrowest and widest sizes", () => {
+    render(<ModuleWorkbench schema={schema} initialConfig={{ module: "widgets" }} />);
+    const handle = screen.getByRole("separator", { name: "Resize panel" });
+    const width = () => handle.getAttribute("aria-valuenow");
+    const press = (key, times = 1) => {
+      for (let count = 0; count < times; count += 1) fireEvent.keyDown(handle, { key });
+    };
+
+    expect(handle).toHaveAttribute("tabindex", "0");
+    expect(width()).toBe("360");
+    press("ArrowRight");
+    expect(width()).toBe("376");
+    expect(window.localStorage.getItem("wizardSidebarWidth")).toBe("376");
+    press("ArrowLeft", 20);
+    expect(width()).toBe(handle.getAttribute("aria-valuemin"));
+    press("ArrowRight", 40);
+    expect(width()).toBe(handle.getAttribute("aria-valuemax"));
   });
 
   it("restores the sidebar width shared with the standalone tool", () => {

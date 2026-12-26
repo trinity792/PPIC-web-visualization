@@ -155,7 +155,7 @@ function ChartSkeleton({ shape = "bars", message }) {
   );
 }
 
-/** "X-Axis", "X-Axis and Y-Axis", "X-Axis, Y-Axis, and Series". */
+/** "X axis", "X axis and Y axis", "X axis, Y axis, and Series". */
 function listLabels(labels) {
   if (labels.length <= 1) return labels[0] || "";
   if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;

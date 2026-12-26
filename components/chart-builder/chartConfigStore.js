@@ -313,8 +313,8 @@ function carriedBindings(chartTypeId, schema, previous = {}) {
  * naming its own `category` overrides the geography inference, and a chart-type
  * switch that carried a compatible choice across keeps it. This is not seeding
  * on the reader's behalf: an implied role has exactly one valid answer, declared
- * by the chart type, that the reader can see and change (Date Range, Geographic
- * Level) rather than one this store guessed among several.
+ * by the chart type, that the reader can see and change (the years, the
+ * geographic level) rather than one this store guessed among several.
  */
 function withImpliedBindings(bindings, chartTypeId, schema) {
   return { ...impliedBindings(chartTypeId, schema), ...bindings };
@@ -348,7 +348,7 @@ function defaultFilters(schema) {
   return {
     subset: Object.keys(schema.subsets || {})[0] || "",
     // No explicit place selection: the ranking controls decide what to draw
-    // until the user picks places in the Geographic Level section.
+    // until the user picks places in the Locations group.
     locations: [],
     ...(schema.sources?.length ? { source: schema.sources[0] } : {}),
     ...stratification,

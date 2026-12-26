@@ -42,44 +42,35 @@ vi.mock("@/lib/visualization/sidebarSections", () => {
     const passed = Object.keys(props).sort();
     return passed.length ? `chart-type props: ${passed.join(",")}` : "chart types, no props";
   };
+  const heading = (label) => function Heading() { return <h3>{label}</h3>; };
   const sections = [
-    { value: "datasets", label: "Datasets", Component: () => null },
-    { value: "chart-type", label: "Chart Type", Component: ChartTypeProbe },
-    { value: "axis", label: "Outcome", Component: () => null },
-    { value: "appearance", label: "Appearance", Component: () => null },
-    { value: "labels", label: "Labels", Component: () => null },
+    { value: "chart-type", tab: "top", Component: ChartTypeProbe },
+    { value: "datasets", tab: "data", Component: heading("Dataset") },
+    { value: "axis", tab: "data", Component: heading("Outcome") },
+    { value: "colors", tab: "style", Component: heading("Colors") },
+    { value: "labels", tab: "text", Component: heading("Title and subtitle") },
   ];
   return {
-    visibleSectionsFor: (_config, _schema, { only, exclude } = {}) =>
-      sections.filter(
-        (section) =>
-          (!only || only.includes(section.value)) &&
-          (!exclude || !exclude.includes(section.value)),
-      ),
+    SIDEBAR_TABS: [
+      { value: "data", label: "Data" },
+      { value: "style", label: "Style" },
+      { value: "text", label: "Text" },
+    ],
+    visibleSectionsFor: () => sections,
   };
 });
 
 import EditStep from "@/components/chart-builder/wizard/steps/EditStep";
 import ModuleSidebar from "@/components/chart-builder/workbench/ModuleSidebar";
 
-const SECTION_NAMES = ["Datasets", "Chart Type", "Outcome", "Labels", "Appearance"];
-
-function sectionNames() {
-  return screen
-    .getAllByRole("button")
-    .map((button) => button.textContent.trim())
-    .filter((name) => SECTION_NAMES.includes(name));
-}
+/** Every group's heading, on whichever tab. */
+const sectionNames = () =>
+  screen.getAllByRole("heading", { level: 3, hidden: true }).map((heading) => heading.textContent);
 
 describe("EditStep shared sidebar", () => {
   beforeEach(() => {
     state.config = { chartType: "line", validation: [], filters: {}, bindings: {}, layers: [] };
     state.schema = { id: "byod", inlineOnly: true, fields: {}, subsets: {} };
-  });
-
-  it("renders the Chart Type section in the sidebar", () => {
-    render(<EditStep />);
-    expect(screen.getByRole("button", { name: "Chart Type" })).toBeInTheDocument();
   });
 
   it("renders the module workbench's chart-type section, unmodified", () => {
@@ -95,6 +86,7 @@ describe("EditStep shared sidebar", () => {
   it("renders the same section list as a module sidebar", () => {
     render(<EditStep />);
     const wizardSections = sectionNames();
+    expect(wizardSections).toEqual(["Dataset", "Outcome", "Colors", "Title and subtitle"]);
     cleanup();
 
     state.schema = { id: "widgets", inlineOnly: false, fields: {}, subsets: {} };

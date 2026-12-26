@@ -1,4 +1,4 @@
-/** Labels retain derived placeholders without the tooltip power field. */
+/** The Text tab's title, subtitle, source, and notes. */
 
 import React from "react";
 
@@ -10,7 +10,7 @@ vi.mock("@/components/chart-builder/chartConfigStore", () => ({
   useChartConfig: () => state,
 }));
 
-import LabelsSection from "@/components/chart-builder/sections/LabelsSection";
+import LabelsSection, { SourceSection } from "@/components/chart-builder/sections/LabelsSection";
 
 describe("LabelsSection", () => {
   beforeEach(() => {
@@ -35,12 +35,12 @@ describe("LabelsSection", () => {
 
   it("uses derived labels as placeholders and dispatches typed overrides", () => {
     render(<LabelsSection />);
-    for (const name of ["Title", "Subtitle", "X-Axis Label", "Y-Axis Label"]) {
-      const input = screen.getByLabelText(new RegExp(`^${name}$`, "i"));
+    for (const name of ["Title", "Subtitle"]) {
+      const input = screen.getByRole("textbox", { name });
       expect(input).toHaveAttribute("placeholder");
       expect(input.getAttribute("placeholder")).not.toBe("");
     }
-    const title = screen.getByLabelText(/^Title$/i);
+    const title = screen.getByRole("textbox", { name: "Title" });
     fireEvent.change(title, { target: { value: "Custom title" } });
     expect(state.dispatch).toHaveBeenCalledWith({
       type: "SET_LABEL",
@@ -49,55 +49,55 @@ describe("LabelsSection", () => {
     });
   });
 
-  it("leaves legend placement to Appearance with no duplicate toggle", () => {
+  it("has one box each for the title and subtitle, and no legend or tooltip settings", () => {
     render(<LabelsSection />);
-    expect(screen.getAllByLabelText(/^Title$/i)).toHaveLength(1);
     expect(screen.queryByRole("switch", { name: "Legend" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Legend Title$/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/tooltip template/i)).not.toBeInTheDocument();
 
-    const labels = screen.getAllByRole("textbox").map((input) =>
-      document.querySelector(`label[for="${input.id}"]`)?.textContent,
-    );
-    expect(labels).toEqual([
+    expect(screen.getAllByRole("textbox").map((input) => input.getAttribute("aria-label"))).toEqual([
       "Title",
       "Subtitle",
-      "X-Axis Label",
-      "Y-Axis Label",
     ]);
   });
 
-  it("toggles every label class independently", () => {
-    state.config.appearance = {};
-    render(<LabelsSection />);
+  it("hides one box and its size with its own switch", () => {
+    const first = render(<LabelsSection />);
+    for (const name of ["Show title", "Show subtitle"]) expect(screen.getByLabelText(name)).toBeChecked();
+    fireEvent.click(screen.getByLabelText("Show subtitle"));
+    expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_APPEARANCE", key: "showSubtitle", value: false });
+    expect(state.dispatch).toHaveBeenCalledOnce();
+    first.unmount();
 
-    for (const name of [
-      "Show title",
-      "Show subtitle",
-      "Show X-axis label",
-      "Show Y-axis label",
-    ]) {
-      expect(screen.getByLabelText(name)).toBeChecked();
-    }
-
-    fireEvent.click(screen.getByLabelText("Show X-axis label"));
-    expect(state.dispatch).toHaveBeenCalledWith({
-      type: "SET_APPEARANCE",
-      key: "showXAxisLabel",
-      value: false,
-    });
-    expect(state.dispatch).not.toHaveBeenCalledWith(
-      expect.objectContaining({ key: "showYAxisLabel" }),
-    );
-  });
-
-  it("disables only the hidden label input", () => {
     state.config.appearance = { showTitle: false };
     render(<LabelsSection />);
+    expect(screen.queryByRole("textbox", { name: "Title" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Title size")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Subtitle" })).toBeEnabled();
+  });
 
-    expect(screen.getByLabelText(/^Title$/i)).toBeDisabled();
-    expect(screen.getByLabelText(/^Subtitle$/i)).toBeEnabled();
-    expect(screen.getByLabelText(/^X-Axis Label$/i)).toBeEnabled();
+  it("sets each size beside its text, except on a data table, which has none", () => {
+    const first = render(<LabelsSection />);
+    fireEvent.change(screen.getByLabelText("Title size"), { target: { value: "24" } });
+    expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_APPEARANCE", key: "titleFontSize", value: 24 });
+    first.unmount();
+    state.config.chartType = "dataTable";
+    render(<LabelsSection />);
+    expect(screen.getByRole("textbox", { name: "Title" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Title size")).not.toBeInTheDocument();
+  });
+
+  it("shows the notes box once the source box is on", () => {
+    state.config.appearance = { showSource: false };
+    const off = render(<SourceSection />);
+    expect(screen.queryByLabelText("Notes")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Show source and notes"));
+    expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_APPEARANCE", key: "showSource", value: true });
+    off.unmount();
+    state.config.appearance = { showSource: true };
+    render(<SourceSection />);
+    fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Estimates may change." } });
+    expect(state.dispatch).toHaveBeenLastCalledWith({ type: "SET_LABEL", key: "footnote", value: "Estimates may change." });
   });
 
   it("ignores a legacy showLegend value without restoring a removed control", () => {
@@ -108,7 +108,7 @@ describe("LabelsSection", () => {
   });
 });
 
-// The visibility control duplicates Legend Position.
+// Legend position on the Style tab already has Hidden.
 it("does not show Show legend in a version 3 view", () => {
   state.config = { version: 3, question: { comparisons: [] }, presentation: { chartType: "line", appearance: {}, labels: {}, bindings: {} } };
   state.schema = { fields: {} };

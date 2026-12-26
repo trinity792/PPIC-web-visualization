@@ -1,4 +1,4 @@
-/** DOM/accessibility contract for extracted sidebar primitives. */
+/** The sidebar's setting group, heading, card, and single-select list. */
 
 import React from "react";
 
@@ -8,21 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   OptionList,
-  Section,
   SectionCard,
   SectionHeading,
+  SettingGroup,
 } from "@/components/chart-builder/sections/primitives";
-import { Accordion } from "@/components/ui/accordion";
-
-function renderSection() {
-  return render(
-    <Accordion type="multiple" defaultValue={["geography"]}>
-      <Section value="geography" label="Geography">
-        <p>Counties</p>
-      </Section>
-    </Accordion>,
-  );
-}
 
 describe("sidebar section primitives", () => {
   it("renders headings and cards without changing their semantic content", () => {
@@ -65,33 +54,59 @@ describe("sidebar section primitives", () => {
     expect(onChange).toHaveBeenCalledWith("Census");
   });
 
-  // Misclick guard: the trigger spans the row for its accessible name, but only
-  // the chevron is hit-tested, so the label and the gap beside it no longer
-  // collapse the section the reader was reaching into.
-  describe("section disclosure hitbox", () => {
-    function trigger(container) {
-      return container.querySelector("[data-slot='accordion-trigger']");
-    }
+  describe("SettingGroup", () => {
+    const header = () => screen.getByRole("button", { name: "Years" });
 
-    it("keeps the label and the gap beside it out of the hitbox", () => {
-      const { container } = renderSection();
-      const button = trigger(container);
+    it("collapses to its summary and keeps what was typed inside", async () => {
+      const user = userEvent.setup();
+      render(
+        <SettingGroup label="Years" summary="2020 to 2030">
+          <input aria-label="First year" />
+        </SettingGroup>,
+      );
+      expect(header()).toHaveAttribute("aria-expanded", "true");
+      expect(screen.queryByText("2020 to 2030")).not.toBeInTheDocument();
+      await user.type(screen.getByLabelText("First year"), "19");
 
-      expect(screen.getByRole("button", { name: "Geography" })).toBe(button);
-      expect(button.className).toContain("pointer-events-none");
-      expect(button.className).toContain("[&>svg]:pointer-events-auto");
+      await user.click(header());
+      expect(header()).toHaveAttribute("aria-expanded", "false");
+      expect(header()).toHaveAccessibleDescription("2020 to 2030");
+      expect(screen.getByLabelText("First year")).not.toBeVisible();
+
+      await user.click(header());
+      expect(screen.getByLabelText("First year")).toHaveValue("19");
+      expect(header()).not.toHaveAccessibleDescription();
     });
 
-    it("still toggles when the chevron itself is clicked", async () => {
-      const user = userEvent.setup();
-      const { container } = renderSection();
-      const button = trigger(container);
-      expect(button).toHaveAttribute("aria-expanded", "true");
+    it("names its controls as a group and is a heading", () => {
+      render(<SettingGroup label="Years"><p>Controls</p></SettingGroup>);
+      expect(screen.getByRole("group", { name: "Years" })).toHaveTextContent("Controls");
+      expect(screen.getByRole("heading", { name: "Years", level: 3 })).toBeInTheDocument();
+    });
 
-      // The click lands on the chevron and bubbles to the button, which is the
-      // whole point of the pointer-events split above.
-      await user.click(container.querySelector("[data-slot='accordion-trigger'] > svg"));
-      expect(button).toHaveAttribute("aria-expanded", "false");
+    it("opens from the keyboard and can start closed", async () => {
+      const user = userEvent.setup();
+      render(<SettingGroup label="Years" defaultOpen={false}><p>Controls</p></SettingGroup>);
+      expect(screen.getByText("Controls")).not.toBeVisible();
+      await user.tab();
+      expect(header()).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByText("Controls")).toBeVisible();
+    });
+
+    it("shows header actions only while open, and using one leaves the group open", async () => {
+      const user = userEvent.setup();
+      const onClear = vi.fn();
+      render(
+        <SettingGroup label="Years" actions={<button type="button" onClick={onClear}>Clear</button>}>
+          <p>Controls</p>
+        </SettingGroup>,
+      );
+      await user.click(screen.getByRole("button", { name: "Clear" }));
+      expect(onClear).toHaveBeenCalledOnce();
+      expect(header()).toHaveAttribute("aria-expanded", "true");
+      await user.click(header());
+      expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
     });
   });
 });

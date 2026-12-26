@@ -13,7 +13,7 @@ const AXES = [["showXAxisLabel", false], ["showYAxisLabel", false], ["axisFontSi
 // Row labels are left-aligned by default, so a saved "left"
 // is the default; "right" is the change to test.
 const ROWS = [["groupLabelAlignment", "right"], ["variableLabelAlignment", "center"], ["hideXAxis", true], ["showPointLabels", false]];
-// Hide grid lines applies to every chart that draws a grid.
+// Grid lines applies to every chart that draws a grid.
 const GRID = [["hideGridLines", true]];
 const TABLE = {
   line: [...SHARED, ...AXES.filter(([key]) => key !== "horizontalAxisRange"), ["verticalNumberType", "usd"], ["categoryOrder", ["Los Angeles", "San Francisco"]], ["dashedRange", { from: 2025, to: 2030, label: "Forecast" }], ["hideGridLines", false]],

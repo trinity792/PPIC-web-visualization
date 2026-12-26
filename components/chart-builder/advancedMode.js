@@ -124,7 +124,7 @@ export function AdvancedModeToggle({ id = "advanced-mode", className }) {
 
   return (
     <div className={cn("flex items-center justify-end gap-2", className)}>
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
         Advanced mode
       </Label>
       <Switch

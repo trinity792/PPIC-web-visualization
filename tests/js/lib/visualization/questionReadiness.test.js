@@ -86,7 +86,7 @@ describe("v3 question readiness", () => {
     });
     needsYears.presentation.chartType = "bar";
 
-    expect(missingQuestionSelections(needsYears, schema)).toEqual(["Time"]);
+    expect(missingQuestionSelections(needsYears, schema)).toEqual(["Years"]);
     needsYears.question.time.years = [2025];
     expect(missingQuestionSelections(needsYears, schema)).toEqual([]);
   });
@@ -111,7 +111,7 @@ describe("v3 question readiness", () => {
 
     // With a published list, a bare snapshot is still an unfinished selection.
     const withPeriods = { ...noPeriods, time: { availablePeriods: [2024, 2025] } };
-    expect(missingQuestionSelections(snapshot, withPeriods)).toEqual(["Time"]);
+    expect(missingQuestionSelections(snapshot, withPeriods)).toEqual(["Years"]);
   });
 
   it("requires a geographic level before requesting any geographic chart", () => {

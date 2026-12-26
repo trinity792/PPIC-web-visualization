@@ -99,7 +99,7 @@ describe("PreviewPane idle skeleton", () => {
     // axis choice into a single "what is plotted" question, so the skeleton's
     // caption follows `roleLabel` for free.
     expect(
-      screen.getByText("Set X-Axis and Outcome to build this chart."),
+      screen.getByText("Set X axis and Outcome to build this chart."),
     ).toBeInTheDocument();
     // The skeleton, not an error card: an unset encoding is work in progress.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("PreviewPane idle skeleton", () => {
     ];
     render(<PreviewPane />);
 
-    expect(screen.getByText("Select Time to build this chart.")).toBeInTheDocument();
+    expect(screen.getByText("Select Years to build this chart.")).toBeInTheDocument();
     expect(
       screen.queryByText(/resolve the configuration errors/i),
     ).not.toBeInTheDocument();

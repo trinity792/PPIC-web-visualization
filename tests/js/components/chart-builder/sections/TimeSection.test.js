@@ -69,10 +69,12 @@ beforeEach(() => {
 describe("the control follows the capability, not the chart id", () => {
   it("renders a range control from a range capability", () => {
     render(<TimeSection />);
-    expect(screen.getByRole("group", { name: /time/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Years" })).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: /start year/i })).toHaveValue(2020);
     expect(screen.getByRole("slider", { name: /end year/i })).toHaveValue(2030);
-    expect(screen.getByText("2020–2030")).toBeInTheDocument();
+    // One year under each dot.
+    expect(screen.getByText("2020")).toBeInTheDocument();
+    expect(screen.getByText("2030")).toBeInTheDocument();
   });
 
   it("uses the selected index base year as the range minimum", () => {
@@ -86,7 +88,7 @@ describe("the control follows the capability, not the chart id", () => {
       "aria-valuemin",
       "2023",
     );
-    expect(screen.getByText("2023–2030")).toBeInTheDocument();
+    expect(screen.getByText("2023")).toBeInTheDocument();
   });
 
   it("renders the same range control for a chart id the old list did not contain", () => {
@@ -209,7 +211,7 @@ describe("selected snapshots and the Donut average", () => {
     render(<TimeSection />);
 
     await user.click(screen.getByRole("combobox", { name: /^years$/i }));
-    const list = screen.getByRole("group", { name: /^years$/i });
+    const list = within(screen.getByRole("dialog")).getByRole("group", { name: "Years" });
     // Every available year stays selectable - not a slider's endpoints, and not
     // a truncated recent-years list.
     for (const year of AVAILABLE) {
@@ -344,7 +346,7 @@ describe("an incompatible chart switch", () => {
     state.config = config({ contract: "selectedSnapshots", years: [] });
     render(<TimeSection />);
 
-    expect(screen.getByText("Select time to show this chart.")).toBeInTheDocument();
+    expect(screen.getByText("Select years to show this chart.")).toBeInTheDocument();
     expect(state.dispatch).not.toHaveBeenCalled();
   });
 
@@ -356,7 +358,7 @@ describe("an incompatible chart switch", () => {
     state.config = config({ contract: "twoPeriods", startYear: null, endYear: null });
     render(<TimeSection />);
 
-    expect(screen.getByText("Select time to show this chart.")).toBeInTheDocument();
+    expect(screen.getByText("Select years to show this chart.")).toBeInTheDocument();
     expect(screen.getByLabelText(/first year/i)).toHaveValue("");
     expect(screen.getByLabelText(/second year/i)).toHaveValue("");
   });

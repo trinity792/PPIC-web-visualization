@@ -18,7 +18,7 @@
  *     `fitContent`), so the source box follows it directly.
  *   - The value axis sits at the bottom or the top, with a light vertical grid
  *     line at each labeled tick and a darker line at zero whenever the axis
- *     reaches it. Labels thin out when they would touch. Hide X-Axis leaves
+ *     reaches it. Labels thin out when they would touch. Turning off Show axis leaves
  *     out the labels and grid lines but keeps the zero line.
  *
  * Point values: each value sits just outside its row's range, left of the
@@ -93,7 +93,7 @@ function sides(row) {
 // ── Component ────────────────────────────────────────────────────────
 
 export default function RangeChart({ model, width, height }) {
-  // The reader's Hide grid lines switch (axes, zero lines and baselines stay).
+  // The reader's Grid lines switch (axes, zero lines and baselines stay).
   const showGrid = model.grid?.show !== false;
   // The hover belongs to one model; a new model (new data) starts closed.
   const [active, setActive, setPointerActive] = useChartHover(model);

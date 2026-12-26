@@ -2,36 +2,38 @@
 
 /**
  * categoryControls.js — the row list and ranking controls shared by the
- * Geographic Level and Categories sections.
+ * Locations, Categories, and Bars groups.
  *
- * Both sections manage the same three things about the values a chart draws:
- * which are selected, what order they appear in, and which are hidden. The only
- * differences are what the values *are* (places vs arbitrary categories), how
+ * Each group manages the same things about the values a chart draws: which are
+ * selected, what order they appear in, and which are hidden. The only
+ * differences are what the values *are* (places, categories, or series), how
  * many rows show before "Show more", and whether rows carry a selection
- * checkbox or a visibility switch. Everything else lives here so the two
- * sections cannot drift.
+ * checkbox or a visibility switch. Everything else lives here so the groups
+ * cannot drift.
  *
  * Exports:
  *   orderedCategories(names, savedOrder) — saved order first, then new arrivals
  *   CategoryList  — the collapsible row list
- *   RankingControls — Top/Bottom N
+ *   RankingControls — Off, Top, or Bottom N
  *
  * Data sources:
- *   - Via props from the section that renders them
+ *   - Via props from the group that renders them
  *
  * UI Kit reference:
- *   - Implements the draggable list-row, switch, and radio-group patterns
+ *   - Implements the "Editor Sidebar" list row, segmented control, and number
+ *     field patterns
  */
 
 import React, { useState } from "react";
 
-import { GripVertical } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import {
+  NumberField,
+  SegmentedField,
+  Swatch,
+} from "@/components/chart-builder/sections/controls";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -62,6 +64,8 @@ export function orderedCategories(names, savedOrder) {
  *   reorderable  {boolean}        — render a drag handle
  *   visibilityControls {boolean}  — render a visibility switch per row
  *   hidden       {Array<string>}  — values currently hidden from the chart
+ *   colors       {Object}         — color by value; adds a swatch to every row,
+ *                                   gray for a value with no color
  *   onReorder    {Function}       — (nextOrder) => void
  *   onVisibility {Function}       — (nextHiddenList) => void
  */
@@ -74,6 +78,7 @@ export function CategoryList({
   reorderable = false,
   visibilityControls = reorderable,
   hidden = [],
+  colors,
   onReorder,
   onVisibility,
 }) {
@@ -110,8 +115,8 @@ export function CategoryList({
   }
 
   return (
-    <div className="grid gap-2">
-      <div className="grid gap-1.5">
+    <div className="grid gap-1">
+      <div className="grid">
         {visible.map((name) => {
           const index = names.indexOf(name);
           return (
@@ -127,7 +132,7 @@ export function CategoryList({
               onDragEnd={() => setDragged(null)}
               onDragOver={(event) => reorderable && event.preventDefault()}
               onDrop={(event) => reorderable && drop(event, name)}
-              className="flex items-center gap-2 rounded-md border bg-background px-2 py-1.5"
+              className="-mx-1 flex h-7 items-center gap-2 rounded-md px-1 hover:bg-muted"
             >
               {reorderable ? (
                 <button
@@ -143,7 +148,7 @@ export function CategoryList({
                       move(name, index + 1);
                     }
                   }}
-                  className="cursor-grab text-muted-foreground active:cursor-grabbing"
+                  className="cursor-grab rounded-sm text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
                 >
                   <GripVertical aria-hidden="true" className="size-4" />
                 </button>
@@ -157,7 +162,11 @@ export function CategoryList({
                 />
               ) : null}
 
-              <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+              <span title={name} className="min-w-0 flex-1 truncate text-sm">{name}</span>
+
+              {colors ? (
+                <Swatch color={selectable && !selectedSet.has(name) ? null : colors[name]} />
+              ) : null}
 
               {visibilityControls ? (
                 <Switch
@@ -172,21 +181,31 @@ export function CategoryList({
       </div>
 
       {remaining > 0 ? (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
+          aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
-          className="h-7 justify-self-start px-2 text-xs"
+          className="flex h-7 cursor-pointer items-center gap-1 justify-self-start rounded-md text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {expanded ? "Show less" : `Show more (${remaining})`}
-        </Button>
+          {expanded ? (
+            <ChevronUp aria-hidden="true" className="size-3.5" />
+          ) : (
+            <ChevronDown aria-hidden="true" className="size-3.5" />
+          )}
+        </button>
       ) : null}
     </div>
   );
 }
 
 // ── Ranking ──────────────────────────────────────────────────────────
+
+const RANKING_CHOICES = Object.freeze([
+  { value: "off", label: "Off" },
+  { value: "top", label: "Top" },
+  { value: "bottom", label: "Bottom" },
+]);
 
 /**
  * Off, Top N, or Bottom N. Changing either control re-issues the whole ranking,
@@ -212,61 +231,32 @@ export function RankingControls({
   const count = Number.isFinite(topN) && topN > 0 ? topN : 20;
 
   return (
-    <div className="grid gap-3 rounded-lg border bg-card p-3">
-      <span className="text-sm font-medium">Ranked values</span>
-      <RadioGroup
+    <>
+      <SegmentedField
+        label="Ranked values"
         value={direction}
-        onValueChange={(value) =>
+        options={RANKING_CHOICES}
+        onChange={(value) =>
           onChange?.(
             value === "off"
               ? { topN: null, sort }
               : { topN: count, sort: value === "bottom" ? "ascending" : "value" },
           )
         }
-        className="flex flex-wrap items-center gap-4"
-      >
-        {/* aria-label rather than a wrapping <label>: RadioGroupItem renders a
-            button, which does not take its name from an enclosing label. */}
-        <div className="flex items-center gap-2">
-          <RadioGroupItem value="off" id={`${idPrefix}-off`} aria-label="Off" />
-          <Label htmlFor={`${idPrefix}-off`} className="text-sm font-normal">
-            Off
-          </Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <RadioGroupItem value="top" id={`${idPrefix}-top`} aria-label="Top values" />
-          <Label htmlFor={`${idPrefix}-top`} className="text-sm font-normal">
-            Top values
-          </Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <RadioGroupItem
-            value="bottom"
-            id={`${idPrefix}-bottom`}
-            aria-label="Bottom values"
-          />
-          <Label htmlFor={`${idPrefix}-bottom`} className="text-sm font-normal">
-            Bottom values
-          </Label>
-        </div>
-      </RadioGroup>
+      />
       {enabled ? (
-        <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-count`}>Number of values</Label>
-          <Input
-            id={`${idPrefix}-count`}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={count}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              if (!Number.isFinite(next)) return;
-              onChange?.({ topN: Math.max(1, Math.trunc(next)), sort });
-            }}
-          />
-        </div>
+        <NumberField
+          id={`${idPrefix}-count`}
+          label="Number of values"
+          value={count}
+          min={1}
+          integer
+          onChange={(next) => {
+            // A blank box keeps the last count; there is no automatic one.
+            if (next != null) onChange?.({ topN: next, sort });
+          }}
+        />
       ) : null}
-    </div>
+    </>
   );
 }

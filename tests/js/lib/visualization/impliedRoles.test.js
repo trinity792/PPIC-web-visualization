@@ -86,6 +86,6 @@ describe("impliedRoleHint", () => {
       { chartType: "bar", filters: { subset: "Counties" } },
       schema,
     );
-    expect(hint).toBe("One bar per jurisdiction in Counties, set in Geographic Level");
+    expect(hint).toBe("One bar per jurisdiction in Counties, set in Locations");
   });
 });

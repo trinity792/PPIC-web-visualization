@@ -1,12 +1,8 @@
 /**
- * The Comparisons section.
+ * The Comparisons group.
  *
- * The section replaces the v2 scalar stratification filters, which could pin
- * exactly one value per dimension and so could never express "Black women
- * beside White men". A draft does not enter the data question until it is
- * complete: the first comparison waits for an explicit Add action (or, for a
- * module with starter drafts, Create Chart), while each later Add comparison
- * draft commits as soon as its final required field is chosen.
+ * A draft does not enter the data question until it is complete and the reader
+ * presses its Add button (or, for a module with starter drafts, Create Chart).
  *
  * The rules pinned here are the ones a reader would notice if they broke: an
  * edit that renames someone else's series, an eleventh comparison that appears
@@ -16,7 +12,7 @@
 
 import React from "react";
 
-import { render as rtlRender, screen, within } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +21,7 @@ const state = vi.hoisted(() => ({
   config: null,
   schema: null,
   options: null,
+  editorModel: null,
 }));
 
 vi.mock("@/components/chart-builder/chartConfigStore", () => ({
@@ -116,6 +113,18 @@ function config(overrides = {}) {
 
 const cards = () => screen.getAllByRole("group", { name: /^comparison \d+$/i });
 
+/** Opens a card by its name; its settings are hidden until then. */
+async function openCard(user, card = cards()[0]) {
+  await user.click(within(card).getAllByRole("button", { expanded: false })[0]);
+  return card;
+}
+
+/** Opens an empty draft from the Add comparison button. */
+async function openDraft(user) {
+  await user.click(screen.getByRole("button", { name: "Add comparison" }));
+  return screen.getByRole("group", { name: "New comparison draft" });
+}
+
 // Drafts that add comparisons are multi-select (checkboxes); starter drafts and
 // existing cards hold one value (radio buttons).
 async function chooseDraftValue(user, draft, label, value) {
@@ -137,7 +146,7 @@ describe("draft authoring", () => {
     state.config = config({ comparisons: [] });
     render(<ComparisonsSection />);
 
-    const draft = screen.getByRole("group", { name: "Comparison draft" });
+    const draft = await openDraft(user);
     const add = within(draft).getByRole("button", { name: "Add comparison" });
     expect(add).toBeDisabled();
     expect(screen.queryByRole("button", { name: /generate comparisons/i })).not.toBeInTheDocument();
@@ -164,10 +173,8 @@ describe("draft authoring", () => {
     const user = userEvent.setup();
     render(<ComparisonsSection />);
 
-    expect(screen.queryByRole("group", { name: "Comparison draft" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add comparison" }));
-
-    const draft = screen.getByRole("group", { name: "New comparison draft" });
+    expect(screen.queryByRole("group", { name: "New comparison draft" })).not.toBeInTheDocument();
+    const draft = await openDraft(user);
     expect(
       cards()[0].compareDocumentPosition(draft) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -201,7 +208,7 @@ describe("draft authoring", () => {
     state.config = config({ comparisons: [] });
     render(<ComparisonsSection />);
 
-    const draft = screen.getByRole("group", { name: "Comparison draft" });
+    const draft = await openDraft(user);
     await chooseDraftValue(user, draft, "Race/ethnicity", "Hispanic");
     await user.click(screen.getByRole("checkbox", { name: "White" }));
     await chooseDraftValue(user, draft, "Sex", "Female");
@@ -261,7 +268,7 @@ describe("draft authoring", () => {
     state.config = config({ comparisons: [] });
     render(<ComparisonsSection />);
 
-    const draft = screen.getByRole("group", { name: "Comparison draft" });
+    const draft = await openDraft(user);
     const race = within(draft).getByRole("combobox", { name: "Race/ethnicity" });
     await user.click(race);
     expect(
@@ -362,15 +369,17 @@ describe("starter drafts", () => {
       </AdvancedModeProvider>,
     );
 
-    expect(screen.getByRole("group", { name: "Comparison draft" })).toBeInTheDocument();
+    expect(screen.getByText(/^Compare groups in one chart/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add comparison" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create Chart" })).not.toBeInTheDocument();
   });
 
-  it("leaves modules without starters on the single blank draft", () => {
+  it("offers modules without starters an Add comparison button", () => {
     state.schema = schema;
     render(<ComparisonsSection />);
 
-    expect(screen.getByRole("group", { name: "Comparison draft" })).toBeInTheDocument();
+    expect(screen.getByText(/^Compare groups in one chart/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add comparison" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create Chart" })).not.toBeInTheDocument();
   });
 });
@@ -389,8 +398,8 @@ describe("irregular cards", () => {
     });
     render(<ComparisonsSection />);
 
-    const card = cards()[0];
-    await user.click(within(card).getByRole("combobox", { name: /sex/i }));
+    const card = await openCard(user);
+    await user.click(within(card).getByRole("combobox", { name: "Sex" }));
     // A card is one series, so its choices are radio buttons, never checkboxes.
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     await user.click(screen.getByRole("radio", { name: "Male" }));
@@ -407,15 +416,42 @@ describe("irregular cards", () => {
     expect(edited.dimensions.Sex).toBe("Male");
   });
 
-  it("shows the derived label on each card", () => {
-    state.config = config({
-      comparisons: [comparison("cmp_latina", { "Race/Ethnicity": "Hispanic", Sex: "Female" })],
-    });
+  it("shows each comparison's name and what it counts while closed", async () => {
     render(<ComparisonsSection />);
-    expect(screen.getByText("Latina Women")).toBeInTheDocument();
+    const [card] = cards();
+    const header = within(card).getByRole("button", { name: "Latina Women" });
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expect(within(card).getByText(/hispanic.*female|female.*hispanic/i)).toBeInTheDocument();
+    // The place is the chart's, not this comparison's, so it stays out of the name.
     expect(screen.queryByText("San Francisco Latina Women")).not.toBeInTheDocument();
-    expect(cards()[0]).toHaveClass("rounded-lg", "border", "bg-card");
-    expect(within(cards()[0]).queryByLabelText(/custom label/i)).not.toBeInTheDocument();
+    expect(within(card).queryByLabelText("Name")).not.toBeInTheDocument();
+    await userEvent.setup().click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    expect(within(card).getByLabelText("Name")).toHaveValue("Latina Women");
+  });
+
+  it("renames a comparison, and a blank name returns to the usual one", async () => {
+    render(<ComparisonsSection />);
+    const card = await openCard(userEvent.setup());
+    const name = within(card).getByLabelText("Name");
+    const saved = () => state.dispatch.mock.calls.at(-1)[0].comparisons[0].customLabel;
+    fireEvent.change(name, { target: { value: "SF Latinas" } });
+    expect(saved()).toBe("SF Latinas");
+    fireEvent.change(name, { target: { value: "" } });
+    expect(saved()).toBeNull();
+    expect(name).toHaveAttribute("placeholder", "Latina Women");
+  });
+
+  it("hides a comparison with the switch on its closed card", async () => {
+    render(<ComparisonsSection />);
+    const toggle = screen.getByRole("switch", { name: "Show Latina Women" });
+    expect(toggle).toBeChecked();
+    await userEvent.setup().click(toggle);
+    expect(state.dispatch).toHaveBeenLastCalledWith({
+      type: "SET_COMPARISON_VISIBILITY", comparisonId: "cmp_latina", visible: false,
+    });
+    // The switch sits on the header, which opens the card; it must not do both.
+    expect(within(cards()[0]).getByRole("button", { name: "Latina Women" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("removes one card without disturbing the others", async () => {
@@ -428,7 +464,7 @@ describe("irregular cards", () => {
     });
     render(<ComparisonsSection />);
 
-    await user.click(within(cards()[0]).getByRole("button", { name: /remove/i }));
+    await user.click(within(await openCard(user)).getByRole("button", { name: "Remove comparison" }));
     const [action] = state.dispatch.mock.calls.at(-1);
     expect(action.comparisons.map((entry) => entry.id)).toEqual(["cmp_white_men"]);
   });
@@ -457,115 +493,94 @@ describe("the ten-comparison limit", () => {
   });
 });
 
-describe("mode boundaries", () => {
-  it("shows geography and time overrides only in Advanced Mode", async () => {
-    const user = userEvent.setup();
-    render(<ComparisonsSection />);
+describe("a comparison's own places and years", () => {
+  const own = (extra) =>
+    config({ comparisons: [comparison("cmp_latina", { "Race/Ethnicity": "Hispanic", Sex: "Female" }, extra)] });
+  const regions = { geography: { subset: "Regions", locations: ["Bay Area"] }, source: "DoF P-3" };
+  const saved = () => state.dispatch.mock.calls.at(-1)[0].comparisons[0];
+  async function openMenu(user, name) {
+    const card = await openCard(user);
+    const trigger = within(card).getByRole("combobox", { name });
+    await user.click(trigger);
+    return trigger;
+  }
 
-    // Standard Mode: every comparison shares the question's geography and time.
-    expect(
-      within(cards()[0]).queryByRole("button", { name: /override geography/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(cards()[0]).queryByRole("button", { name: /override time/i }),
-    ).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("switch", { name: /advanced mode/i }));
-
-    expect(
-      within(cards()[0]).getByRole("button", { name: /override geography/i }),
-    ).toBeInTheDocument();
-    expect(
-      within(cards()[0]).getByRole("button", { name: /override time/i }),
-    ).toBeInTheDocument();
+  beforeEach(() => {
+    state.editorModel = {
+      time: { contract: "range", availablePeriods: [2020, 2021, 2022, 2023, 2024, 2025, 2030] },
+    };
   });
 
-  it("lets an advanced geography override select its jurisdictions", async () => {
+  it("follow the chart unless the reader sets them", async () => {
+    render(<ComparisonsSection />);
+    const card = await openCard(userEvent.setup());
+    for (const name of ["Locations", "Years"]) {
+      expect(within(card).getByRole("combobox", { name })).toHaveTextContent("Same as chart");
+    }
+  });
+
+  it("picks this comparison's places", async () => {
     const user = userEvent.setup();
-    state.config = config({
-      comparisons: [comparison(
-        "cmp_latina",
-        { "Race/Ethnicity": "Hispanic", Sex: "Female" },
-        {
-          geography: { subset: "Regions", locations: ["Bay Area"] },
-          source: "DoF P-3",
-        },
-      )],
-    });
-    state.options = {
-      status: "ready",
-      locations: ["Bay Area", "Central Coast"],
-      error: null,
-    };
-    render(<ComparisonsSection />, { advanced: true });
+    state.config = own(regions);
+    state.options = { status: "ready", locations: ["Bay Area", "Central Coast"], error: null };
+    render(<ComparisonsSection />);
 
-    const card = cards()[0];
-    await user.click(within(card).getByRole("button", { name: /override geography/i }));
-    expect(
-      within(card).getByRole("combobox", { name: /geographic level for this comparison/i }),
-    ).toHaveTextContent("Regions");
-    const locations = within(card).getByRole("combobox", { name: /comparison locations/i });
-    expect(locations).toHaveTextContent("Bay Area");
-
-    await user.click(locations);
+    expect(await openMenu(user, "Locations")).toHaveTextContent("Bay Area");
+    expect(screen.getByRole("combobox", { name: /geographic level for this comparison/i })).toHaveTextContent("Regions");
     await user.click(screen.getByRole("checkbox", { name: "Central Coast" }));
-
-    const [action] = state.dispatch.mock.calls.at(-1);
-    expect(action.type).toBe("SET_COMPARISONS");
-    expect(action.comparisons[0]).toMatchObject({
+    expect(saved()).toMatchObject({
       id: "cmp_latina",
       source: "DoF P-3",
       geography: { subset: "Regions", locations: ["Bay Area", "Central Coast"] },
     });
   });
 
-  it("updates the source and clears jurisdictions when an override changes level", async () => {
+  it("changes the source and clears the places with the level", async () => {
     const user = userEvent.setup();
-    render(<ComparisonsSection />, { advanced: true });
-
-    const card = cards()[0];
-    await user.click(within(card).getByRole("button", { name: /override geography/i }));
-    await user.click(
-      within(card).getByRole("combobox", { name: /geographic level for this comparison/i }),
-    );
+    render(<ComparisonsSection />);
+    await openMenu(user, "Locations");
+    await user.click(screen.getByRole("combobox", { name: /geographic level for this comparison/i }));
     await user.click(screen.getByRole("option", { name: "US States" }));
-
-    const [action] = state.dispatch.mock.calls.at(-1);
-    expect(action.comparisons[0]).toMatchObject({
-      id: "cmp_latina",
-      source: "Census cc-est",
-      geography: { subset: "US States", locations: [] },
+    expect(saved()).toMatchObject({
+      id: "cmp_latina", source: "Census cc-est", geography: { subset: "US States", locations: [] },
     });
   });
 
-  it("can return an advanced comparison to the shared geography", async () => {
+  it("returns to the chart's places and years", async () => {
     const user = userEvent.setup();
-    state.config = config({
-      comparisons: [comparison(
-        "cmp_latina",
-        { "Race/Ethnicity": "Hispanic", Sex: "Female" },
-        {
-          geography: { subset: "Regions", locations: ["Bay Area"] },
-          source: "DoF P-3",
-        },
-      )],
-    });
+    state.config = own({ ...regions, time: { contract: "range", startYear: 2020, endYear: 2025 } });
+    render(<ComparisonsSection />);
+    await openMenu(user, "Locations");
+    await user.click(screen.getByRole("radio", { name: "Same as chart" }));
+    expect(saved()).toMatchObject({ geography: null, source: null });
+
+    const years = within(cards()[0]).getByRole("combobox", { name: "Years" });
+    expect(years).toHaveTextContent("2020–2025");
+    await user.click(years);
+    await user.click(screen.getByRole("radio", { name: "Same as chart" }));
+    expect(saved().time).toBeNull();
+  });
+});
+
+describe("standard and Advanced Mode", () => {
+  it("sets a comparison's color in Advanced Mode only", async () => {
+    const user = userEvent.setup();
+    const standard = render(<ComparisonsSection />);
+    await openCard(user);
+    expect(screen.queryByRole("combobox", { name: "Color for Latina Women" })).not.toBeInTheDocument();
+    standard.unmount();
+
     render(<ComparisonsSection />, { advanced: true });
-
-    const card = cards()[0];
-    await user.click(within(card).getByRole("button", { name: /override geography/i }));
-    await user.click(within(card).getByRole("button", { name: /use shared geography/i }));
-
-    expect(state.dispatch.mock.calls.at(-1)[0].comparisons[0]).toMatchObject({
-      id: "cmp_latina",
-      geography: null,
-      source: null,
-    });
+    await openCard(user);
+    await user.click(screen.getByRole("combobox", { name: "Color for Latina Women" }));
+    await user.click(screen.getByRole("option", { name: "Violet" }));
+    expect(state.dispatch.mock.calls.at(-1)[0].comparisons[0]).toMatchObject({ id: "cmp_latina", color: "Violet" });
   });
 
   it("never shows an outcome override", async () => {
     const user = userEvent.setup();
     render(<ComparisonsSection />, { advanced: true });
+    await openCard(user);
 
     // Multiple outcomes are deferred in both modes. One shared outcome is what
     // makes a comparison a comparison: two measures on one chart is a different
@@ -606,5 +621,31 @@ describe("modules without demographic comparison dimensions", () => {
     expect(screen.queryByRole("button", { name: /add comparison/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /new comparison/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /generate comparisons/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("showing several comparisons", () => {
+  const two = [
+    comparison("cmp_latina", { "Race/Ethnicity": "Hispanic", Sex: "Female" }),
+    comparison("cmp_white", { "Race/Ethnicity": "White", Sex: "Male" }),
+  ];
+
+  it("draws them together or in tabs", async () => {
+    state.config = config({ comparisons: two });
+    render(<ComparisonsSection />);
+    expect(screen.getByRole("radio", { name: "Together" })).toBeChecked();
+    await userEvent.setup().click(screen.getByRole("radio", { name: "In tabs" }));
+    expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_COMPARISON_PRESENTATION", value: "tabs" });
+  });
+
+  it("explains a chart that can only use tabs, and asks nothing for one comparison", () => {
+    const single = render(<ComparisonsSection />);
+    expect(screen.queryByRole("radio", { name: "Together" })).not.toBeInTheDocument();
+    single.unmount();
+    state.config = config({ comparisons: two });
+    state.config.presentation = { chartType: "heatmap", comparisonPresentation: "tabs" };
+    render(<ComparisonsSection />);
+    expect(screen.queryByRole("radio", { name: "Together" })).not.toBeInTheDocument();
+    expect(screen.getByText("Maps and heatmaps show one comparison per tab.")).toBeInTheDocument();
   });
 });

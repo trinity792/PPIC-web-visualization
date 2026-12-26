@@ -4,7 +4,7 @@ Content Type: specification
 pinned: true
 description: "Describes how charts work in the PPIC Data Explorer: how a reader builds one, what each chart type does, how questions and settings are stored, and which code does each job."
 Date Published: July 27, 2026
-Last Updated: 12/26/2026 - 02:00 PM
+Last Updated: 12/26/2026 - 03:17 PM
 Status: Updating
 ---
 
@@ -62,37 +62,66 @@ If the reader removes every comparison, a topic can suggest some with `compariso
 
 ## Build a Chart
 
-The sidebar sections appear in this order. `lib/visualization/sidebarSections.js` sets the order.
+The sidebar has the **Advanced mode** switch and the chart type at the top, then three tabs. Each tab has groups of settings. The reader can close a group, and its header then shows the current choice. The switch, the chart type, and the tabs stay in view while the groups scroll. `lib/visualization/sidebarSections.js` sets the tab and the order of each group.
 
-| Section | What the reader chooses | When it appears |
+The reader can drag the edge of the sidebar to change its width, or focus the edge and press the left or right arrow key.
+
+### Data tab
+
+| Group | What the reader chooses | When it appears |
 |---|---|---|
-| Datasets | The dataset or source | The reader can choose between datasets. Only Components of Change has this. |
-| Chart Type | The chart type and its variant | Always |
-| Outcome | The measure and its calculation | Always |
-| Geographic Level | The level, the places, and ranking | The topic has geographic levels |
+| Dataset | The dataset or source | The reader can choose between datasets. Only Components of Change has this. |
+| Measure | The measure and its calculation | Always |
 | Comparisons | The groups to compare, and how to show them | The topic has groups to compare |
-| Time | A range, one period, several periods, or two periods | The data has periods |
-| Appearance | Colors, key position, footnote, source box, number format, and chart settings | The chart has these settings |
-| Labels | Title, subtitle, and axis labels | The chart has labels |
-| Typography | Text sizes and decimal places | Advanced Mode only |
+| Locations | The level, the places, their order, and ranking | The topic has geographic levels |
+| Categories | The order and visibility of categories that are not places | The chart's rows are not places |
+| Years | A range, one period, several periods, or two periods | The data has periods |
+
+Each comparison is a card with a switch that hides it from the chart. An open card has the name, the group's values, and the locations and years. These two follow the chart until the reader sets them for that comparison.
+
+On the Custom visualizations page, presets, saved views, and the activity log are at the end of this tab in Advanced Mode.
+
+### Style tab
+
+| Group | What the reader chooses | When it appears |
+|---|---|---|
+| Colors | The palette, the scale, and map classes | Every chart except the data table |
+| Legend | The position of the key | Every chart except the data table |
+| Lines, Bars, Range, Intervals, Points, Dots, Donut hole, or Cells | How the chart draws its values | The chart type that has them |
+| Diverging bars | The center, a reference line, and threshold colors | **Diverging bars** is on |
+| Row labels | The alignment of row labels | Range charts, dot plots, and charts with grouped rows |
+| X axis and Y axis | The label, range, number type, ticks, and grid lines | Charts with axes |
+
+The data table has no style settings, and the tab says so.
+
+### Text tab
+
+| Group | What the reader chooses | When it appears |
+|---|---|---|
+| Title and subtitle | The text and its size | Always |
+| Source and notes | The source box and a note | Always |
+| Text sizes | Axis labels, the key, and data labels | Every chart except the data table |
+| Numbers | Decimal places | Always |
+
+### Changing the chart type
 
 When the reader changes the chart type, the editor keeps the choices that still apply. It saves settings that belong to the old chart and restores them if the reader returns. It never fills in a missing choice.
 
-Scatter and bubble charts need more than one measure. **Outcome (vertical axis)**, **Horizontal axis**, and **Bubble size** each select one. A measure can be used only once. A topic with one measure, such as Age, Sex & Race Projections, offers only the dot plot in the Scatter tile.
+Scatter and bubble charts need more than one measure. **Vertical axis**, **Horizontal axis**, and **Bubble size** each select one. A measure can be used only once. A topic with one measure, such as Age, Sex & Race Projections, offers only the dot plot in the Scatter tile.
 
 ### Advanced Mode
 
-Advanced Mode shows more settings. Turning it off hides them but keeps their values. The settings include:
+Advanced Mode shows more settings. Turning it off hides them but keeps their values. The settings are:
 
-- ranking of places, top or bottom;
+- the measure that ranks the places, when a chart has several;
+- ranking of categories that are not places;
 - difference from a benchmark;
-- a label, color, and visibility for each comparison;
-- separate places or periods for one comparison;
-- custom colors for a diverging scale;
-- text sizes, decimal places, line spacing, and axis steps;
-- the minimum and maximum of an axis;
-- markers and a dashed range on line charts; and
-- a choice of the series column, for imported tables.
+- a color for each comparison;
+- palettes that are not official PPIC palettes;
+- **Color bars by**, **Track rail**, and **Minimal axis** for bar charts;
+- the steps between values on an axis;
+- a choice of the series column, and columns that are periods, for imported tables; and
+- notes on how a measure is combined and which years are averaged.
 
 A ranking of a chart over time uses each place's latest value and keeps all periods for the places that remain.
 
@@ -145,10 +174,10 @@ A chart type is available when the topic allows it, the calculation works with i
 ### Line chart
 
 - **Lines:** 2 px and solid. A line breaks at a missing value.
-- **Grid lines:** off by default. If the reader turns off **Hide grid lines**, the horizontal ones appear.
-- **Markers:** off by default, and set in Advanced Mode. A value with no neighbor always has a marker, so it stays visible.
-- **Dashed range:** in Advanced Mode, the reader can make a range of periods dashed, such as projected years.
-- **Key:** with **Automatic**, each line has its name at its end, if there are no more than four lines and the names fit. Otherwise the key is on the right.
+- **Grid lines:** off by default. If the reader turns on **Grid lines**, the horizontal ones appear.
+- **Markers:** off by default. A value with no neighbor always has a marker, so it stays visible.
+- **Dashed range:** the reader can make a range of periods dashed, such as projected years.
+- **Key:** with **Auto**, each line has its name at its end, if there are no more than four lines and the names fit. Otherwise the key is on the right.
 - **Period labels:** the latest period always has a label. The others step back evenly by 1, 2, 5, 10, or more years.
 - **Hover:** labels the nearest value only.
 
@@ -156,11 +185,11 @@ A chart type is available when the topic allows it, the calculation works with i
 
 - **Axis:** the value axis starts at zero, unless the reader sets an axis range or uses diverging bars. A bar is at least 10 px wide. If the bars do not fit, the chart asks for fewer categories.
 - **Diverging bars:** bars start from a center value. The reader can add a reference line, and colors for values above and below a limit.
-- **Order:** **Sort** uses the data order, the largest first, or the smallest first. An order that the reader sets by dragging replaces it. **Bar order within groups** sets the order of the series.
-- **Stacks:** colors go from dark at the bottom to light at the top. **Stack totals** adds the total.
+- **Order:** **Sort** uses the data order, the largest first, or the smallest first. An order that the reader sets by dragging replaces it. **Order within each group** sets the order of the series.
+- **Stacks:** colors go from dark at the bottom to light at the top. **Show total on each bar** adds the total.
 - **Values:** **Show values** writes each value inside its bar or just past the end.
 - **Long labels:** category labels wrap to two lines, then turn 45 degrees, then 90 degrees.
-- **Advanced Mode:** **Bars along** puts periods on the axis instead of places. **Color bars by** uses color for the comparison or the period.
+- **Bars along:** puts periods on the axis instead of places. In Advanced Mode, **Color bars by** uses color for the comparison or the period.
 - **Hover:** the selected series keeps its color and shows its values. The other series fade.
 
 ### Range chart
@@ -168,7 +197,7 @@ A chart type is available when the topic allows it, the calculation works with i
 - **Rows:** one row per place or group. With several places and comparisons, each place has a heading and one row per comparison.
 - **Style:** dots with a bar between them, or an arrow from the start to the end. The start is navy and the end is orange, unless the reader picks another palette.
 - **Axis:** fits the data. A darker line marks zero.
-- **Values:** **Show point values** writes the value beside each end. In Advanced Mode, **Label which end** limits this to one end.
+- **Values:** **Show point values** writes the value beside each end. **Label** limits this to one end.
 - **Missing values:** a row with one value shows that value without a bar.
 
 ### Dot plot
@@ -182,13 +211,13 @@ A chart type is available when the topic allows it, the calculation works with i
 
 - **Points:** one per place or group. A point is left out if it lacks a value for either axis or for its size.
 - **Axes:** the vertical axis starts at zero, and the horizontal axis fits the data. **Fit both axes to the data** changes both.
-- **Names:** with **Automatic**, each point has its name where it fits. **Off** shows names on hover only.
+- **Names:** with **Auto**, each point has its name where it fits. **Off** shows names on hover only.
 - **Bubble size:** the area shows the third measure. The chart has no key for size. The hover label gives the value.
 
 ### Maps
 
-- **Classes:** a choropleth map puts values into color groups. **Quantile** (the default) puts about the same number of places in each. **Equal intervals** divides the range evenly. **Continuous** uses a smooth scale. In Advanced Mode, **Custom** lets the reader enter where each class starts. A map has 3 to 7 classes, 5 by default.
-- **Symbol maps:** symbol size shows the value. With **Color gradient** on, color shows it too.
+- **Classes:** a choropleth map puts values into color groups. **Quantile** (the default) puts about the same number of places in each. **Equal intervals** divides the range evenly. **Continuous** uses a smooth scale. **Custom** lets the reader enter where each class starts. A map has 3 to 7 classes, 5 by default.
+- **Symbol maps:** symbol size shows the value. With **Color by value** on, color shows it too.
 - **Places:** a map with no selected places shows the whole level, so the place list starts with every place checked. If the reader selects some places, the map zooms to them.
 - **Background:** metro and county maps draw the counties in light gray behind the data. On a choropleth map, the key calls these areas "Outside metro areas," "Not selected," or "Not in dataset."
 - **Colors:** five oranges by default. A diverging scale goes from orange to blue.
@@ -205,7 +234,7 @@ A chart type is available when the topic allows it, the calculation works with i
 | Actual value | The published value |
 | Sum | A total, for measures that can be added. The editor does not offer it. |
 | Weighted mean | An average that uses the measure's weights. The editor does not offer it. |
-| Average selected years | The average of the chosen periods. For pie charts, in the **Time** section. |
+| Average selected years | The average of the chosen periods. For pie charts, in the **Years** group. |
 | Numeric change | End value minus start value |
 | Year over Year (Percentage) | Percent change from the period before |
 | Percentage-point change | Difference between two rates |
@@ -408,7 +437,7 @@ ChartRenderer
 | Missing choices | `lib/visualization/questionReadiness.js` |
 | Chart types and the library that draws each | `lib/visualization/chartRegistry.js` |
 | Which options the editor shows | `lib/visualization/resolveEditorModel.js`, `chartAvailability.js` |
-| Sidebar order | `lib/visualization/sidebarSections.js` |
+| Sidebar tabs and groups | `lib/visualization/sidebarSections.js` |
 | Settings list | `lib/visualization/settingsRegistry.js` |
 | Comparisons | `lib/visualization/comparisons.js` |
 | Series names and colors | `lib/visualization/seriesNames.js`, `lineSeries.js`, `palettes.js` |
@@ -433,7 +462,8 @@ ChartRenderer
 | Component | What it does |
 |---|---|
 | `ModuleWorkbench` | The whole topic page |
-| `ModuleSidebar` | The settings on a topic page |
+| `EditorSidebar` | The sidebar on both pages: its tabs and groups |
+| `ModuleSidebar` | The panel that holds the sidebar on a topic page |
 | `ChartContainer` | The chart and its View Data table |
 | `ChartContainerFooter` | The view switch, guide link, and exports |
 | `DatasetsSection` | Dataset or source. Names come from `datasetLabels.js`. |
@@ -443,9 +473,14 @@ ChartRenderer
 | `ComparisonsSection` | Groups to compare |
 | `TimeSection` | Periods |
 | `CategoriesSection` | Order and visibility of categories that are not places |
-| `LabelsSection` | Titles and axis labels |
-| `AppearanceSection` | Colors and chart settings |
+| `ColorSection` | Palettes, color scales, and map classes. `PalettePicker` supplies the palette list. |
+| `LegendSection` | Position of the key |
+| `BarSection` | Bars and diverging bars |
+| `MarkSections` | The groups for the other charts' values, and row labels |
+| `AxisSection` | X axis and Y axis |
+| `LabelsSection` | Title, subtitle, source, and notes |
 | `TypographySection` | Text sizes and decimal places |
+| `controls`, `primitives` | The rows, buttons, and groups that every section uses |
 
 ---
 
@@ -456,45 +491,45 @@ ChartRenderer
 <!-- settings-reference:start -->
 | ID | Setting | Section | Mode | Applies to | Values or limits | Config key | Consumer |
 |---|---|---|---|---|---|---|---|
-| barColorBy | Color bars by | Appearance | advanced | Charts: bar; datasets: All | series, comparison, period | presentation.appearance.barColorBy | lib/visualization/models/barModel.js |
-| barSort | Sort | Appearance | standard | Charts: bar; datasets: All | data, descending, ascending | presentation.appearance.sort | lib/visualization/models/barModel.js |
-| benchmarkDifference | Difference from benchmark | Outcome | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.benchmark | lib/data/visualization/calculationRegistry.js |
-| bins | Number of classes | Appearance | standard | Charts: choroplethMap, symbolMap; datasets: All | 3 to 7 (5 by default) | presentation.appearance.bins | lib/visualization/colorScale.js |
-| calculation | Transformation | Outcome | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.id | lib/data/visualization/calculationRegistry.js |
-| categoryAxis | Bars along | Appearance | advanced | Charts: bar; datasets: All | location, period | presentation.appearance.categoryAxis | lib/visualization/models/barModel.js |
-| classBreaks | Where each class starts | Appearance | advanced | Charts: choroplethMap, symbolMap; datasets: All | One rising value per class after the first, with Class breaks set to Custom | presentation.appearance.classBreaks | lib/visualization/colorScale.js |
-| classification | Class breaks | Appearance | standard | Charts: choroplethMap, symbolMap; datasets: All | quantile, equalInterval, custom, continuous | presentation.appearance.classification | lib/visualization/colorScale.js |
-| comparisonColor | Comparison color | Appearance | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].color | lib/visualization/palettes.js |
-| comparisonGeographyOverride | Comparison geography override | Comparisons | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].geography | lib/data/visualization/executeQuestion.js |
-| comparisonLegendLabel | Comparison legend label | Appearance | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].customLabel | lib/visualization/comparisons.js |
-| comparisonPresentation | Comparison presentation | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.comparisonPresentation | lib/visualization/lineSeries.js |
+| barColorBy | Color bars by | Bars | advanced | Charts: bar; datasets: All | series, comparison, period | presentation.appearance.barColorBy | lib/visualization/models/barModel.js |
+| barSort | Sort | Bars | standard | Charts: bar; datasets: All | data, descending, ascending | presentation.appearance.sort | lib/visualization/models/barModel.js |
+| benchmarkDifference | Difference from benchmark | Measure | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.benchmark | lib/data/visualization/calculationRegistry.js |
+| bins | Classes | Colors | standard | Charts: choroplethMap, symbolMap; datasets: All | 3 to 7 (5 by default) | presentation.appearance.bins | lib/visualization/colorScale.js |
+| calculation | Transformation | Measure | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.id | lib/data/visualization/calculationRegistry.js |
+| categoryAxis | Bars along | Bars | standard | Charts: bar; datasets: All | location, period | presentation.appearance.categoryAxis | lib/visualization/models/barModel.js |
+| classBreaks | Where each class starts | Colors | standard | Charts: choroplethMap, symbolMap; datasets: All | One rising value per class after the first, with Class breaks set to Custom | presentation.appearance.classBreaks | lib/visualization/colorScale.js |
+| classification | Class breaks | Colors | standard | Charts: choroplethMap, symbolMap; datasets: All | quantile, equalInterval, custom, continuous | presentation.appearance.classification | lib/visualization/colorScale.js |
+| comparisonColor | Comparison color | Comparisons | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].color | lib/visualization/palettes.js |
+| comparisonGeographyOverride | Comparison locations | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].geography | lib/data/visualization/executeQuestion.js |
+| comparisonLegendLabel | Comparison name | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].customLabel | lib/visualization/comparisons.js |
+| comparisonPresentation | Show | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.comparisonPresentation | lib/visualization/lineSeries.js |
 | comparisons | Comparisons | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons | lib/data/visualization/executeQuestion.js |
-| comparisonTimeOverride | Comparison time override | Comparisons | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].time | lib/data/visualization/executeQuestion.js |
-| comparisonVisibility | Comparison visibility | Appearance | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.comparisonVisibility | lib/visualization/lineSeries.js |
-| customDivergingStops | Custom diverging stops | Appearance | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.divergingStops | lib/visualization/palettes.js |
-| dashedRange | Dashed lines for a range of periods | Appearance | standard | Charts: line; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.dashedRange | lib/visualization/models/lineModel.js |
-| fitAxes | Fit both axes to the data | Appearance | standard | Charts: scatter, bubble; datasets: All | On or off (off: the vertical axis starts at zero) | presentation.appearance.fitAxes | lib/visualization/models/pointModel.js |
-| hideGridLines | Hide grid lines | Appearance | standard | Charts: line, bar, dumbbell, dotPlot, forest, scatter, bubble; datasets: All | On or off (on by default for line charts, off for other charts); the axes stay | presentation.appearance.hideGridLines | lib/visualization/models/sharedSettings.js |
-| hideXAxis | Hide horizontal axis | Appearance | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.hideXAxis | lib/visualization/models/rangeModel.js |
-| hole | Donut hole | Appearance | standard | Charts: pie; datasets: All | Share of the radius, 0 to 0.6 (0, a full pie, by default) | presentation.appearance.hole | lib/visualization/models/pieModel.js |
-| markerSize | Marker size | Appearance | standard | Charts: dotPlot; datasets: All | Dot diameter in px, 6 to 20 (9 by default) | presentation.appearance.markerSize | lib/visualization/models/dotPlotModel.js |
-| outcomes | Outcome | Outcome | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.outcomes | lib/data/visualization/executeQuestion.js |
-| pointLabelEnds | Label which end | Appearance | advanced | Charts: dumbbell; datasets: All | both, start, end | presentation.appearance.pointLabelEnds | lib/visualization/models/rangeModel.js |
-| pointLabels | Point labels | Appearance | standard | Charts: scatter, bubble; datasets: All | automatic, off | presentation.appearance.pointLabels | lib/visualization/models/pointModel.js |
-| pointLabelSeries | Show values for | Appearance | standard | Charts: dotPlot; datasets: All | Each drawn series on or off (all on by default) | presentation.appearance.pointLabelSeries | lib/visualization/models/dotPlotModel.js |
-| rangeStyle | Range style | Appearance | standard | Charts: dumbbell; datasets: All | dots, arrow | presentation.appearance.rangeStyle | lib/visualization/models/rangeModel.js |
-| rankBy | Rank by | Geography | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.ranking.role | lib/data/visualization/executeQuestion.js |
-| ranking | Ranking | Geography | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.ranking | lib/data/visualization/rankObservations.js |
-| seriesBinding | Series binding | Outcome | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.bindings.series | lib/tabular/toObservations.js |
-| seriesOrder | Bar order within groups | Appearance | standard | Charts: bar; datasets: All | Series names in a dragged order (data order by default) | presentation.appearance.seriesOrder | lib/visualization/models/barModel.js |
-| showCellValues | Show cell values | Appearance | standard | Charts: heatmap; datasets: All | On or off (off by default) | presentation.appearance.showCellValues | lib/visualization/models/heatmapModel.js |
-| showSource | Show source and notes | Appearance | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.showSource | components/charts/ChartFrame.js |
-| showStackTotals | Stack totals | Appearance | standard | Charts: bar; datasets: All | On or off, for stacked bars (off by default) | presentation.appearance.showStackTotals | lib/visualization/models/barModel.js |
-| showValueLabels | Show values | Appearance | standard | Charts: bar; datasets: All | On or off (off by default) | presentation.appearance.showValueLabels | lib/visualization/models/barModel.js |
-| time | Time | Time | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.time | components/chart-builder/sections/TimeSection.js |
-| valueAxisPosition | Value axis position | Appearance | advanced | Charts: dumbbell; datasets: All | bottom, top | presentation.appearance.valueAxisPosition | lib/visualization/models/rangeModel.js |
-| valueLabelPosition | Label position | Appearance | advanced | Charts: bar; datasets: All | automatic, inside, outside | presentation.appearance.valueLabelPosition | lib/visualization/models/barModel.js |
-| valueLabelSeries | Label which series | Appearance | advanced | Charts: bar; datasets: All | All series, or one series by name | presentation.appearance.valueLabelSeries | lib/visualization/models/barModel.js |
+| comparisonTimeOverride | Comparison years | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].time | lib/data/visualization/executeQuestion.js |
+| comparisonVisibility | Comparison visibility | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.comparisonVisibility | lib/visualization/lineSeries.js |
+| customDivergingStops | Pick my own colors | Colors | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.divergingStops | lib/visualization/palettes.js |
+| dashedRange | Dashed lines for a range of years | Lines | standard | Charts: line; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.dashedRange | lib/visualization/models/lineModel.js |
+| fitAxes | Fit both axes to the data | Points | standard | Charts: scatter, bubble; datasets: All | On or off (off: the vertical axis starts at zero) | presentation.appearance.fitAxes | lib/visualization/models/pointModel.js |
+| hideGridLines | Grid lines | X axis or Y axis | standard | Charts: line, bar, dumbbell, dotPlot, forest, scatter, bubble; datasets: All | On or off (off by default for line charts, on for other charts); the axes stay | presentation.appearance.hideGridLines | lib/visualization/models/sharedSettings.js |
+| hideXAxis | Show axis | X axis | standard | Charts: dumbbell, dotPlot, forest; datasets: All | On or off (on by default) | presentation.appearance.hideXAxis | lib/visualization/models/rangeModel.js |
+| hole | Size | Donut hole | standard | Charts: pie; datasets: All | Share of the radius, 0 to 0.6 (0, a full pie, by default) | presentation.appearance.hole | lib/visualization/models/pieModel.js |
+| markerSize | Marker size | Dots | standard | Charts: dotPlot; datasets: All | Dot diameter in px, 6 to 20 (9 by default) | presentation.appearance.markerSize | lib/visualization/models/dotPlotModel.js |
+| outcomes | Outcome | Measure | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.outcomes | lib/data/visualization/executeQuestion.js |
+| pointLabelEnds | Label | Range | standard | Charts: dumbbell; datasets: All | both, start, end | presentation.appearance.pointLabelEnds | lib/visualization/models/rangeModel.js |
+| pointLabels | Point labels | Points | standard | Charts: scatter, bubble; datasets: All | automatic, off | presentation.appearance.pointLabels | lib/visualization/models/pointModel.js |
+| pointLabelSeries | Show values for | Dots | standard | Charts: dotPlot; datasets: All | Each drawn series on or off (all on by default) | presentation.appearance.pointLabelSeries | lib/visualization/models/dotPlotModel.js |
+| rangeStyle | Style | Range | standard | Charts: dumbbell; datasets: All | dots, arrow | presentation.appearance.rangeStyle | lib/visualization/models/rangeModel.js |
+| rankBy | Rank by | Locations | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.ranking.role | lib/data/visualization/executeQuestion.js |
+| ranking | Ranked values | Locations | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.ranking | lib/data/visualization/rankObservations.js |
+| seriesBinding | Series binding | Measure | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.bindings.series | lib/tabular/toObservations.js |
+| seriesOrder | Order within each group | Bars | standard | Charts: bar; datasets: All | Series names in a dragged order (data order by default) | presentation.appearance.seriesOrder | lib/visualization/models/barModel.js |
+| showCellValues | Show cell values | Cells | standard | Charts: heatmap; datasets: All | On or off (off by default) | presentation.appearance.showCellValues | lib/visualization/models/heatmapModel.js |
+| showSource | Show source and notes | Source and notes | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | presentation.appearance.showSource | components/charts/ChartFrame.js |
+| showStackTotals | Show total on each bar | Bars | standard | Charts: bar; datasets: All | On or off, for stacked bars (off by default) | presentation.appearance.showStackTotals | lib/visualization/models/barModel.js |
+| showValueLabels | Show values | Bars | standard | Charts: bar; datasets: All | On or off (off by default) | presentation.appearance.showValueLabels | lib/visualization/models/barModel.js |
+| time | Years | Years | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.time | components/chart-builder/sections/TimeSection.js |
+| valueAxisPosition | Position | X axis | standard | Charts: dumbbell; datasets: All | bottom, top | presentation.appearance.valueAxisPosition | lib/visualization/models/rangeModel.js |
+| valueLabelPosition | Position | Bars | standard | Charts: bar; datasets: All | automatic, inside, outside | presentation.appearance.valueLabelPosition | lib/visualization/models/barModel.js |
+| valueLabelSeries | Label | Bars | standard | Charts: bar; datasets: All | All series, or one series by name | presentation.appearance.valueLabelSeries | lib/visualization/models/barModel.js |
 <!-- settings-reference:end -->
 
 ---

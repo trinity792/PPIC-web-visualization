@@ -3,9 +3,8 @@
 /**
  * primitives.js — shared layout primitives for the graph-editor sidebar sections.
  *
- * Extracted verbatim from ChartSidebar.js so each section can live in its own
- * file without duplicating the heading rule, card chrome, accordion wrapper, or
- * the boxed single-select list.
+ * The heading rule, card chrome, collapsible setting group, and boxed
+ * single-select list. The controls inside a group are in `controls.js`.
  *
  * Props:
  *   SectionHeading  as {string} — element to render (default "h3"; pass "span"
@@ -13,24 +12,25 @@
  *                                 supplies its own heading element)
  *   SectionHeading  children, className
  *   SectionCard     children, className
- *   Section         value {string}, label {string}, children — one accordion item
+ *   SettingGroup    label {string}, children
+ *                   summary {string}      — current value, shown while collapsed
+ *                   actions {ReactNode}   — controls in the header, shown while open
+ *                   defaultOpen {boolean} — default true
+ *                   divider {boolean}     — bottom border, default true
  *   OptionList      value, onChange, options [{value,label}], ariaLabel
  *
  * Data sources:
  *   - Via props from the section that renders them
  *
  * UI Kit reference:
- *   - Implements the "Editor Sidebar" section heading, card, and single-select
- *     list patterns
+ *   - Implements the "Editor Sidebar" setting group, heading, card, and
+ *     single-select list patterns
  */
 
-import React from "react";
+import React, { useId, useState } from "react";
 
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { ChevronDown, ChevronUp } from "lucide-react";
+
 import { cn } from "@/components/ui/utils";
 
 // ── Heading and card ─────────────────────────────────────────────────
@@ -65,34 +65,69 @@ export function SectionCard({ children, className, ...props }) {
   );
 }
 
-// ── Accordion section wrapper ────────────────────────────────────────
+// ── Setting group ────────────────────────────────────────────────────
 
-export function Section({ value, label, children }) {
+/**
+ * One collapsible group of settings. The whole header row toggles it. While
+ * collapsed, the header shows the group's current value instead of its
+ * controls. The controls stay mounted, so a draft or a search typed into a
+ * group is still there when it is opened again.
+ */
+export function SettingGroup({
+  label,
+  summary,
+  actions,
+  defaultOpen = true,
+  divider = true,
+  className,
+  children,
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  const bodyId = `${id}-body`;
+  const labelId = `${id}-label`;
+  const summaryId = `${id}-summary`;
+  const showSummary = !open && summary != null && summary !== "";
+  const Chevron = open ? ChevronUp : ChevronDown;
+
   return (
-    <AccordionItem value={value} className="border-b-0">
-      {/* Only the chevron collapses the section. The trigger still spans the
-          row — it is what carries the label and the section's accessible name,
-          and moving the label out would leave a nameless button and a second
-          heading per section — but the button itself is hit-tested away, so a
-          click on the label, or on the gap beside it, lands on nothing instead
-          of closing the section the reader was reaching into. The chevron opts
-          back in: clicks on it bubble up to the button, which is what toggles.
-          Keyboard use is untouched, since pointer-events governs the mouse
-          only, and the button is still focusable and still fires on Enter.
-          The chevron is padded out to a 24px box so the smaller target stays
-          comfortably clickable. */}
-      <AccordionTrigger
-        className={cn(
-          "pointer-events-none items-center py-3 hover:no-underline",
-          "[&>svg]:pointer-events-auto [&>svg]:size-6 [&>svg]:translate-y-0 [&>svg]:cursor-pointer [&>svg]:rounded-md [&>svg]:p-0.5 [&>svg]:hover:bg-muted [&>svg]:hover:text-foreground",
-        )}
+    <section className={cn("grid min-w-0 gap-2 px-4 py-3", divider && "border-b", className)}>
+      <div className="relative -mx-2 flex h-6 min-w-0 items-center gap-2 rounded-md px-2 hover:bg-muted">
+        <h3 className="m-0 min-w-0 shrink-0 text-sm font-bold leading-5">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-describedby={showSummary ? summaryId : undefined}
+            onClick={() => setOpen((current) => !current)}
+            // The ::after layer spreads the click target over the whole row.
+            className="cursor-pointer rounded-md text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+          >
+            <span id={labelId}>{label}</span>
+          </button>
+        </h3>
+        <span
+          id={summaryId}
+          title={showSummary && typeof summary === "string" ? summary : undefined}
+          className="min-w-0 flex-1 truncate text-right text-sm leading-5 text-muted-foreground"
+        >
+          {showSummary ? summary : null}
+        </span>
+        {open && actions ? (
+          <div className="relative z-10 flex shrink-0 items-center gap-2">{actions}</div>
+        ) : null}
+        <Chevron aria-hidden="true" className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
+      </div>
+      <div
+        id={bodyId}
+        role="group"
+        aria-labelledby={labelId}
+        hidden={!open}
+        className={cn("min-w-0 gap-2", open && "grid")}
       >
-        {/* Radix already wraps the trigger in a heading element, so the label
-            renders as a span rather than nesting one heading inside another. */}
-        <SectionHeading as="span">{label}</SectionHeading>
-      </AccordionTrigger>
-      <AccordionContent className="pb-4">{children}</AccordionContent>
-    </AccordionItem>
+        {children}
+      </div>
+    </section>
   );
 }
 

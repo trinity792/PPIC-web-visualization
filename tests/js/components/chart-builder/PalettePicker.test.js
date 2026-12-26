@@ -36,17 +36,18 @@ describe("PalettePicker legend items", () => {
     expect(screen.queryAllByLabelText(/Legend label for/)).toHaveLength(0);
   });
 
-  it("names the automatic v3 palette from the rendered series count", () => {
-    state.config = {
-      version: 3,
-      presentation: { appearance: {} },
-      seriesCount: 3,
-    };
-    render(<PalettePicker seriesNames={["2020", "2025", "2030"]} />);
-
-    expect(screen.getByRole("combobox", { name: /color palette/i })).toHaveTextContent(
-      "Automatic PPIC categorical · 3 groups",
-    );
+  it("shows Automatic with the colors the chart draws, or one per series before it loads", () => {
+    state.config = { version: 3, presentation: { appearance: {} }, seriesCount: 3 };
+    const swatches = () =>
+      [...screen.getByRole("combobox", { name: /color palette/i }).querySelectorAll("[data-swatch]")].map(
+        (swatch) => swatch.dataset.swatch,
+      );
+    const names = ["2020", "2025", "2030"];
+    const { rerender } = render(<PalettePicker seriesNames={names} />);
+    expect(screen.getByRole("combobox", { name: /color palette/i })).toHaveTextContent("Automatic");
+    expect(swatches()).toHaveLength(3);
+    rerender(<PalettePicker seriesNames={names} drawnColors={["#CA4F1A", "#0F4880"]} />);
+    expect(swatches()).toEqual(["#CA4F1A", "#0F4880"]);
   });
 });
 
@@ -57,9 +58,9 @@ describe("official palette choices", () => {
   });
 
   it.each([
-    ["categorical", "PPIC official two-group", "Colorblind-safe"],
-    ["sequential", "Green · sequential", "Sequential (blues)"],
-    ["diverging", "PPIC official diverging (choropleth)", "Diverging (red-blue)"],
+    ["categorical", "Two groups", "Colorblind-safe"],
+    ["sequential", "Green", "Sequential (blues)"],
+    ["diverging", "Orange to blue", "Diverging (red-blue)"],
   ])("offers only official %s palettes in standard mode", async (kind, official, other) => {
     const user = userEvent.setup();
     render(<AdvancedModeProvider><PalettePicker kind={kind} /></AdvancedModeProvider>);
@@ -92,7 +93,7 @@ describe("official palette choices", () => {
     await user.click(screen.getByRole("combobox", { name: /color palette/i }));
     expect(screen.queryByRole("option", { name: "Colorblind-safe" })).not.toBeInTheDocument();
     expect(state.dispatch).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("option", { name: "PPIC official two-group" }));
+    await user.click(screen.getByRole("option", { name: "Two groups" }));
     expect(state.dispatch).toHaveBeenCalledWith({ type: "SET_PALETTE", palette: "ppic-official-two-group" });
   });
 });

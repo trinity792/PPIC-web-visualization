@@ -93,7 +93,7 @@ it("draws a bold header for each group of rows", () => {
   expect(headers[0]).toHaveAttribute("text-anchor", "middle");
   expect([...container.querySelectorAll('[data-mark="row-label"]')].map(l => l.textContent)).toEqual(["Latina Women", "White Women", "Latina Women", "White Women"]);
 });
-it("leaves out the value axis when Hide X-Axis is on", () => {
+it("leaves out the value axis when Show axis is off", () => {
   expect(draw().container.querySelectorAll('[data-mark="axis-tick-label"]').length).toBeGreaterThan(0);
   expect(draw({ hideXAxis: true }).container.querySelectorAll('[data-mark="axis-tick-label"]')).toHaveLength(0);
 });

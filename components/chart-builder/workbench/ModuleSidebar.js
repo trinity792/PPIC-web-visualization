@@ -7,8 +7,8 @@
  * which the Visualization Tool's Edit step mounts too.
  *
  * On desktop the panel is absolutely positioned inside a `lg:relative` grid cell,
- * so the chart beside it sets the row height and a long panel scrolls inside
- * itself. Below `lg` it takes its natural height. The parent grid must stretch its
+ * so the chart beside it sets the row height and a long list of settings scrolls
+ * under the tabs. Below `lg` it takes its natural height. The parent grid must stretch its
  * items: `items-start` in `ModuleWorkbench` would collapse this cell to nothing.
  *
  * The `*Boundary` wrappers reuse the providers `ModuleWorkbench` supplies, and
@@ -26,10 +26,7 @@
 
 import React from "react";
 
-import {
-  AdvancedModeBoundary,
-  AdvancedModeToggle,
-} from "@/components/chart-builder/advancedMode";
+import { AdvancedModeBoundary } from "@/components/chart-builder/advancedMode";
 import {
   EditorCapabilitiesBoundary,
   WORKBENCH_CAPABILITIES,
@@ -57,12 +54,9 @@ function SidebarPanel() {
         // `static` + `lg:absolute inset-0` is the height clamp described above.
         // The unprefixed utilities must stay off this element: an always-absolute
         // panel would collapse the stacked mobile layout.
-        className="static min-w-0 rounded-xl border bg-background p-4 shadow-xs lg:absolute lg:inset-0 lg:overflow-y-auto"
+        className="static min-w-0 overflow-hidden rounded-xl border bg-background shadow-xs lg:absolute lg:inset-0"
       >
-        <div className="grid gap-2">
-          <AdvancedModeToggle id="module-advanced-mode" />
-          <EditorSidebar />
-        </div>
+        <EditorSidebar toggleId="module-advanced-mode" />
       </aside>
     </div>
   );

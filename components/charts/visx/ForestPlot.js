@@ -20,7 +20,7 @@
  *   - The value axis sits at the bottom, with a light vertical grid line at
  *     each labeled tick and a darker line at zero whenever the axis reaches it
  *     (the line of no effect covers it when it sits there). Labels thin out
- *     when they would touch. Hide X-Axis leaves out the labels and grid lines
+ *     when they would touch. Turning off Show axis leaves out the labels and grid lines
  *     but keeps the zero line.
  *   - The key, when the interval ends are colored, is drawn by ChartFrame. The
  *     drawing is only as tall as its rows (the model's `fitContent`), so the
@@ -101,7 +101,7 @@ function sides(row) {
 // ── Component ────────────────────────────────────────────────────────
 
 export default function ForestPlot({ model, width, height }) {
-  // The reader's Hide grid lines switch (axes, zero lines and baselines stay).
+  // The reader's Grid lines switch (axes, zero lines and baselines stay).
   const showGrid = model.grid?.show !== false;
   // The hover belongs to one model; a new model (new data) starts closed.
   const [active, setActive, setPointerActive] = useChartHover(model);

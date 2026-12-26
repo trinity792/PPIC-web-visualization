@@ -1,23 +1,62 @@
 "use client";
 
+/**
+ * ComparisonsSection.js — the Data tab's Comparisons group: which groups of
+ * people or homes the chart compares.
+ *
+ * Each comparison is a card. Closed, it shows its color, name, and what it
+ * counts, with a switch to hide it from the chart. Open, it also has the name,
+ * one dropdown per dimension, and its own locations and years for a comparison
+ * that should not follow the chart's. Its color is an Advanced Mode setting.
+ *
+ * A new comparison is a dashed draft card, which adds one comparison for each
+ * combination of the values picked. Nothing enters the question until the reader
+ * adds it. A module with starter drafts (Projections: women and men) shows those
+ * with a Create Chart button instead, until the first chart is made.
+ *
+ * Props:
+ *   None.
+ *
+ * Data sources:
+ *   - Chart configuration and module schema from ChartConfigProvider
+ *   - The module schema's `comparisonDimensions` and `comparisonStarters`
+ *   - components/chart-builder/useLocationOptions.js for a comparison's own places
+ *   - The drawn series colors, from the loaded preview
+ *
+ * UI Kit reference:
+ *   - Implements the "Editor Sidebar" setting group, comparison card, segmented
+ *     control, and searchable list patterns
+ */
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { ChevronsUpDown, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2, X } from "lucide-react";
 
 import { useAdvancedMode } from "@/components/chart-builder/advancedMode";
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
+import ChoiceList from "@/components/chart-builder/sections/ChoiceList";
+import {
+  FieldNote,
+  FieldRow,
+  INPUT_CLASS,
+  MENU_CLASS,
+  SearchField,
+  SegmentedField,
+  SelectField,
+  Swatch,
+  TRIGGER_CLASS,
+} from "@/components/chart-builder/sections/controls";
+import { SettingGroup } from "@/components/chart-builder/sections/primitives";
+import { PeriodFields, periodSummary } from "@/components/chart-builder/sections/TimeSection";
+import { useDrawnSeries } from "@/components/chart-builder/sections/useStyleSettings";
 import useLocationOptions from "@/components/chart-builder/useLocationOptions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/components/ui/utils";
+import { getChartCapabilities } from "@/lib/visualization/chartRegistry";
 import {
   COMPARISON_LIMIT_MESSAGE,
   MAX_COMPARISONS,
@@ -29,89 +68,115 @@ import {
   resolveLabels,
   updateComparison,
 } from "@/lib/visualization/comparisons";
-import { getChartCapabilities } from "@/lib/visualization/chartRegistry";
-import ChoiceList from "@/components/chart-builder/sections/ChoiceList";
+import { buildBarModel } from "@/lib/visualization/models/barModel";
+import { buildLineModel } from "@/lib/visualization/models/lineModel";
+import {
+  OFFICIAL_COMPARISON_COLOR_NAMES,
+  comparisonColors,
+  officialComparisonColor,
+} from "@/lib/visualization/palettes";
 
-function DimensionPicker({ label, values, selected, multiple = false, onChange }) {
-  const [open, setOpen] = useState(false);
+// Labels inside a card are narrower than the sidebar's, to make up for its edges.
+const CARD_ROW = "grid-cols-[6rem_minmax(0,1fr)]";
+const PICKER_ROW =
+  "flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-ppic-orange-50/30";
+// A menu this long gets a search box.
+const SEARCHABLE_COUNT = 7;
+const SAME_AS_CHART = "Same as chart";
+const AUTOMATIC = "automatic";
+
+// ── Searchable value menu ────────────────────────────────────────────
+
+/** The values themselves: checkboxes when several may be picked, else radios. */
+function ValueList({ label, values, selected, multiple, onChange, onDone }) {
   const [query, setQuery] = useState("");
-  const selectedValues = Array.isArray(selected)
-    ? selected
-    : selected
-      ? [selected]
-      : [];
   const filtered = values.filter((value) =>
     String(value).toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const summary = multiple
-    ? selectedValues.length
-      ? selectedValues.join(", ")
-      : `Select ${label.toLowerCase()}`
-    : selectedValues[0] || `Select ${label.toLowerCase()}`;
-
-  function select(value, checked) {
-    if (!multiple) {
-      onChange(value);
-      setOpen(false);
-      setQuery("");
-      return;
-    }
-    onChange(
-      checked
-        ? [...new Set([...selectedValues, value])]
-        : selectedValues.filter((entry) => entry !== value),
-    );
-  }
-
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-label={label}
-          aria-expanded={open}
-          className="w-full justify-between font-normal"
-        >
-          <span className="truncate" title={selectedValues.length ? selectedValues.join(", ") : undefined}>
-            {summary}
-          </span>
-          <ChevronsUpDown aria-hidden="true" className="size-4 text-muted-foreground" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-2">
-        <div className="relative mb-2">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label={`Search ${label}`}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={`Search ${label.toLowerCase()}`}
-            className="pl-8"
-          />
-        </div>
-        <div className="max-h-56 overflow-y-auto">
-          {/* Checkboxes only when several may be picked; one value is a radio list. */}
-          <ChoiceList
-            label={label}
-            options={filtered}
-            selected={selectedValues}
-            multiple={multiple}
-            onToggle={select}
-            onChoose={(value) => select(value, true)}
-          />
-          {!filtered.length ? (
-            <p className="px-2 py-3 text-sm text-muted-foreground">No matches.</p>
-          ) : null}
-        </div>
-      </PopoverContent>
-    </Popover>
+    <>
+      {values.length > SEARCHABLE_COUNT ? (
+        <SearchField label={`Search ${label.toLowerCase()}`} value={query} onChange={setQuery} />
+      ) : null}
+      <ChoiceList
+        label={label}
+        options={filtered}
+        selected={selected}
+        multiple={multiple}
+        onToggle={(value, checked) =>
+          onChange(
+            checked
+              ? [...new Set([...selected, value])]
+              : selected.filter((entry) => entry !== value),
+          )
+        }
+        onChoose={(value) => {
+          onChange(value);
+          onDone?.();
+        }}
+        className="grid max-h-56 overflow-y-auto"
+        rowClassName={PICKER_ROW}
+      />
+      {!filtered.length ? <FieldNote className="px-2 py-2">No matches.</FieldNote> : null}
+    </>
   );
 }
+
+/** A labelled dropdown that opens `children(close)`. */
+function PickerField({ label, summary, muted = false, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <FieldRow label={label} className={CARD_ROW}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-label={label}
+            aria-expanded={open}
+            className={cn(TRIGGER_CLASS, muted && "text-muted-foreground")}
+          >
+            <span className="min-w-0 truncate" title={summary}>
+              {summary}
+            </span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className={cn(MENU_CLASS, "grid min-w-(--radix-popover-trigger-width) gap-1 p-1.5")}
+        >
+          {children(() => setOpen(false))}
+        </PopoverContent>
+      </Popover>
+    </FieldRow>
+  );
+}
+
+function DimensionPicker({ label, values, selected, multiple = false, onChange }) {
+  const chosen = asList(selected);
+  return (
+    <PickerField
+      label={label}
+      muted={!chosen.length}
+      summary={chosen.length ? chosen.join(", ") : `Select ${label.toLowerCase()}`}
+    >
+      {(close) => (
+        <ValueList
+          label={label}
+          values={values}
+          selected={chosen}
+          multiple={multiple}
+          onChange={onChange}
+          onDone={close}
+        />
+      )}
+    </PickerField>
+  );
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────
 
 function labelMetaFor(schema) {
   return schema.labelMeta || {
@@ -150,55 +215,51 @@ function draftIsComplete(draft, dimensions) {
   });
 }
 
-function ComparisonDraft({
-  ariaLabel,
-  title,
-  dimensions,
-  draft,
-  multiple = false,
-  onChange,
-  onCancel,
-  action,
-  containerRef,
-}) {
-  return (
-    <div
-      ref={containerRef}
-      role="group"
-      aria-label={ariaLabel}
-      className="grid gap-3 rounded-lg border border-dashed bg-muted/25 p-3"
-    >
-      <div className="flex items-start justify-between gap-3 border-b pb-3">
-        <p className="text-sm font-semibold">{title}</p>
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Cancel new comparison"
-            className="-mr-2 -mt-2 text-muted-foreground"
-            onClick={onCancel}
-          >
-            <Trash2 aria-hidden="true" />
-          </Button>
-        ) : null}
-      </div>
-      {dimensions.map(([name, field]) => (
-        <div className="grid gap-2" key={name}>
-          <Label>{field.label}</Label>
-          <DimensionPicker
-            label={field.label}
-            values={field.values || []}
-            selected={draft?.[name]}
-            multiple={multiple}
-            onChange={(value) => onChange(name, value)}
-          />
-        </div>
-      ))}
-      {action}
-    </div>
-  );
+/**
+ * What a comparison counts, in one line: "Female, all ages, all races". A value
+ * that means everyone reads as such rather than as its bare name ("All").
+ */
+function dimensionSummary(comparison, dimensions, omitValues = {}) {
+  const words = dimensions
+    .map(([name, field]) => {
+      const value = comparison.dimensions?.[name];
+      if (value == null || value === "") return null;
+      if (!(omitValues[name] || []).includes(value)) return String(value);
+      return field.aggregateLabel || String(value).toLowerCase();
+    })
+    .filter(Boolean)
+    .join(", ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+// Charts that give each comparison one color of its own.
+const COLORED_BY_COMPARISON = new Set(["scatter", "bubble", "dotPlot", "pie", "symbolMap"]);
+
+/**
+ * The color each comparison has in the chart. A line or bar chart answers from
+ * what it drew, where a comparison spread over several places has several colors
+ * and so no single one to show.
+ */
+function useComparisonSwatches(config, comparisons) {
+  const chartType = config.presentation?.chartType;
+  const build = { line: buildLineModel, bar: buildBarModel }[chartType] || null;
+  const drawn = useDrawnSeries(chartType, build);
+  const appearance = config.presentation?.appearance || {};
+  if (COLORED_BY_COMPARISON.has(chartType)) return comparisonColors(comparisons, appearance);
+  if (!build) return null;
+  const swatches = {};
+  for (const { id } of comparisons) {
+    const own = new Set(
+      drawn
+        .filter((series) => series.comparisonId === id || series.id === id)
+        .map(({ color }) => color),
+    );
+    if (own.size === 1) swatches[id] = [...own][0];
+  }
+  return Object.keys(swatches).length ? swatches : null;
+}
+
+// ── Draft card ───────────────────────────────────────────────────────
 
 const MAP_CHART_TYPES = ["choroplethMap", "symbolMap"];
 
@@ -219,80 +280,329 @@ function comparisonGeographyLabel(geography) {
   return geography?.locations?.length === 1 ? geography.locations[0] : undefined;
 }
 
-function ComparisonGeographyOverride({ comparison, sharedGeography, schema, onChange }) {
-  const geography = comparison.geography || sharedGeography || {};
-  const locations = geography.locations || [];
-  const options = useLocationOptions(schema, { subset: geography.subset });
+function ComparisonDraft({
+  ariaLabel,
+  title,
+  dimensions,
+  draft,
+  multiple = false,
+  onChange,
+  onCancel,
+  action,
+  containerRef,
+}) {
+  return (
+    <div
+      ref={containerRef}
+      role="group"
+      aria-label={ariaLabel}
+      className="grid min-w-0 gap-2 rounded-[10px] border border-dashed border-muted-foreground/50 px-3 py-2.5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 text-sm font-bold leading-5">{title}</p>
+        {onCancel ? (
+          <button
+            type="button"
+            aria-label="Cancel new comparison"
+            onClick={onCancel}
+            className="flex size-5 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        ) : null}
+      </div>
+      {dimensions.map(([name, field]) => (
+        <DimensionPicker
+          key={name}
+          label={field.label}
+          values={field.values || []}
+          selected={draft?.[name]}
+          multiple={multiple}
+          onChange={(value) => onChange(name, value)}
+        />
+      ))}
+      {action}
+    </div>
+  );
+}
 
-  function setSubset(subset) {
-    const source = schema.subsetSource?.[subset];
-    onChange({
-      geography: { subset, locations: [] },
-      ...(source ? { source } : {}),
-    });
-  }
+function AddButton({ children, ...props }) {
+  return (
+    <Button type="button" variant="outline" className="w-full rounded-lg font-normal" {...props}>
+      <Plus aria-hidden="true" />
+      {children}
+    </Button>
+  );
+}
+
+// ── Comparison card ──────────────────────────────────────────────────
+
+/** The menu entry that drops a comparison's own setting and follows the chart. */
+function SameAsChart({ active, onSelect }) {
+  return (
+    <ChoiceList
+      label="Follow the chart"
+      options={[SAME_AS_CHART]}
+      selected={active ? [SAME_AS_CHART] : []}
+      onChoose={onSelect}
+      className="border-b pb-1"
+      rowClassName={PICKER_ROW}
+    />
+  );
+}
+
+/** One comparison's own places. Mounted only while its menu is open. */
+function OwnLocations({ comparison, sharedGeography, schema, onChange }) {
+  const geography = comparison.geography || sharedGeography || {};
+  const options = useLocationOptions(schema, { subset: geography.subset });
+  const levels = Object.keys(schema.subsets || {});
+  return (
+    <div className="grid gap-2 p-1">
+      <SelectField
+        id={`comparison-${comparison.id}-geography`}
+        label="Level"
+        ariaLabel="Geographic level for this comparison"
+        className={CARD_ROW}
+        value={geography.subset || ""}
+        placeholder="Choose a level"
+        options={levels.map((subset) => ({ value: subset, label: subset }))}
+        onChange={(subset) => {
+          const source = schema.subsetSource?.[subset];
+          onChange({ geography: { subset, locations: [] }, ...(source ? { source } : {}) });
+        }}
+      />
+      {!geography.subset ? (
+        <FieldNote>Select a geographic level to choose locations.</FieldNote>
+      ) : options.status === "loading" || options.status === "idle" ? (
+        <FieldNote role="status">Loading locations…</FieldNote>
+      ) : options.status === "error" ? (
+        <FieldNote tone="error">
+          We could not load locations for this geographic level.
+        </FieldNote>
+      ) : (
+        <ValueList
+          key={geography.subset}
+          label="Comparison locations"
+          values={options.locations || []}
+          selected={geography.locations || []}
+          multiple
+          onChange={(locations) =>
+            onChange({ geography: { subset: geography.subset, locations } })
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** The name box shows what is typed while editing; blank returns the usual name. */
+function NameField({ comparison, onChange }) {
+  const [draft, setDraft] = useState(null);
+  const id = `comparison-${comparison.id}-name`;
+  return (
+    <FieldRow label="Name" htmlFor={id} className={CARD_ROW}>
+      <Input
+        id={id}
+        value={draft ?? comparison.label ?? ""}
+        placeholder={comparison.derivedLabel}
+        onChange={(event) => {
+          const next = event.target.value;
+          setDraft(next);
+          onChange(next && next !== comparison.derivedLabel ? next : null);
+        }}
+        onBlur={() => setDraft(null)}
+        className={INPUT_CLASS}
+      />
+    </FieldRow>
+  );
+}
+
+function ComparisonCard({
+  comparison,
+  index,
+  dimensions,
+  omitValues,
+  swatches,
+  automaticColor,
+  visible,
+  question,
+  time,
+  schema,
+  advanced,
+  onChange,
+  onVisible,
+  onRemove,
+}) {
+  const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const bodyId = `comparison-${comparison.id}-settings`;
+  const geography = comparison.geography;
+  const periods = time?.availablePeriods || [];
+  const hasOwnYears = ["range", "snapshot", "twoPeriods", "selectedSnapshots"].includes(time?.contract);
 
   return (
-    <div className="grid gap-3 rounded-md border bg-muted/25 p-3">
-      <div className="grid gap-2">
-        <Label htmlFor={`comparison-${comparison.id}-geography`}>
-          Geographic level for this comparison
-        </Label>
-        <Select value={geography.subset || ""} onValueChange={setSubset}>
-          <SelectTrigger id={`comparison-${comparison.id}-geography`}>
-            <SelectValue placeholder="Choose a level" />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.keys(schema.subsets || {}).map((subset) => (
-              <SelectItem key={subset} value={subset}>{subset}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div
+      role="group"
+      aria-label={`Comparison ${index + 1}`}
+      className="grid min-w-0 gap-2 rounded-[10px] border px-3 py-2.5"
+    >
+      <div className="relative flex min-w-0 items-center gap-2">
+        {swatches ? (
+          <Swatch color={visible ? swatches[comparison.id] : null} />
+        ) : null}
+        <div className={cn("min-w-0 flex-1", !visible && "opacity-50")}>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((current) => !current)}
+            // The ::after layer spreads the click target over the whole header.
+            className="block w-full cursor-pointer truncate rounded-md text-left text-sm font-bold leading-5 outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+          >
+            {comparison.label}
+          </button>
+          {!open ? (
+            <p className="m-0 truncate text-xs leading-4 text-muted-foreground">
+              {dimensionSummary(comparison, dimensions, omitValues)}
+            </p>
+          ) : null}
+        </div>
+        <Switch
+          aria-label={`Show ${comparison.label}`}
+          checked={visible}
+          onCheckedChange={(next) => onVisible(next === true)}
+          className="relative z-10"
+        />
+        <Chevron
+          aria-hidden="true"
+          className="pointer-events-none size-4 shrink-0 text-muted-foreground"
+        />
       </div>
 
-      {!geography.subset ? (
-        <p className="text-sm text-muted-foreground">
-          Select a geographic level to choose locations.
-        </p>
-      ) : options.status === "loading" || options.status === "idle" ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading locations…</p>
-      ) : options.status === "error" ? (
-        <p className="text-sm text-destructive">
-          We could not load locations for this geographic level.
-        </p>
-      ) : (
-        <div className="grid gap-2">
-          <Label>Locations for this comparison</Label>
-          <DimensionPicker
-            label="Comparison locations"
-            values={options.locations || []}
-            selected={locations}
-            multiple
-            onChange={(nextLocations) =>
-              onChange({
-                geography: { subset: geography.subset, locations: nextLocations },
-              })
-            }
+      {open ? (
+        <div id={bodyId} className="grid min-w-0 gap-2">
+          <NameField
+            comparison={comparison}
+            onChange={(customLabel) => onChange({ customLabel })}
           />
+          {dimensions.map(([name, field]) => (
+            <DimensionPicker
+              key={name}
+              label={field.label}
+              values={field.values || []}
+              selected={comparison.dimensions?.[name]}
+              onChange={(value) =>
+                onChange({ dimensions: { ...comparison.dimensions, [name]: value } })
+              }
+            />
+          ))}
+          {Object.keys(schema.subsets || {}).length ? (
+            <PickerField
+              label="Locations"
+              muted={!geography}
+              summary={
+                geography ? geography.locations?.join(", ") || geography.subset || "" : SAME_AS_CHART
+              }
+            >
+              {(close) => (
+                <>
+                  <SameAsChart
+                    active={!geography}
+                    onSelect={() => {
+                      onChange({ geography: null, source: null });
+                      close();
+                    }}
+                  />
+                  <OwnLocations
+                    comparison={comparison}
+                    sharedGeography={question.geography}
+                    schema={schema}
+                    onChange={onChange}
+                  />
+                </>
+              )}
+            </PickerField>
+          ) : null}
+          {hasOwnYears && periods.length ? (
+            <PickerField
+              label="Years"
+              muted={!comparison.time}
+              summary={comparison.time ? periodSummary(comparison.time) : SAME_AS_CHART}
+            >
+              {(close) => (
+                <>
+                  <SameAsChart
+                    active={!comparison.time}
+                    onSelect={() => {
+                      onChange({ time: null });
+                      close();
+                    }}
+                  />
+                  <div className="grid gap-2 p-1">
+                    <PeriodFields
+                      contract={time.contract}
+                      current={{ ...(comparison.time || question.time), contract: time.contract }}
+                      periods={periods}
+                      defaultPeriod={time.defaultPeriod}
+                      distinct={time.distinctRequired}
+                      onChange={(next) => onChange({ time: next })}
+                    />
+                  </div>
+                </>
+              )}
+            </PickerField>
+          ) : null}
+          {advanced ? (
+            <SelectField
+              id={`comparison-${comparison.id}-color`}
+              label="Color"
+              ariaLabel={`Color for ${comparison.label}`}
+              className={CARD_ROW}
+              value={comparison.color || AUTOMATIC}
+              options={[
+                { value: AUTOMATIC, label: "Automatic", color: automaticColor },
+                ...OFFICIAL_COMPARISON_COLOR_NAMES.map((name) => ({
+                  value: name,
+                  label: name,
+                  color: officialComparisonColor(name),
+                })),
+              ].map(({ color, ...option }) => ({
+                ...option,
+                content: (
+                  <span className="flex items-center gap-2">
+                    <Swatch color={color} />
+                    {option.label}
+                  </span>
+                ),
+              }))}
+              onChange={(value) => onChange({ color: value === AUTOMATIC ? null : value })}
+            />
+          ) : null}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Remove comparison"
+                className="size-7 justify-self-end text-destructive hover:text-destructive"
+                onClick={onRemove}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Remove comparison</TooltipContent>
+          </Tooltip>
         </div>
-      )}
-
-      {comparison.geography ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onChange({ geography: null, source: null })}
-        >
-          Use shared geography
-        </Button>
       ) : null}
     </div>
   );
 }
 
+// ── Group ────────────────────────────────────────────────────────────
+
 export default function ComparisonsSection() {
-  const { config, dispatch, schema } = useChartConfig();
+  const { config, dispatch, schema, editorModel } = useChartConfig();
   const { advanced } = useAdvancedMode();
   const comparisons = config.question?.comparisons || [];
   // Only offer values that carry the chosen outcome(s): a value without the
@@ -328,16 +638,14 @@ export default function ComparisonsSection() {
         },
       ]);
   }, [schema, outcomeKey]);
-  const [initialDraft, setInitialDraft] = useState({});
-  // A module's starter drafts (Projections: Women vs Men) replace the single
-  // blank draft until the reader clicks Create Chart. After that, an emptied
-  // list falls back to the blank draft rather than refilling the starters.
+  // A module's starter drafts (Projections: Women vs Men) stand in for
+  // Add comparison until the reader clicks Create Chart. After that, an emptied
+  // list offers Add comparison rather than refilling the starters.
   const [starterDrafts, setStarterDrafts] = useState(() =>
     (schema.comparisonStarters || []).map((starter) => ({ ...starter })),
   );
   const [startersUsed, setStartersUsed] = useState(false);
   const [newDraft, setNewDraft] = useState(null);
-  const [openOverrides, setOpenOverrides] = useState({});
   const newDraftRef = useRef(null);
   const draftingNewComparison = newDraft !== null;
   const presentationChoices =
@@ -365,10 +673,10 @@ export default function ComparisonsSection() {
   });
 
   const setComparisons = (next) => dispatch({ type: "SET_COMPARISONS", comparisons: next });
-  const toggleOverride = (comparisonId, kind) => {
-    const key = `${comparisonId}:${kind}`;
-    setOpenOverrides((current) => ({ ...current, [key]: !current[key] }));
-  };
+
+  const patchComparison = (id, patch) =>
+    setComparisons(updateComparison(comparisons, id, patch).comparisons);
+  const swatches = useComparisonSwatches(config, comparisons);
 
   useEffect(() => {
     if (!draftingNewComparison) return;
@@ -396,10 +704,6 @@ export default function ComparisonsSection() {
   const addButtonLabel = (draft) => {
     const count = draftCombinations(draft, dimensions);
     return count > 1 ? `Add ${count} comparisons` : "Add comparison";
-  };
-
-  const addInitialComparison = () => {
-    if (commitDraft(initialDraft)) setInitialDraft({});
   };
 
   const showStarters = !comparisons.length && !startersUsed && starterDrafts.length > 0;
@@ -431,30 +735,32 @@ export default function ComparisonsSection() {
     if (commitDraft(newDraft)) setNewDraft(null);
   };
 
+  const omitValues = labelMetaFor(schema).omitValues;
+  const automaticColors = comparisonColors(
+    resolved.map((entry) => ({ ...entry, color: null })),
+    config.presentation?.appearance,
+  );
+  const isVisible = (id) => config.presentation?.comparisonVisibility?.[id] !== false;
+
   return (
-    <div className="grid gap-4">
-      {presentationChoices.length > 1 && comparisons.length > 1 ? (
-        <div className="grid gap-2">
-          <label htmlFor="comparison-presentation">Comparison presentation</label>
-          <Select
-            value={config.presentation?.comparisonPresentation || presentationChoices[0]}
-            onValueChange={(value) =>
-              dispatch({ type: "SET_COMPARISON_PRESENTATION", value })
-            }
-          >
-            <SelectTrigger id="comparison-presentation">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {presentationChoices.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {value === "combined" ? "Show together" : "Show in tabs"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+    <SettingGroup label="Comparisons" summary={resolved.map(({ label }) => label).join(", ")}>
+      {comparisons.length > 1 && presentationChoices.length > 1 ? (
+        <SegmentedField
+          label="Show"
+          value={config.presentation?.comparisonPresentation || presentationChoices[0]}
+          options={presentationChoices.map((value) => ({
+            value,
+            label: value === "tabs" ? "In tabs" : "Together",
+          }))}
+          onChange={(value) => dispatch({ type: "SET_COMPARISON_PRESENTATION", value })}
+        />
       ) : null}
+      {comparisons.length > 1 &&
+      presentationChoices.length === 1 &&
+      presentationChoices[0] === "tabs" ? (
+        <FieldNote>Maps and heatmaps show one comparison per tab.</FieldNote>
+      ) : null}
+
       {showStarters ? (
         <>
           {starterDrafts.map((draft, index) => (
@@ -469,6 +775,7 @@ export default function ComparisonsSection() {
           ))}
           <Button
             type="button"
+            className="rounded-lg"
             disabled={!startersComplete || Boolean(geographyNote)}
             aria-describedby={geographyNote ? "comparison-create-chart-note" : undefined}
             onClick={createChart}
@@ -476,184 +783,74 @@ export default function ComparisonsSection() {
             Create Chart
           </Button>
           {geographyNote ? (
-            <p id="comparison-create-chart-note" className="text-sm text-muted-foreground">
-              {geographyNote}
-            </p>
+            <FieldNote id="comparison-create-chart-note">{geographyNote}</FieldNote>
           ) : null}
         </>
       ) : null}
 
-      {dimensions.length && !comparisons.length && !showStarters ? (
-        <ComparisonDraft
-          ariaLabel="Comparison draft"
-          title="Comparison 1"
-          dimensions={dimensions}
-          draft={initialDraft}
-          multiple
-          onChange={(name, value) =>
-            setInitialDraft((current) => ({ ...current, [name]: value }))
-          }
-          action={(
-            <>
-              <Button
-                type="button"
-                disabled={!draftIsComplete(initialDraft, dimensions) || !draftFits(initialDraft)}
-                onClick={addInitialComparison}
-              >
-                <Plus aria-hidden="true" />
-                {addButtonLabel(initialDraft)}
-              </Button>
-              {!draftFits(initialDraft) ? <p className="text-sm text-muted-foreground">{COMPARISON_LIMIT_MESSAGE}</p> : null}
-            </>
-          )}
-        />
+      {!comparisons.length && !showStarters && !draftingNewComparison ? (
+        <FieldNote>Compare groups in one chart. The fields depend on the dataset.</FieldNote>
       ) : null}
 
-      {dimensions.length ? resolved.map((comparison, index) => (
-        <div
+      {resolved.map((comparison, index) => (
+        <ComparisonCard
           key={comparison.id}
-          role="group"
-          aria-label={`Comparison ${index + 1}`}
-          className="grid gap-3 rounded-lg border bg-card p-3 shadow-xs"
-        >
-          <div className="flex items-start justify-between gap-3 border-b pb-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Comparison {index + 1}
-              </p>
-              <p className="truncate text-sm font-semibold">{comparison.label}</p>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove comparison ${index + 1}`}
-              className="-mr-2 -mt-2 text-destructive hover:text-destructive"
-              onClick={() =>
-                setComparisons(comparisons.filter((entry) => entry.id !== comparison.id))
-              }
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
-          </div>
-          {dimensions.map(([name, field]) => (
-            <div className="grid gap-2" key={name}>
-              <Label>{field.label}</Label>
-              <DimensionPicker
-                label={field.label}
-                values={field.values || []}
-                selected={comparison.dimensions?.[name]}
-                onChange={(value) => {
-                  const result = updateComparison(comparisons, comparison.id, {
-                    dimensions: { ...comparison.dimensions, [name]: value },
-                  });
-                  setComparisons(result.comparisons);
-                }}
-              />
-            </div>
-          ))}
-          {advanced ? (
-            <>
-              <div className="grid grid-cols-2 gap-2 border-t pt-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toggleOverride(comparison.id, "geography")}
-                >
-                  Override geography
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toggleOverride(comparison.id, "time")}
-                >
-                  Override time
-                </Button>
-              </div>
-              {openOverrides[`${comparison.id}:geography`] ? (
-                <ComparisonGeographyOverride
-                  comparison={comparison}
-                  sharedGeography={config.question.geography}
-                  schema={schema}
-                  onChange={(patch) => {
-                    const result = updateComparison(comparisons, comparison.id, patch);
-                    setComparisons(result.comparisons);
-                  }}
-                />
-              ) : null}
-              {openOverrides[`${comparison.id}:time`] ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    ["Start period", "startYear"],
-                    ["End period", "endYear"],
-                  ].map(([label, key]) => (
-                    <div key={key} className="grid gap-2">
-                      <Label htmlFor={`comparison-${comparison.id}-${key}`}>{label}</Label>
-                      <Input
-                        id={`comparison-${comparison.id}-${key}`}
-                        type="number"
-                        value={comparison.time?.[key] ?? config.question.time?.[key] ?? ""}
-                        onChange={(event) => {
-                          const result = updateComparison(comparisons, comparison.id, {
-                            time: {
-                              ...(comparison.time || config.question.time),
-                              [key]: Number(event.target.value),
-                            },
-                          });
-                          setComparisons(result.comparisons);
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-      )) : null}
+          comparison={comparison}
+          index={index}
+          dimensions={dimensions}
+          omitValues={omitValues}
+          swatches={swatches}
+          automaticColor={automaticColors[comparison.id]}
+          visible={isVisible(comparison.id)}
+          question={config.question}
+          time={editorModel?.time}
+          schema={schema}
+          advanced={advanced}
+          onChange={(patch) => patchComparison(comparison.id, patch)}
+          onVisible={(visible) =>
+            dispatch({ type: "SET_COMPARISON_VISIBILITY", comparisonId: comparison.id, visible })
+          }
+          onRemove={() =>
+            setComparisons(comparisons.filter((entry) => entry.id !== comparison.id))
+          }
+        />
+      ))}
 
-      {dimensions.length && comparisons.length && !draftingNewComparison ? (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={atLimit}
-          onClick={() => setNewDraft({})}
-        >
-          <Plus aria-hidden="true" />
-          Add comparison
-        </Button>
-      ) : null}
-
-      {dimensions.length && draftingNewComparison ? (
+      {draftingNewComparison ? (
         <ComparisonDraft
           ariaLabel="New comparison draft"
-          title={`Comparison ${comparisons.length + 1}`}
+          title="New comparison"
           dimensions={dimensions}
           draft={newDraft}
           multiple
           onChange={updateNewDraft}
           onCancel={() => setNewDraft(null)}
           containerRef={newDraftRef}
-          action={(
+          action={
             <>
-              <Button
-                type="button"
+              <FieldNote>
+                Pick several values to add one comparison for each combination.
+              </FieldNote>
+              <AddButton
                 disabled={!draftIsComplete(newDraft, dimensions) || !draftFits(newDraft)}
                 onClick={addNewDraft}
               >
-                <Plus aria-hidden="true" />
                 {addButtonLabel(newDraft)}
-              </Button>
-              {!draftFits(newDraft) ? <p className="text-sm text-muted-foreground">{COMPARISON_LIMIT_MESSAGE}</p> : null}
+              </AddButton>
+              {!draftFits(newDraft) ? <FieldNote>{COMPARISON_LIMIT_MESSAGE}</FieldNote> : null}
             </>
-          )}
+          }
         />
+      ) : !showStarters ? (
+        <AddButton disabled={atLimit} onClick={() => setNewDraft({})}>
+          Add comparison
+        </AddButton>
       ) : null}
 
-      {atLimit ? <p>{COMPARISON_LIMIT_MESSAGE}</p> : null}
-      {overlap.length ? <p>This subgroup is included in the aggregate comparison.</p> : null}
-    </div>
+      {atLimit ? <FieldNote>{COMPARISON_LIMIT_MESSAGE}</FieldNote> : null}
+      {overlap.length ? (
+        <FieldNote>This subgroup is included in the aggregate comparison.</FieldNote>
+      ) : null}
+    </SettingGroup>
   );
 }

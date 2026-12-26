@@ -4,7 +4,7 @@ Content Type: specification
 pinned: true
 description: "Describes how the PPIC Data Explorer works: its topics, data pipelines, app, API, logs, documents, and the rules for changing them."
 Date Published: June 23, 2026
-Last Updated: 12/26/2026 - 01:52 PM
+Last Updated: 12/26/2026 - 03:17 PM
 Status: Updating
 ---
 
@@ -315,7 +315,7 @@ These files are in `lib/visualization/`.
 | Starting question for each topic | `defaultQuestions.js` |
 | Chart types | `chartRegistry.js` |
 | Which charts a question can use | `chartAvailability.js` |
-| Order of the sidebar sections | `sidebarSections.js` |
+| Tabs and groups of the sidebar | `sidebarSections.js` |
 | Which choices are still missing | `questionReadiness.js` |
 | Options that the editor shows | `resolveEditorModel.js` |
 | Settings list | `settingsRegistry.js` |

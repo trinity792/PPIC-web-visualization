@@ -66,7 +66,7 @@ test.describe("embed and keyboard access", () => {
   for(const chart of ["line", "bar", "dumbbell", "dotPlot", "forest", "heatmap", "scatter", "bubble", "pie", "choroplethMap", "symbolMap"]) {
     test(`${chart} embed fits the frame without editor controls`, async ({ page }) => {
       await openChart(page, chart, { embed: "1", scenario: "frame" });
-      await expect(page.getByLabel("Color Palette")).toHaveCount(0);
+      await expect(page.getByLabel("Color palette")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /generate chart/i })).toHaveCount(0);
       // Scatter and Bubble describe both axes by title; the rest name the measure.
       const description = ["scatter", "bubble"].includes(chart) ? /People against Year/ : /Population/;

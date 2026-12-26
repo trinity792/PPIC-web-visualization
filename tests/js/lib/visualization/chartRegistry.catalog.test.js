@@ -175,10 +175,8 @@ describe("descriptor metadata", () => {
   });
 
   it("declares exactly which chart types are scale-driven", () => {
-    // Hand-written rather than read back off the descriptors: this is the fact
-    // AppearanceSection used to keep as a private list of ids, and the whole
-    // point of moving it is that adding a scale-driven chart type has to change
-    // a test someone reads.
+    // Hand-written rather than read back off the descriptors, so that adding a
+    // scale-driven chart type has to change a test someone reads.
     const byEncoding = (encoding) =>
       Object.entries(CHART_TYPES)
         .filter(([, descriptor]) => descriptor.colorEncoding === encoding)

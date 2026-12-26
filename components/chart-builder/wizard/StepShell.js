@@ -22,6 +22,10 @@
  * whichever is taller — used by the Import step, whose short control list should
  * never scroll.
  *
+ * With `flush`, the card has no padding or scrolling of its own, so its content
+ * runs edge to edge and decides what scrolls — used by the Edit step, whose
+ * sidebar keeps its tabs in place while the settings under them scroll.
+ *
  * Props:
  *   title     {string}    — underlined heading for the left controls card
  *   children  {ReactNode} — left-column controls
@@ -31,6 +35,7 @@
  *   resizable {boolean}   — allow dragging the left card's width (default true)
  *   fitSidebar {boolean}  — size the row to the sidebar's content as well as the
  *                           preview, so the sidebar never scrolls (default false)
+ *   flush     {boolean}   — no padding or scrolling on the left card (default false)
  *
  * UI Kit reference:
  *   - ui/card containers; underlined section heading matches ChartSidebar.
@@ -53,6 +58,7 @@ export default function StepShell({
   aside,
   resizable = true,
   fitSidebar = false,
+  flush = false,
 }) {
   const { width, applyWidth } = useResizableSidebarWidth();
 
@@ -68,6 +74,7 @@ export default function StepShell({
             fitSidebar
               ? "lg:h-full"
               : "lg:absolute lg:inset-0 lg:min-h-0 lg:overflow-y-auto",
+            flush && "overflow-hidden p-0 lg:overflow-hidden",
           )}
         >
           {title ? (

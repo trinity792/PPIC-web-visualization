@@ -1,4 +1,4 @@
-/** Typography split and numeric bounds. */
+/** The Text sizes and Numbers groups, and their limits. */
 
 import React from "react";
 
@@ -14,24 +14,27 @@ vi.mock("@/components/chart-builder/chartConfigStore", () => ({
   useChartConfig: () => state,
 }));
 
-import TypographySection from "@/components/chart-builder/sections/TypographySection";
+import TypographySection, {
+  NumberSection,
+} from "@/components/chart-builder/sections/TypographySection";
 
 const fields = [
-  ["Title Size", "titleFontSize"],
-  ["Subtitle Size", "subtitleFontSize"],
-  ["Axis Label Size", "axisFontSize"],
-  ["Legend Text Size", "legendFontSize"],
-  ["Data Label Size", "dataLabelFontSize"],
-  ["Decimal Places", "decimalPlaces"],
+  ["Axis labels", "axisFontSize"],
+  ["Legend", "legendFontSize"],
+  ["Data labels", "dataLabelFontSize"],
+  ["Decimal places", "decimalPlaces"],
 ];
 
 describe("TypographySection", () => {
-  beforeEach(() => state.dispatch.mockClear());
+  beforeEach(() => {
+    state.dispatch.mockClear();
+    state.config = { appearance: {} };
+  });
 
   it("renders every typography field and dispatches SET_APPEARANCE", () => {
-    render(<TypographySection />);
+    render(<><TypographySection /><NumberSection /></>);
     for (const [label, key] of fields) {
-      const input = screen.getByLabelText(new RegExp(`^${label}$`, "i"));
+      const input = screen.getByRole("spinbutton", { name: label });
       expect(input).toHaveAttribute("type", "number");
       fireEvent.change(input, { target: { value: "16" } });
       expect(state.dispatch).toHaveBeenCalledWith({
@@ -43,7 +46,7 @@ describe("TypographySection", () => {
   });
 
   it("clamps Decimal Places to the inclusive 0-6 range", () => {
-    render(<TypographySection />);
+    render(<NumberSection />);
     const decimals = screen.getByLabelText(/decimal places/i);
     expect(decimals).toHaveAttribute("min", "0");
     expect(decimals).toHaveAttribute("max", "6");
@@ -59,5 +62,19 @@ describe("TypographySection", () => {
       key: "decimalPlaces",
       value: 6,
     });
+  });
+
+  it.each(["pie", "choroplethMap", "symbolMap"])("offers no axis size on a %s, which has no axes", (chartType) => {
+    state.config = { chartType, appearance: {} };
+    render(<TypographySection />);
+    expect(screen.queryByRole("spinbutton", { name: "Axis labels" })).not.toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Legend" })).toBeInTheDocument();
+  });
+
+  it("returns a cleared size to its default", () => {
+    state.config = { appearance: { legendFontSize: 20 } };
+    render(<TypographySection />);
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Legend" }), { target: { value: "" } });
+    expect(state.dispatch).toHaveBeenLastCalledWith({ type: "SET_APPEARANCE", key: "legendFontSize", value: undefined });
   });
 });

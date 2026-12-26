@@ -15,13 +15,10 @@
  *     for why per capability); multi-chart applies to both.
  *   - a View Chart / Edit Data toggle below the preview (EditPreview.js), so a
  *     misread table is fixed beside its chart.
- *   - a one-line note above the sidebar saying why the tool chose the chart a
+ *   - a one-line note above the chart types saying why the tool chose the chart a
  *     pasted table opened on; it is derived
  *     by ranking the table again, so nothing about it is saved, and it goes
  *     away once the reader picks another chart type.
- *   - `CategoriesSection`, mounted directly: bring-your-own-data has no
- *     geography at all, so `GeographySection` — which normally owns this
- *     fallback for a schema that does have subsets — never renders to carry it.
  *
  * Advanced Mode is one boolean, scoped to this step so the switch and
  * everything it gates stay together.
@@ -31,15 +28,11 @@
  *
  * Data sources:
  *   - components/chart-builder/sections/EditorSidebar.js (the shared sidebar)
- *   - components/chart-builder/sections/CategoriesSection.js
  */
 
 import React, { useMemo } from "react";
 
-import {
-  AdvancedModeProvider,
-  AdvancedModeToggle,
-} from "@/components/chart-builder/advancedMode";
+import { AdvancedModeProvider } from "@/components/chart-builder/advancedMode";
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
 import { inlineTableOf } from "@/lib/visualization/inlineQuestion";
 import { profileTable, rankInlineCharts } from "@/lib/visualization/inlineProfile";
@@ -47,23 +40,12 @@ import {
   EditorCapabilitiesProvider,
   STANDALONE_CAPABILITIES,
 } from "@/components/chart-builder/editorCapabilities";
-import CategoriesSection, { hasCategories } from "@/components/chart-builder/sections/CategoriesSection";
 import EditorSidebar from "@/components/chart-builder/sections/EditorSidebar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 import EditPreview from "@/components/chart-builder/wizard/EditPreview";
 import { EditDataProvider, useEditData } from "@/components/chart-builder/wizard/EditDataContext";
 import { Button } from "@/components/ui/button";
 import StepShell from "@/components/chart-builder/wizard/StepShell";
-
-// Presets, saved views, trace layers, and the activity log are all
-// standalone-tool-only: a preset seeds bindings from a module's curated field
-// catalog that bring-your-own-data does not have (applying one would clear
-// the bindings autoMapInlineBindings just derived from the pasted columns),
-// and the rest have simply never had a module-side equivalent.
-// Chart Type takes no props here: it renders the module workbench's flat tile
-// grid, unchanged.
-const SECTION_PROPS = {};
 
 export default function EditStep() {
   return (
@@ -90,7 +72,7 @@ function ChartChoiceNote({ config }) {
   const edit = useEditData();
   if (!top || top.chartType !== config.presentation?.chartType) return null;
   return (
-    <p className="text-xs leading-snug text-muted-foreground">
+    <p className="m-0 text-xs leading-snug text-muted-foreground">
       {top.reason}
       {edit ? (
         <>
@@ -112,35 +94,13 @@ function ChartChoiceNote({ config }) {
 
 /** The step's own content, split out only so the providers can wrap it. */
 function EditStepBody() {
-  const { config, schema } = useChartConfig();
-  // Bring-your-own-data has no geography, so GeographySection — which normally
-  // owns the category ordering fallback — never renders. Mount it directly.
-  // The fallback reads the preview's feedback (`categoryNames`). A v2 chart
-  // always offers it; a v3 chart only once the preview has named categories to
-  // list, which the pie does.
-  const needsCategories =
-    Object.keys(schema?.subsets || {}).length === 0 &&
-    (config.version !== 3 || hasCategories(config));
+  const { config } = useChartConfig();
 
+  // Import lives on the Import step, where a config arrives alongside the data;
+  // exporting one is with the saved-view tools in the sidebar's Data tab.
   return (
-    <StepShell title="Edit" preview={<EditPreview />}>
-      <div className="grid min-h-0 min-w-0 gap-3 lg:h-full lg:grid-rows-[auto_minmax(0,1fr)]">
-        {/* Import lives on the Import step, where a config arrives alongside
-            the data; export config lives inside EditorSidebar below now,
-            gated with the rest of the saved-view tools. */}
-        <div className="grid gap-2">
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <AdvancedModeToggle id="standalone-advanced-mode" />
-          </div>
-          <ChartChoiceNote config={config} />
-        </div>
-        <ScrollArea className="h-[calc(100svh-24rem)] w-full min-w-0 pr-2 lg:h-full">
-          <div className="grid gap-3">
-            <EditorSidebar sectionProps={SECTION_PROPS} />
-            {needsCategories ? <CategoriesSection /> : null}
-          </div>
-        </ScrollArea>
-      </div>
+    <StepShell flush preview={<EditPreview />}>
+      <EditorSidebar toggleId="standalone-advanced-mode" note={<ChartChoiceNote config={config} />} />
     </StepShell>
   );
 }

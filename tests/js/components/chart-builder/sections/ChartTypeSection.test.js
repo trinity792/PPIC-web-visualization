@@ -1,8 +1,8 @@
-/** Chart-type tile contract, with the icon tiles and Show more. */
+/** The Chart type group: one icon tile per chart or family, and its variants. */
 
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,33 +41,31 @@ import { DEMOGRAPHIC_PROJECTIONS_SCHEMA } from "@/lib/visualization/moduleSchema
 import { RHNA_PROGRESS_SCHEMA } from "@/lib/visualization/moduleSchemas/rhnaProgress";
 import ChartTypeSection from "@/components/chart-builder/sections/ChartTypeSection";
 
-// The first four tiles are Line, Bar, Range, Maps; the rest
-// sit behind "Show more".
-const visibleLabels = ["Line", "Bar", "Range", "Maps"];
-
 const orderedLabels = [
-  ...visibleLabels,
+  "Line",
+  "Bar",
+  "Range",
+  "Maps",
   // No Forest tile: a module question never returns interval bounds, so the
   // forest plot is offered only on pasted data.
   // One tile for the scatter, bubble, and dot plot charts.
   "Scatter",
   "Pie / Donut",
-  "Matrix Heatmap",
+  "Heatmap",
   "Data Table",
   "Experimental",
 ];
 
-/** The chart-type tiles alone, without the Show more toggle or a Variant control. */
+/** The chart-type tiles alone, without the Variant control. */
 function tiles() {
-  return [...screen.getByRole("group", { name: "Chart type" }).querySelectorAll(":scope > button")];
+  return [...screen.getByRole("group", { name: "Chart type" }).querySelectorAll("button[aria-pressed]")];
 }
+const tile = (name) => tiles().find((button) => button.textContent.trim() === name);
+const variantLabels = () =>
+  within(screen.getByRole("radiogroup", { name: "Variant" })).getAllByRole("radio").map((radio) => radio.textContent);
 
 function tileLabels() {
   return tiles().map((button) => button.textContent.trim());
-}
-
-async function showMore(user) {
-  await user.click(screen.getByRole("button", { name: /^Show more/ }));
 }
 
 describe("ChartTypeSection", () => {
@@ -78,100 +76,43 @@ describe("ChartTypeSection", () => {
     state.schema = { id: "widgets", fields: { Y: { kind: "measure" }, X: { kind: "measure" }, Size: { kind: "measure" } }, subsets: { Counties: ["County"], Regions: ["Region"] } };
   });
 
-  it("renders one flat grid, the only layout", async () => {
-    const user = userEvent.setup();
+  it("shows every chart the module can draw, four to a row", () => {
     render(<ChartTypeSection />);
-    await showMore(user);
     expect(tileLabels()).toEqual(orderedLabels);
-    expect(screen.getByRole("group", { name: "Chart type" })).toHaveClass("grid-cols-2");
+    expect(tiles()[0].parentElement).toHaveClass("grid-cols-4");
+    expect(screen.queryByRole("button", { name: /^Show (more|less)/ })).not.toBeInTheDocument();
   });
 
-  it("offers RHNA's snapshot charts with Maps selected on arrival", async () => {
-    const user = userEvent.setup();
+  it("names the selected chart once collapsed", async () => {
+    state.config = { chartType: "symbolMap" };
+    render(<ChartTypeSection />);
+    const header = screen.getByRole("button", { name: "Chart type" });
+    await userEvent.setup().click(header);
+    expect(header).toHaveAccessibleDescription(getChartType("symbolMap").label);
+  });
+
+  it("offers RHNA's snapshot charts with Maps selected on arrival", () => {
     state.schema = RHNA_PROGRESS_SCHEMA;
     state.config = { chartType: "choroplethMap" };
     render(<ChartTypeSection />);
-    expect(tileLabels()).toEqual(["Bar", "Maps", "Scatter", "Pie / Donut"]);
-    expect(screen.getByRole("button", { name: "Maps", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await showMore(user);
+    expect(tile("Maps")).toHaveAttribute("aria-pressed", "true");
     expect(tileLabels()).toEqual(["Bar", "Maps", "Scatter", "Pie / Donut", "Data Table"]);
   });
 
-  // Icon tiles, four shown by default.
-  describe("Show more", () => {
-    it("shows Line, Bar, Range, and Maps by default", () => {
-      render(<ChartTypeSection />);
-      expect(tileLabels()).toEqual(visibleLabels);
-    });
-
-    it("counts the hidden tiles and toggles them", async () => {
-      const user = userEvent.setup();
-      render(<ChartTypeSection />);
-      const toggle = screen.getByRole("button", { name: `Show more (${orderedLabels.length - 4})` });
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await user.click(toggle);
-      expect(tileLabels()).toEqual(orderedLabels);
-      expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
-      await user.click(screen.getByRole("button", { name: "Show less" }));
-      expect(tileLabels()).toEqual(visibleLabels);
-    });
-
-    it("opens expanded when the selected chart is one of the hidden tiles", () => {
-      state.config = { chartType: "pie" };
-      render(<ChartTypeSection />);
-      expect(tileLabels()).toEqual(orderedLabels);
-      expect(screen.getByRole("button", { name: "Pie / Donut" })).toHaveAttribute("aria-pressed", "true");
-    });
-
-    it("expands when the selection moves to a hidden tile from elsewhere", () => {
-      const { rerender } = render(<ChartTypeSection />);
-      expect(tileLabels()).toEqual(visibleLabels);
-      state.config = { chartType: "heatmap" };
-      rerender(<ChartTypeSection />);
-      expect(tileLabels()).toEqual(orderedLabels);
-    });
-
-    it("does not remember being expanded", async () => {
-      const user = userEvent.setup();
-      const { unmount } = render(<ChartTypeSection />);
-      await showMore(user);
-      unmount();
-      render(<ChartTypeSection />);
-      expect(tileLabels()).toEqual(visibleLabels);
-    });
-
-    it("moves the next available tile up when a top-four tile is unavailable", () => {
-      state.schema = { id: "no-shapes", subsets: { Jurisdictions: ["City"], Cities: ["City"] } };
-      render(<ChartTypeSection />);
-      expect(tileLabels()).toEqual(["Line", "Bar", "Range", "Scatter"]);
-    });
-
-    it("has no toggle when four or fewer tiles are available", () => {
-      state.schema = { id: "widgets", supportedChartTypes: ["line", "pie", "dataTable"] };
-      render(<ChartTypeSection />);
-      expect(screen.queryByRole("button", { name: /^Show (more|less)/ })).not.toBeInTheDocument();
-    });
-  });
-
   describe("tile icons", () => {
-    it("draws a decorative icon on every tile, outside the accessible name", async () => {
-      const user = userEvent.setup();
+    it("draws a decorative icon on every tile, outside the accessible name", () => {
       render(<ChartTypeSection />);
-      await showMore(user);
-      for (const tile of tiles()) {
-        const icon = tile.querySelector("svg[data-chart-icon]");
+      for (const button of tiles()) {
+        const icon = button.querySelector("svg[data-chart-icon]");
         expect(icon).not.toBeNull();
         expect(icon).toHaveAttribute("aria-hidden", "true");
       }
       expect(screen.getByRole("button", { name: "Range" })).toBeInTheDocument();
     });
 
-    it("gives a registered type with no drawing of its own the fallback icon", async () => {
-      const user = userEvent.setup();
+    it("gives a registered type with no drawing of its own the fallback icon", () => {
       render(<ChartTypeSection />);
-      await showMore(user);
-      const tile = screen.getByRole("button", { name: "Experimental" });
-      expect(tile.querySelector("svg")).toHaveAttribute("data-chart-icon", "fallback");
+      expect(tile("Experimental").querySelector("svg")).toHaveAttribute("data-chart-icon", "fallback");
     });
 
     // The Maps drawing follows the chosen variant.
@@ -186,27 +127,13 @@ describe("ChartTypeSection", () => {
     });
   });
 
-  // The retired family headings (Line, Bar, Pie, Map, …) were labels, not
-  // buttons; every tile label must now be a tile.
-  it("renders no family headings alongside the tiles", () => {
-    const { container } = render(<ChartTypeSection />);
-    const nonTileText = [...container.querySelectorAll("*")].filter(
-      (node) => !node.closest("button") && node.children.length === 0 && node.textContent.trim(),
-    );
-    expect(nonTileText).toHaveLength(0);
-  });
-
-  it("appends a registered type missing from the design order", async () => {
-    const user = userEvent.setup();
+  it("appends a registered type missing from the design order", () => {
     render(<ChartTypeSection />);
-    await showMore(user);
     expect(screen.getByRole("button", { name: "Experimental" })).toBeInTheDocument();
   });
 
-  it("does not append the hidden, retired Diverging Bar as a stray tile (Workstream B)", async () => {
-    const user = userEvent.setup();
+  it("offers no tile for Diverging Bar, which is a bar setting", () => {
     render(<ChartTypeSection />);
-    await showMore(user);
     expect(
       screen.queryByRole("button", { name: "Diverging Bar" }),
     ).not.toBeInTheDocument();
@@ -234,11 +161,9 @@ describe("ChartTypeSection", () => {
 
   // A map tile on a module with no level we hold shapes for could
   // only ever fail at the data layer.
-  it("drops the Maps tile on a module with no level we hold geometry for", async () => {
-    const user = userEvent.setup();
+  it("drops the Maps tile on a module with no level we hold geometry for", () => {
     state.schema = { id: "no-shapes", subsets: { Jurisdictions: ["City"], Cities: ["City"] } };
     render(<ChartTypeSection />);
-    await showMore(user);
     expect(tileLabels()).not.toContain("Maps");
     expect(tileLabels()).toContain("Line");
   });
@@ -269,11 +194,8 @@ describe("ChartTypeSection", () => {
       state.config = { chartType: "choroplethMap" };
       render(<ChartTypeSection />);
       expect(screen.getByRole("button", { name: "Maps" })).toHaveAttribute("aria-pressed", "true");
-      const variants = screen.getByRole("group", { name: "Variant" });
-      expect(
-        [...variants.querySelectorAll("button")].map((button) => button.textContent),
-      ).toEqual(["Choropleth", "Symbols"]);
-      await user.click(screen.getByRole("button", { name: "Symbols" }));
+      expect(variantLabels()).toEqual(["Choropleth", "Symbols"]);
+      await user.click(screen.getByRole("radio", { name: "Symbols" }));
       expect(state.dispatch).toHaveBeenLastCalledWith({ type: "SET_CHART_TYPE", chartType: "symbolMap" });
     });
   });
@@ -289,17 +211,14 @@ describe("ChartTypeSection", () => {
 
     it("shows no Variant control for a chart that is its own tile", () => {
       render(<ChartTypeSection />);
-      expect(screen.queryByRole("group", { name: "Variant" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("radiogroup", { name: "Variant" })).not.toBeInTheDocument();
     });
 
     it("marks the Scatter tile selected for each of its variants", () => {
       for (const chartType of ["scatter", "bubble", "dotPlot"]) {
         state.config = { chartType };
-        const { container, unmount } = render(<ChartTypeSection />);
-        // The tile is in the grid (opened, since Scatter sits past the first
-        // four); the Variant control also has a Scatter button.
-        const tile = [...container.querySelectorAll(".grid-cols-2 > button")].find((button) => button.textContent === "Scatter");
-        expect(tile).toHaveAttribute("aria-pressed", "true");
+        const { unmount } = render(<ChartTypeSection />);
+        expect(tile("Scatter")).toHaveAttribute("aria-pressed", "true");
         unmount();
       }
     });
@@ -307,7 +226,6 @@ describe("ChartTypeSection", () => {
     it("opens on the first variant the surface can draw", async () => {
       const user = userEvent.setup();
       const { unmount } = render(<ChartTypeSection />);
-      await showMore(user);
       await user.click(screen.getByRole("button", { name: "Scatter" }));
       expect(state.dispatch).toHaveBeenLastCalledWith({ type: "SET_CHART_TYPE", chartType: "scatter" });
       unmount();
@@ -315,7 +233,6 @@ describe("ChartTypeSection", () => {
       state.dispatch.mockClear();
       state.editorModel = { chartChoices: moduleChoices };
       render(<ChartTypeSection />);
-      await showMore(user);
       await user.click(screen.getByRole("button", { name: "Scatter" }));
       expect(state.dispatch).toHaveBeenLastCalledWith({ type: "SET_CHART_TYPE", chartType: "dotPlot" });
     });
@@ -324,15 +241,12 @@ describe("ChartTypeSection", () => {
       const user = userEvent.setup();
       state.config = { chartType: "scatter" };
       render(<ChartTypeSection />);
-      const variants = screen.getByRole("group", { name: "Variant" });
-      expect(
-        [...variants.querySelectorAll("button")].map((button) => button.textContent),
-      ).toEqual(["Scatter", "Bubble", "Dot plot"]);
-      await user.click(screen.getByRole("button", { name: "Bubble" }));
+      expect(variantLabels()).toEqual(["Scatter", "Bubble", "Dot plot"]);
+      await user.click(screen.getByRole("radio", { name: "Bubble" }));
       expect(state.dispatch).toHaveBeenLastCalledWith({ type: "SET_CHART_TYPE", chartType: "bubble" });
       // Choosing the family tile again keeps the current variant.
       state.dispatch.mockClear();
-      await user.click(screen.getAllByRole("button", { name: "Scatter" })[0]);
+      await user.click(tile("Scatter"));
       expect(state.dispatch).not.toHaveBeenCalled();
     });
 
@@ -343,38 +257,43 @@ describe("ChartTypeSection", () => {
       state.schema = DEMOGRAPHIC_PROJECTIONS_SCHEMA;
       state.config = { chartType: "dotPlot" };
       render(<ChartTypeSection />);
-      const variants = screen.getByRole("group", { name: "Variant" });
-      expect(
-        [...variants.querySelectorAll("button")].map((button) => button.textContent),
-      ).toEqual(["Dot plot"]);
-      expect(screen.getByRole("button", { name: "Dot plot", pressed: true })).toBeEnabled();
+      expect(variantLabels()).toEqual(["Dot plot"]);
+      expect(screen.getByRole("radio", { name: "Dot plot", checked: true })).toBeEnabled();
     });
 
     it("disables a variant this question cannot draw and says why", () => {
       state.config = { chartType: "dotPlot" };
       state.editorModel = { chartChoices: moduleChoices };
       render(<ChartTypeSection />);
-      expect(screen.getByRole("button", { name: "Bubble" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Dot plot", pressed: true })).toBeEnabled();
-      expect(screen.getByText("Scatter and bubble charts need two measures.")).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Bubble" })).toBeDisabled();
+      expect(screen.getByRole("radio", { name: "Dot plot", checked: true })).toBeEnabled();
+      // Once, though two variants share the reason.
+      expect(screen.getAllByText("Scatter and bubble charts need two measures.")).toHaveLength(1);
     });
   });
 });
 
 import { fixtureTable as datasetFixture, importInline as datasetImport } from "@/tests/fixtures/byod-shapes/helpers";
-it("orders the extra tiles by the ranking for pasted data", async () => {
-  const user = userEvent.setup();
+import { getChartType } from "@/lib/visualization/chartRegistry";
+
+it("lists the charts for pasted data three to a row, with short names", async () => {
   state.schema = { id: "byod", inlineOnly: true, fields: {}, subsets: {} };
   state.editorModel = null;
   state.config = datasetImport(await datasetFixture("two-labels-grid"));
   render(<ChartTypeSection />);
-  // The import opens on Heatmap, a hidden tile, so the grid is already open
-  // (the selected tile is never hidden); expand only if it is not.
-  if (screen.queryByRole("button", { name: /^Show more/ })) await showMore(user);
-  const labels = tileLabels();
-  // A complete grid makes Heatmap the best extra chart, ahead of Scatter's
-  // sparse-grid alternative and Pie. The first four curated tiles stay put.
-  expect(labels.indexOf("Matrix Heatmap")).toBeGreaterThanOrEqual(0);
-  expect(labels.indexOf("Matrix Heatmap")).toBeLessThan(labels.indexOf("Scatter"));
-  expect(labels.indexOf("Matrix Heatmap")).toBeLessThan(labels.indexOf("Pie / Donut"));
+  expect(tiles()[0].parentElement).toHaveClass("grid-cols-3");
+  expect(tileLabels()).toEqual(expect.arrayContaining(["Forest", "Pie", "Heatmap", "Table"]));
+  // The import opens on the chart that suits a complete grid.
+  expect(tile("Heatmap")).toHaveAttribute("aria-pressed", "true");
+});
+
+it("disables a chart this data cannot draw and says why", () => {
+  state.schema = { id: "byod", inlineOnly: true, fields: {}, subsets: {} };
+  state.config = { chartType: "line" };
+  const reason = "A heatmap needs two columns of labels.";
+  state.editorModel = { chartChoices: [{ id: "heatmap", available: false, reason }] };
+  render(<ChartTypeSection />);
+  expect(tile("Heatmap")).toBeDisabled();
+  expect(tile("Line")).toBeEnabled();
+  expect(screen.getByText(reason)).toBeInTheDocument();
 });

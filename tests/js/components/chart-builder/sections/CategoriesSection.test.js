@@ -61,11 +61,11 @@ describe("CategoriesSection", () => {
 
     const disclosure = screen.getByRole("button", { name: /categories/i });
     expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Alpha")).not.toBeVisible();
 
     await user.click(disclosure);
     expect(disclosure).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Alpha")).toBeInTheDocument();
+    expect(screen.getByTitle("Alpha")).toBeVisible();
   });
 
   it("retains category visibility controls for standalone data", async () => {
