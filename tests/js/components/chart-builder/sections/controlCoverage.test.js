@@ -73,7 +73,7 @@ const EXPECTED = {
 // the charts bound below show it.
 const ADVANCED_ONLY = {
   line: ["Tick increment"],
-  bar: ["Track rail", "Minimal axis", "Color bars by", "Tick increment"],
+  bar: ["Track rail", "Minimal axis", "Tick increment"],
   scatter: ["Tick increment", "Tick increment"],
   bubble: ["Tick increment", "Tick increment"],
 };

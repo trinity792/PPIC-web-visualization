@@ -14,7 +14,7 @@ import React from "react";
 
 import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -27,6 +27,8 @@ const state = vi.hoisted(() => ({
 vi.mock("@/components/chart-builder/chartConfigStore", () => ({
   useChartConfig: () => state,
 }));
+const preview = vi.hoisted(() => ({ result: null }));
+vi.mock("@/components/chart-builder/wizard/PreviewContext", () => ({ usePreview: () => preview }));
 vi.mock("@/components/chart-builder/useLocationOptions", () => ({
   default: () => state.options,
   useLocationOptions: () => state.options,
@@ -38,6 +40,8 @@ import {
 } from "@/components/chart-builder/advancedMode";
 import ComparisonsSection from "@/components/chart-builder/sections/ComparisonsSection";
 import { COMPARISON_LIMIT_MESSAGE } from "@/lib/visualization/comparisons";
+import { officialComparisonColor } from "@/lib/visualization/palettes";
+import { observations } from "@/tests/fixtures/visualization-v3/renderer";
 
 function render(ui, { advanced = false } = {}) {
   return rtlRender(
@@ -647,5 +651,41 @@ describe("showing several comparisons", () => {
     render(<ComparisonsSection />);
     expect(screen.queryByRole("radio", { name: "Together" })).not.toBeInTheDocument();
     expect(screen.getByText("Maps and heatmaps show one comparison per tab.")).toBeInTheDocument();
+  });
+});
+
+describe("with Color by", () => {
+  afterEach(() => { preview.result = null; });
+
+  function show(appearance) {
+    state.config = config({
+      comparisons: [
+        comparison("latina", { "Race/Ethnicity": "Hispanic", Sex: "Female" }),
+        comparison("white", { "Race/Ethnicity": "White", Sex: "Female" }),
+      ],
+    });
+    state.config.presentation = { ...state.config.presentation, chartType: "line", appearance };
+    preview.result = { observations: observations.filter((row) => row.comparisonId !== "black"), periods: [2020, 2025, 2030] };
+    return render(<ComparisonsSection />, { advanced: true });
+  }
+  const swatches = (container) => [...container.querySelectorAll("[data-swatch]")].map((swatch) => swatch.dataset.swatch);
+
+  it("shows each comparison's color family on its card", () => {
+    const own = show({});
+    expect(swatches(own.container)).toEqual([]);
+    own.unmount();
+    expect(swatches(show({ colorBy: "comparison" }).container)).toEqual(["Orange", "Navy"].map(officialComparisonColor));
+  });
+
+  it("leaves the color choice to the Colors group", async () => {
+    const user = userEvent.setup();
+    const openFirst = () => user.click(within(screen.getByRole("group", { name: "Comparison 1" })).getAllByRole("button")[0]);
+    const own = show({});
+    await openFirst();
+    expect(screen.getByRole("combobox", { name: /^Color for/ })).toBeInTheDocument();
+    own.unmount();
+    show({ colorBy: "location" });
+    await openFirst();
+    expect(screen.queryByRole("combobox", { name: /^Color for/ })).not.toBeInTheDocument();
   });
 });

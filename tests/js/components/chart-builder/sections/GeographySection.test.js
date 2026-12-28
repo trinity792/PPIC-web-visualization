@@ -26,6 +26,7 @@ vi.mock("@/components/chart-builder/useLocationOptions", () => ({
 
 import CategoriesSection from "@/components/chart-builder/sections/CategoriesSection";
 import GeographySection from "@/components/chart-builder/sections/GeographySection";
+import { officialComparisonColor } from "@/lib/visualization/palettes";
 import { COMPONENTS_OF_CHANGE_SCHEMA } from "@/lib/visualization/moduleSchemas/componentsOfChange";
 import {
   config as fixtureConfig,
@@ -555,9 +556,9 @@ describe("search, select all, and the collapsed summary", () => {
 
 describe("line colors beside the places", () => {
   const ids = { "San Francisco": "06075", "Los Angeles": "06037" };
-  function show(rows, comparisons = ["latina"]) {
+  function show(rows, comparisons = ["latina"], appearance = {}) {
     state.schema = fixtureSchema;
-    state.config = fixtureConfig("line");
+    state.config = fixtureConfig("line", appearance);
     state.config.question.comparisons = comparisons.map((id) => ({ id, dimensions: {}, customLabel: id, color: null }));
     state.options = { status: "ready", locations: Object.keys(ids), error: null };
     preview.result = { observations: rows, periods: [2020, 2025, 2030] };
@@ -576,5 +577,13 @@ describe("line colors beside the places", () => {
   it("shows none when a place has a line for each comparison", () => {
     const rows = observations.filter((row) => row.comparisonId !== "black");
     expect(show(rows, ["latina", "white"])).toEqual([]);
+    expect(show(rows, ["latina", "white"], { colorBy: "comparison" })).toEqual([]);
+  });
+
+  it("shows each place's color family when the chart colors by location", () => {
+    const rows = observations.filter((row) => row.comparisonId !== "black");
+    expect(show(rows, ["latina", "white"], { colorBy: "location" }).sort()).toEqual(
+      ["Orange", "Navy"].map(officialComparisonColor).sort(),
+    );
   });
 });

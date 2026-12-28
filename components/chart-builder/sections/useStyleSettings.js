@@ -15,6 +15,7 @@
  *   useDrawnSeries(chartType, build, fallback)
  *                       — [{ id, comparisonId, geographyId, label, color }] of
  *                         the series a model draws
+ *   useColorByPlan()    — the loaded chart's Color by plan (colorBy.js), or null
  *
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider
@@ -27,6 +28,7 @@ import { useAdvancedMode } from "@/components/chart-builder/advancedMode";
 import { useChartConfig } from "@/components/chart-builder/chartConfigStore";
 import { usePreview } from "@/components/chart-builder/wizard/PreviewContext";
 import { getChartType } from "@/lib/visualization/chartRegistry";
+import { colorByPlanFor } from "@/lib/visualization/colorBy";
 import { previewInput } from "@/lib/visualization/previewInput";
 
 export function useStyleSettings() {
@@ -98,4 +100,14 @@ export function useDrawnSeries(chartType, build, fallback) {
       return unloaded;
     }
   }, [storedConfig, schema, result, chartType, build, fallback]);
+}
+
+/** How the loaded chart splits its colors between two dimensions, or null. */
+export function useColorByPlan() {
+  const { config, schema } = useChartConfig();
+  const result = useLoadedResult();
+  return useMemo(() => {
+    if (config.version !== 3 || !result?.observations?.length) return null;
+    return colorByPlanFor(previewInput(config, schema, result));
+  }, [config, schema, result]);
 }

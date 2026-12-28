@@ -13,8 +13,8 @@
  * UI Kit reference:
  *   - Documents the "Editor Sidebar" (tabs, setting group, field row, segmented
  *     control, toggle row, number field, slider, search, select all, comparison
- *     card, chart type tile, single-select list, and resize handle), "Tag", and
- *     "Status Chip" patterns
+ *     card, chart type tile, shade rows, single-select list, and resize handle),
+ *     "Tag", and "Status Chip" patterns
  */
 
 import React, { useState } from "react";
@@ -23,6 +23,7 @@ import { ChevronDown } from "lucide-react";
 
 import { SidebarResizeHandle } from "@/components/chart-builder/resizableSidebar";
 import { ChartTypeIcon } from "@/components/chart-builder/sections/chartTypeIcons";
+import { ShadeRows } from "@/components/chart-builder/sections/ColorSection";
 import {
   FieldNote,
   NumberField,
@@ -48,6 +49,7 @@ import { cn } from "@/components/ui/utils";
 
 import { COLORS } from "@/lib/constants";
 import { officialComparisonColor } from "@/lib/visualization/palettes";
+import { SHADE_FAMILIES } from "@/lib/visualization/ppicRamps";
 
 const EXAMPLE_WIDTH = 360;
 
@@ -68,6 +70,8 @@ const MEASURES = [
   { label: "Housing units", options: [{ value: "total", label: "Total housing units" }] },
   { label: "Shares", options: [{ value: "vacancy", label: "Vacancy rate" }] },
 ];
+
+const SHADED_LOCATIONS = ["Bay Area", "Central Coast", "Far North"].map((place) => ({ id: place, label: place }));
 
 const SAVED_VIEWS = [
   { value: "trend", label: "Trends over time" },
@@ -153,6 +157,7 @@ function SidebarExample() {
     gridLines: true,
     titleSize: 20,
     markerSize: 9,
+    families: { Women: "Orange", Men: "Navy" },
   });
   const set = (key) => (value) => setValues((current) => ({ ...current, [key]: value }));
 
@@ -256,6 +261,22 @@ function SidebarExample() {
             onChange={set("lineLabel")}
           />
           <FieldNote>A note explains a choice or says why a control is off.</FieldNote>
+        </SettingGroup>
+
+        <SettingGroup label="Colors" summary="By comparison">
+          <FieldNote>Each comparison gets a color. Shades of it show the locations.</FieldNote>
+          <ShadeRows
+            plan={{
+              shades: SHADED_LOCATIONS,
+              groups: Object.entries(values.families).map(([name, family]) => ({
+                id: name,
+                label: name,
+                family,
+                colors: SHADE_FAMILIES.find((entry) => entry.name === family).shades[SHADED_LOCATIONS.length],
+              })),
+            }}
+            onFamily={(name, family) => set("families")({ ...values.families, [name]: family })}
+          />
         </SettingGroup>
 
         {/* A closed group shows its current value beside its name. */}

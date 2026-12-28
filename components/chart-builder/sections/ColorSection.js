@@ -1,19 +1,24 @@
 "use client";
 
 /**
- * ColorSection.js — the Style tab's Colors group: the palette, and on charts
- * that color by value, the scale, its classes, and hand-picked colors.
+ * ColorSection.js — the Style tab's Colors group: the palette, Color by on line
+ * and bar charts, and on charts that color by value, the scale, its classes, and
+ * hand-picked colors.
  *
  * Props:
  *   None.
  *
+ * Exports:
+ *   ShadeRows — plan (colorBy.js: its `shades` and `groups`), onFamily(id, name)
+ *
  * Data sources:
  *   - Chart configuration and module schema from ChartConfigProvider
- *   - The map's automatic class breaks, from the loaded preview
+ *   - The map's automatic class breaks and the Color by plan (colorBy.js), from
+ *     the loaded preview
  *
  * UI Kit reference:
  *   - Implements the "Editor Sidebar" setting group with the select, segmented
- *     control, toggle row, and swatch patterns
+ *     control, toggle row, swatch, and shade row patterns
  */
 
 import React, { useCallback, useMemo } from "react";
@@ -27,17 +32,21 @@ import {
   MENU_CLASS,
   NumberField,
   SegmentedField,
+  SelectControl,
   SelectField,
   ToggleField,
 } from "@/components/chart-builder/sections/controls";
 import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 import {
+  useColorByPlan,
   useLoadedResult,
   useStyleSettings,
 } from "@/components/chart-builder/sections/useStyleSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/components/ui/utils";
 import { adaptObservations } from "@/lib/visualization/adapters";
 import { CATALOG_ROLE_FOR_BINDING } from "@/lib/visualization/chartRegistry";
+import { MAX_SHADES } from "@/lib/visualization/colorBy";
 import {
   CLASS_COUNT_LIMITS,
   classCountFor,
@@ -48,7 +57,7 @@ import { isMeasure, supportsRole } from "@/lib/visualization/fieldTypes";
 import { bindableFields } from "@/lib/visualization/inlineMapping";
 import { buildChartModel } from "@/lib/visualization/models";
 import { paletteKindFor } from "@/lib/visualization/palettes";
-import { RAMP_SHADE_GROUPS } from "@/lib/visualization/ppicRamps";
+import { RAMP_SHADE_GROUPS, SHADE_FAMILIES } from "@/lib/visualization/ppicRamps";
 import { previewInput } from "@/lib/visualization/previewInput";
 
 const NONE = "__none__";
@@ -78,6 +87,174 @@ const POINT_COUNT_CHOICES = Object.freeze([
   { value: "3", label: "3" },
   { value: "5", label: "5" },
 ]);
+
+// ── Color by ─────────────────────────────────────────────────────────
+
+const DIMENSION_WORDS = Object.freeze({
+  comparison: { one: "comparison", many: "comparisons" },
+  location: { one: "location", many: "locations" },
+  period: { one: "year", many: "years" },
+});
+const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const countWord = (count) => COUNT_WORDS[count] || String(count);
+
+const familyOption = ({ name, shades }) => ({
+  value: name,
+  label: name,
+  content: (
+    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+      {name}
+      <span className="w-25 shrink-0">
+        <ShadeStrip colors={shades[3]} className="h-4" />
+      </span>
+    </span>
+  ),
+});
+const FAMILY_GROUPS = Object.freeze([
+  { label: "Clear on lines and bars", options: SHADE_FAMILIES.filter((family) => family.clearOnLines).map(familyOption) },
+  { label: "Better for bars", options: SHADE_FAMILIES.filter((family) => !family.clearOnLines).map(familyOption) },
+]);
+
+function ShadeStrip({ colors, className }) {
+  return (
+    <span aria-hidden="true" className="flex gap-1">
+      {colors.map((color) => (
+        <span
+          key={color}
+          data-shade={color}
+          className={cn("min-w-0 flex-1 rounded-md", className)}
+          style={{ backgroundColor: color }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Why the chart cannot show these shades, and the other way round when it can. */
+function ColorByProblem({ problem, onChoose }) {
+  const { one, many } = DIMENSION_WORDS[problem.dimension];
+  const needed = countWord(problem.count);
+  return (
+    <div
+      role="status"
+      className="grid justify-items-start gap-1 rounded-lg bg-input-background px-3 py-2.5 text-xs leading-4"
+    >
+      <p className="m-0">
+        {problem.kind === "shades"
+          ? `${capitalize(needed)} ${many} would need ${needed} shades. Lines stay clear up to ${countWord(MAX_SHADES.line)}, and bars up to ${countWord(MAX_SHADES.bar)}.`
+          : `${capitalize(needed)} ${many} would need ${needed} colors, one for each ${one}. There are ${countWord(problem.limit)}.`}
+      </p>
+      {problem.alternative ? (
+        <button
+          type="button"
+          onClick={() => onChoose(problem.alternative)}
+          className="cursor-pointer rounded-sm font-bold underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          Color by {DIMENSION_WORDS[problem.alternative].one} instead
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** One row per color family: the group's name, its shades, and the family menu. */
+export function ShadeRows({ plan, onFamily }) {
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className="flex items-end gap-2 text-center text-xs leading-4 text-muted-foreground"
+      >
+        <span className="w-23 shrink-0" />
+        <span className="flex min-w-0 flex-1 items-end gap-1">
+          {plan.shades.map(({ id, label }) => (
+            <span key={id} className="min-w-0 flex-1 wrap-break-word">
+              {label}
+            </span>
+          ))}
+        </span>
+        <span className="w-7 shrink-0" />
+      </div>
+      {plan.groups.map(({ id, label, family, colors }) => (
+        <div key={id} className="flex h-8 items-center gap-2">
+          <span title={label} className="w-23 shrink-0 truncate text-sm">
+            {label}
+          </span>
+          <span className="min-w-0 flex-1">
+            <ShadeStrip colors={colors} className="h-6" />
+          </span>
+          <SelectControl
+            iconOnly
+            ariaLabel={`Color for ${label}`}
+            value={family}
+            groups={FAMILY_GROUPS}
+            onChange={(next) => onFamily(id, next)}
+          >
+            {family}
+          </SelectControl>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/**
+ * `unshaded` marks a bar chart saved with one flat color per comparison or per
+ * year (`barColorBy`). It keeps that look until the reader picks an option here.
+ */
+function ColorByControls({ plan, unshaded, appearance, onChange, children }) {
+  const [first, second] = plan.dimensions.map((dimension) => DIMENSION_WORDS[dimension]);
+  const own = DIMENSION_WORDS[plan.value];
+  const choose = (value) => onChange("colorBy", value);
+
+  return (
+    <>
+      <SegmentedField
+        label="Color by"
+        wide
+        value={unshaded ? "" : plan.value}
+        options={[
+          { value: "series", label: "Each series" },
+          ...plan.dimensions.map((value) => ({ value, label: capitalize(DIMENSION_WORDS[value].one) })),
+        ]}
+        onChange={choose}
+      />
+      {plan.problem ? <ColorByProblem problem={plan.problem} onChoose={choose} /> : null}
+      {plan.colors ? (
+        <>
+          <FieldNote>
+            Each {own.one} gets a color. Shades of it show the {DIMENSION_WORDS[plan.shadedBy].many}.
+          </FieldNote>
+          <ShadeRows
+            plan={plan}
+            onFamily={(id, family) => {
+              // Two groups never share a family, so the last pick wins it.
+              const picked = Object.entries(appearance.colorFamilies?.[plan.value] || {}).filter(
+                ([other, name]) => other !== id && name !== family,
+              );
+              onChange("colorFamilies", {
+                ...appearance.colorFamilies,
+                [plan.value]: { ...Object.fromEntries(picked), [id]: family },
+              });
+            }}
+          />
+        </>
+      ) : null}
+      {plan.value === "series" ? (
+        <>
+          <FieldNote>
+            {unshaded
+              ? `This chart has one color for each ${DIMENSION_WORDS[unshaded].one}, without shades. Pick an option to change it.`
+              : `Every ${first.one} and ${second.one} pair gets its own color.`}
+          </FieldNote>
+          {children}
+        </>
+      ) : null}
+    </>
+  );
+}
 
 // ── Map color classes ────────────────────────────────────────────────
 
@@ -311,11 +488,32 @@ export default function ColorSection() {
   const byThreshold =
     chartType === "bar" && Boolean(appearance.diverging) && Array.isArray(appearance.colorBuckets);
 
+  const loadedPlan = useColorByPlan();
+  // Threshold colors replace the series colors, so Color by would do nothing.
+  const plan = byThreshold ? null : loadedPlan;
+  const unshaded =
+    chartType === "bar" &&
+    appearance.colorBy == null &&
+    appearance.categoryAxis !== "period" &&
+    ["comparison", "period"].includes(appearance.barColorBy)
+      ? appearance.barColorBy
+      : null;
+  let summary = paletteSummary(config, kind);
+  if (stops) summary = "Custom";
+  if (plan && plan.value !== "series") summary = `By ${DIMENSION_WORDS[plan.value].one}`;
+  if (byThreshold) summary = "By threshold";
+
+  // Hand-picked colors replace the palette, so its dropdown goes.
+  const palette = stops ? null : (
+    <PalettePicker
+      seriesNames={config.legendNames || config.seriesNames || []}
+      drawnColors={drawnColors}
+      kind={kind}
+    />
+  );
+
   return (
-    <SettingGroup
-      label="Colors"
-      summary={byThreshold ? "By threshold" : stops ? "Custom" : paletteSummary(config, kind)}
-    >
+    <SettingGroup label="Colors" summary={summary}>
       {!v3 && chart?.colorBindingSection === "appearance" ? (
         <ColorBindingField config={config} chart={chart} schema={schema} dispatch={dispatch} />
       ) : null}
@@ -329,13 +527,17 @@ export default function ColorSection() {
         />
       ) : null}
 
-      {/* Hand-picked colors replace the palette, so its dropdown goes. */}
-      {stops ? null : (
-        <PalettePicker
-          seriesNames={config.legendNames || config.seriesNames || []}
-          drawnColors={drawnColors}
-          kind={kind}
-        />
+      {plan ? (
+        <ColorByControls
+          plan={plan}
+          unshaded={unshaded}
+          appearance={appearance}
+          onChange={setAppearance}
+        >
+          {palette}
+        </ColorByControls>
+      ) : (
+        palette
       )}
 
       {/* A second coloring of the value the symbol's size already shows. */}

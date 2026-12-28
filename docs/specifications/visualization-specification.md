@@ -4,7 +4,7 @@ Content Type: specification
 pinned: true
 description: "Describes how charts work in the PPIC Data Explorer: how a reader builds one, what each chart type does, how questions and settings are stored, and which code does each job."
 Date Published: July 27, 2026
-Last Updated: 12/26/2026 - 03:17 PM
+Last Updated: 12/26/2026 - 04:33 PM
 Status: Updating
 ---
 
@@ -85,7 +85,7 @@ On the Custom visualizations page, presets, saved views, and the activity log ar
 
 | Group | What the reader chooses | When it appears |
 |---|---|---|
-| Colors | The palette, the scale, and map classes | Every chart except the data table |
+| Colors | The palette, **Color by**, the scale, and map classes | Every chart except the data table |
 | Legend | The position of the key | Every chart except the data table |
 | Lines, Bars, Range, Intervals, Points, Dots, Donut hole, or Cells | How the chart draws its values | The chart type that has them |
 | Diverging bars | The center, a reference line, and threshold colors | **Diverging bars** is on |
@@ -93,6 +93,26 @@ On the Custom visualizations page, presets, saved views, and the activity log ar
 | X axis and Y axis | The label, range, number type, ticks, and grid lines | Charts with axes |
 
 The data table has no style settings, and the tab says so.
+
+#### Color by
+
+**Color by** is for line and bar charts that show several comparisons and also several locations or years. It appears in the **Colors** group.
+
+| Option | Result |
+|---|---|
+| Each series | Every line or bar has its own color from the palette. This is the default. |
+| Comparison | Each comparison has a color. Shades of it show the locations or years. |
+| Location | Each location has a color. Shades of it show the comparisons. For line charts, and for bars along years. |
+| Year | Each year has a color. Shades of it show the comparisons. For bars along locations. |
+
+- **Colors:** there are nine, in this order: Orange, Navy, Violet, Blue, Green, Seafoam, Red, Lime, and Gray. The reader can pick another color for each row. Two rows never have the same color. A comparison with a color of its own keeps the matching one.
+- **Shades:** they come from page 13 of the style guide and go from light to dark. The three shades of Orange, Navy, and Violet all have at least 3:1 contrast on white, so the menu lists them first.
+- **Limits:** a line chart has up to three shades, and a bar chart up to four. Past the limit, each series keeps its own color. A message explains why and offers the other option if it fits.
+- **When it does nothing:** in tabs, where one comparison shows at a time, and on bars with threshold colors.
+
+`lib/visualization/colorBy.js` assigns the colors for the chart and the sidebar. It reads two settings under `presentation.appearance`: `colorBy`, and `colorFamilies` for the colors that the reader picked.
+
+A bar chart can also have a `barColorBy` setting. It gives each comparison or year one color without shades. It applies only when the chart has no `colorBy` setting, and the sidebar does not offer it.
 
 ### Text tab
 
@@ -118,7 +138,7 @@ Advanced Mode shows more settings. Turning it off hides them but keeps their val
 - difference from a benchmark;
 - a color for each comparison;
 - palettes that are not official PPIC palettes;
-- **Color bars by**, **Track rail**, and **Minimal axis** for bar charts;
+- **Track rail** and **Minimal axis** for bar charts;
 - the steps between values on an axis;
 - a choice of the series column, and columns that are periods, for imported tables; and
 - notes on how a measure is combined and which years are averaged.
@@ -186,10 +206,10 @@ A chart type is available when the topic allows it, the calculation works with i
 - **Axis:** the value axis starts at zero, unless the reader sets an axis range or uses diverging bars. A bar is at least 10 px wide. If the bars do not fit, the chart asks for fewer categories.
 - **Diverging bars:** bars start from a center value. The reader can add a reference line, and colors for values above and below a limit.
 - **Order:** **Sort** uses the data order, the largest first, or the smallest first. An order that the reader sets by dragging replaces it. **Order within each group** sets the order of the series.
-- **Stacks:** colors go from dark at the bottom to light at the top. **Show total on each bar** adds the total.
+- **Stacks:** colors go from dark at the bottom to light at the top. With **Color by**, each part keeps its own shade. **Show total on each bar** adds the total.
 - **Values:** **Show values** writes each value inside its bar or just past the end.
 - **Long labels:** category labels wrap to two lines, then turn 45 degrees, then 90 degrees.
-- **Bars along:** puts periods on the axis instead of places. In Advanced Mode, **Color bars by** uses color for the comparison or the period.
+- **Bars along:** puts periods on the axis instead of places.
 - **Hover:** the selected series keeps its color and shows its values. The other series fade.
 
 ### Range chart
@@ -440,7 +460,7 @@ ChartRenderer
 | Sidebar tabs and groups | `lib/visualization/sidebarSections.js` |
 | Settings list | `lib/visualization/settingsRegistry.js` |
 | Comparisons | `lib/visualization/comparisons.js` |
-| Series names and colors | `lib/visualization/seriesNames.js`, `lineSeries.js`, `palettes.js` |
+| Series names and colors | `lib/visualization/seriesNames.js`, `lineSeries.js`, `palettes.js`, `colorBy.js` |
 | Map classes and colors | `lib/visualization/colorScale.js` |
 | Answers for topic data | `lib/data/visualization/executeQuestion.js` |
 | Answers for imported tables | `lib/tabular/toObservations.js` |
@@ -473,7 +493,7 @@ ChartRenderer
 | `ComparisonsSection` | Groups to compare |
 | `TimeSection` | Periods |
 | `CategoriesSection` | Order and visibility of categories that are not places |
-| `ColorSection` | Palettes, color scales, and map classes. `PalettePicker` supplies the palette list. |
+| `ColorSection` | Palettes, **Color by**, color scales, and map classes. `PalettePicker` supplies the palette list. |
 | `LegendSection` | Position of the key |
 | `BarSection` | Bars and diverging bars |
 | `MarkSections` | The groups for the other charts' values, and row labels |
@@ -491,7 +511,6 @@ ChartRenderer
 <!-- settings-reference:start -->
 | ID | Setting | Section | Mode | Applies to | Values or limits | Config key | Consumer |
 |---|---|---|---|---|---|---|---|
-| barColorBy | Color bars by | Bars | advanced | Charts: bar; datasets: All | series, comparison, period | presentation.appearance.barColorBy | lib/visualization/models/barModel.js |
 | barSort | Sort | Bars | standard | Charts: bar; datasets: All | data, descending, ascending | presentation.appearance.sort | lib/visualization/models/barModel.js |
 | benchmarkDifference | Difference from benchmark | Measure | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.calculation.params.benchmark | lib/data/visualization/calculationRegistry.js |
 | bins | Classes | Colors | standard | Charts: choroplethMap, symbolMap; datasets: All | 3 to 7 (5 by default) | presentation.appearance.bins | lib/visualization/colorScale.js |
@@ -499,6 +518,8 @@ ChartRenderer
 | categoryAxis | Bars along | Bars | standard | Charts: bar; datasets: All | location, period | presentation.appearance.categoryAxis | lib/visualization/models/barModel.js |
 | classBreaks | Where each class starts | Colors | standard | Charts: choroplethMap, symbolMap; datasets: All | One rising value per class after the first, with Class breaks set to Custom | presentation.appearance.classBreaks | lib/visualization/colorScale.js |
 | classification | Class breaks | Colors | standard | Charts: choroplethMap, symbolMap; datasets: All | quantile, equalInterval, custom, continuous | presentation.appearance.classification | lib/visualization/colorScale.js |
+| colorBy | Color by | Colors | standard | Charts: line, bar; datasets: All | series, comparison, location, period | presentation.appearance.colorBy | lib/visualization/colorBy.js |
+| colorFamilies | Color for each group | Colors | standard | Charts: line, bar; datasets: All | A color family for each comparison, location, or year (automatic by default) | presentation.appearance.colorFamilies | lib/visualization/colorBy.js |
 | comparisonColor | Comparison color | Comparisons | advanced | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].color | lib/visualization/palettes.js |
 | comparisonGeographyOverride | Comparison locations | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].geography | lib/data/visualization/executeQuestion.js |
 | comparisonLegendLabel | Comparison name | Comparisons | standard | Charts: All; datasets: All | See resolved chart and dataset capabilities | question.comparisons[].customLabel | lib/visualization/comparisons.js |

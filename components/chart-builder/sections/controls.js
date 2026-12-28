@@ -10,7 +10,8 @@
  * Exports and their props (all also take `id`; `label` is the visible label):
  *   FieldRow        label, htmlFor, wide {boolean} (label over the control), children
  *   FieldNote       children, tone {"muted"|"error"}, ...props
- *   SelectControl   value, options, groups, onChange, placeholder, disabled, ariaLabel
+ *   SelectControl   value, options, groups, onChange, placeholder, disabled, ariaLabel,
+ *                   iconOnly {boolean} (a small button with only the arrow)
  *   SelectField     FieldRow + SelectControl
  *   SegmentedControl value, options [{value,label,disabled}], onChange, ariaLabel
  *   SegmentedField  FieldRow + SegmentedControl
@@ -137,6 +138,7 @@ export function SelectControl({
   disabled,
   ariaLabel,
   muted = false,
+  iconOnly = false,
   children,
 }) {
   const sections = groups || [{ label: null, options }];
@@ -149,11 +151,14 @@ export function SelectControl({
           TRIGGER_CLASS,
           "*:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:text-left",
           muted && "text-muted-foreground",
+          // The chosen name stays for screen readers.
+          iconOnly &&
+            "size-7 justify-center rounded-md px-0 data-[size=default]:h-7 *:data-[slot=select-value]:sr-only [&>svg]:opacity-100",
         )}
       >
         {children ? <SelectValue>{children}</SelectValue> : <SelectValue placeholder={placeholder} />}
       </SelectTrigger>
-      <SelectContent className={MENU_CLASS}>
+      <SelectContent className={cn(MENU_CLASS, iconOnly && "w-62")} align={iconOnly ? "end" : "start"}>
         {sections.map((section, index) => (
           <React.Fragment key={section.label || index}>
             {index > 0 ? <SelectSeparator /> : null}

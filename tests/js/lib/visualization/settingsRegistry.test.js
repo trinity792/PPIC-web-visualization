@@ -146,7 +146,7 @@ describe("the registry matches the sidebar", () => {
 
   it("lists exactly the settings that Advanced Mode reveals", () => {
     expect(modes("advanced")).toEqual(
-      ["barColorBy", "benchmarkDifference", "comparisonColor", "rankBy", "seriesBinding"],
+      ["benchmarkDifference", "comparisonColor", "rankBy", "seriesBinding"],
     );
   });
 

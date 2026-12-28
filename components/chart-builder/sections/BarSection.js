@@ -3,10 +3,8 @@
 /**
  * BarSection.js — the Style tab's Bars and Diverging bars groups.
  *
- * Track rail, Minimal axis, and Color bars by are fine-tuning, so they show in
- * Advanced Mode only; saved values still apply in standard mode. Color bars by
- * appears only when the bars show several comparisons and several periods, the
- * one case it changes anything.
+ * Track rail and Minimal axis are fine-tuning, so they show in Advanced Mode
+ * only; saved values still apply in standard mode.
  *
  * Props:
  *   None.
@@ -40,7 +38,6 @@ import {
 import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 import {
   useDrawnSeries,
-  useLoadedResult,
   useStyleSettings,
 } from "@/components/chart-builder/sections/useStyleSettings";
 import { Button } from "@/components/ui/button";
@@ -79,11 +76,6 @@ const LABEL_POSITION_CHOICES = Object.freeze([
   { value: "inside", label: "Inside" },
   { value: "outside", label: "Outside" },
 ]);
-const COLOR_BY_CHOICES = Object.freeze([
-  { value: "series", label: "Each series" },
-  { value: "comparison", label: "Comparison" },
-  { value: "period", label: "Year" },
-]);
 
 /** The gap between groups of bars, shared with an older view's grouped rows. */
 export function GroupGapField({ appearance, onChange }) {
@@ -106,7 +98,6 @@ export function GroupGapField({ appearance, onChange }) {
 
 export default function BarSection() {
   const { config, appearance, setAppearance, advanced } = useStyleSettings();
-  const observations = useLoadedResult()?.observations || [];
   const series = useDrawnSeries("bar", buildBarModel, config.seriesNames || EMPTY_NAMES);
   const names = series.map(({ label }) => label);
 
@@ -128,8 +119,6 @@ export default function BarSection() {
       perSeries[name] !== false &&
       names.every((other) => other === name || perSeries[other] === false),
   );
-  const severalComparisons = new Set(observations.map((row) => row.comparisonId)).size > 1;
-  const severalPeriods = new Set(observations.map((row) => String(row.period))).size > 1;
   const nameOf = (choices, value) => choices.find((choice) => choice.value === value)?.label;
 
   return (
@@ -266,22 +255,6 @@ export default function BarSection() {
             checked={Boolean(appearance.minimalAxis)}
             onChange={(value) => setAppearance("minimalAxis", value)}
           />
-          {severalComparisons && severalPeriods && barsAlong !== "period" ? (
-            <>
-              <SelectField
-                id="appearance-color-bars-by"
-                label="Color bars by"
-                value={
-                  ["comparison", "period"].includes(appearance.barColorBy)
-                    ? appearance.barColorBy
-                    : "series"
-                }
-                options={COLOR_BY_CHOICES}
-                onChange={(value) => setAppearance("barColorBy", value)}
-              />
-              <FieldNote>The other one becomes a group inside each location.</FieldNote>
-            </>
-          ) : null}
         </>
       ) : null}
     </SettingGroup>

@@ -116,6 +116,28 @@ it("keeps today's series and colors when Color bars by is not saved", () => {
   // One palette color per comparison and period, in order.
   expect(model.series.map(s => s.color)).toEqual(["#CA4F1A", "#293B54", "#CCCB74", "#44AFD0"]);
 });
+it("draws an older view's flat colors until Color by is saved", () => {
+  const draw = (appearance) => buildBarModel(input("bar", { observations: twoPeriods(), appearance }));
+  const flat = draw({ barColorBy: "comparison" });
+  expect(flat.series).toHaveLength(2);
+  expect(flat.categories).toHaveLength(4);
+  const own = draw({ barColorBy: "comparison", colorBy: "series" });
+  expect(own.series.map((s) => s.color)).toEqual(draw({}).series.map((s) => s.color));
+  const shaded = draw({ barColorBy: "period", colorBy: "comparison" });
+  expect(shaded.categories).toHaveLength(2);
+  expect(shaded.series.map((s) => s.color)).toEqual(["#E9632A", "#8F3811", "#546D91", "#071323"]);
+});
+it("keeps each shade in a stack", () => {
+  const draw = (stackMode) => buildBarModel(input("bar", { observations: twoPeriods(), appearance: { colorBy: "period", stackMode } }));
+  expect(draw("stacked").series).toEqual(draw("none").series);
+});
+it("shades bars that run along the years", () => {
+  const model = buildBarModel(input("bar", { observations: twoPeriods(), appearance: { categoryAxis: "period", colorBy: "location" } }));
+  expect(model.series.map((s) => [s.label, s.color])).toEqual([
+    ["San Francisco Latina Women", "#E9632A"], ["Los Angeles Latina Women", "#546D91"],
+    ["San Francisco White Women", "#8F3811"], ["Los Angeles White Women", "#071323"],
+  ]);
+});
 it("labels only the chosen series", () => {
   const model = buildBarModel(input("bar", { appearance: { showValueLabels: true, valueLabelSeries: { "White Women": false } } }));
   const labeled = model.bars.filter(b => b.label);

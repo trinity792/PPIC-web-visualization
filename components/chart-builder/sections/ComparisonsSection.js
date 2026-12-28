@@ -48,7 +48,10 @@ import {
 } from "@/components/chart-builder/sections/controls";
 import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 import { PeriodFields, periodSummary } from "@/components/chart-builder/sections/TimeSection";
-import { useDrawnSeries } from "@/components/chart-builder/sections/useStyleSettings";
+import {
+  useColorByPlan,
+  useDrawnSeries,
+} from "@/components/chart-builder/sections/useStyleSettings";
 import useLocationOptions from "@/components/chart-builder/useLocationOptions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -238,15 +241,18 @@ const COLORED_BY_COMPARISON = new Set(["scatter", "bubble", "dotPlot", "pie", "s
 /**
  * The color each comparison has in the chart. A line or bar chart answers from
  * what it drew, where a comparison spread over several places has several colors
- * and so no single one to show.
+ * and so no single one to show, unless Color by gives each comparison a family.
  */
-function useComparisonSwatches(config, comparisons) {
+function useComparisonSwatches(config, comparisons, plan) {
   const chartType = config.presentation?.chartType;
   const build = { line: buildLineModel, bar: buildBarModel }[chartType] || null;
   const drawn = useDrawnSeries(chartType, build);
   const appearance = config.presentation?.appearance || {};
   if (COLORED_BY_COMPARISON.has(chartType)) return comparisonColors(comparisons, appearance);
   if (!build) return null;
+  if (plan?.value === "comparison" && plan.colors) {
+    return Object.fromEntries(plan.groups.map(({ id, family }) => [id, officialComparisonColor(family)]));
+  }
   const swatches = {};
   for (const { id } of comparisons) {
     const own = new Set(
@@ -428,7 +434,7 @@ function ComparisonCard({
   question,
   time,
   schema,
-  advanced,
+  showColor,
   onChange,
   onVisible,
   onRemove,
@@ -552,7 +558,7 @@ function ComparisonCard({
               )}
             </PickerField>
           ) : null}
-          {advanced ? (
+          {showColor ? (
             <SelectField
               id={`comparison-${comparison.id}-color`}
               label="Color"
@@ -676,7 +682,8 @@ export default function ComparisonsSection() {
 
   const patchComparison = (id, patch) =>
     setComparisons(updateComparison(comparisons, id, patch).comparisons);
-  const swatches = useComparisonSwatches(config, comparisons);
+  const colorByPlan = useColorByPlan();
+  const swatches = useComparisonSwatches(config, comparisons, colorByPlan);
 
   useEffect(() => {
     if (!draftingNewComparison) return;
@@ -805,7 +812,8 @@ export default function ComparisonsSection() {
           question={config.question}
           time={editorModel?.time}
           schema={schema}
-          advanced={advanced}
+          // With Color by, the Colors group picks the families.
+          showColor={advanced && !colorByPlan?.colors}
           onChange={(patch) => patchComparison(comparison.id, patch)}
           onVisible={(visible) =>
             dispatch({ type: "SET_COMPARISON_VISIBILITY", comparisonId: comparison.id, visible })

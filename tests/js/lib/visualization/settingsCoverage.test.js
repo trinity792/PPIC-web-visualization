@@ -16,7 +16,8 @@ const ROWS = [["groupLabelAlignment", "right"], ["variableLabelAlignment", "cent
 // Grid lines applies to every chart that draws a grid.
 const GRID = [["hideGridLines", true]];
 const TABLE = {
-  line: [...SHARED, ...AXES.filter(([key]) => key !== "horizontalAxisRange"), ["verticalNumberType", "usd"], ["categoryOrder", ["Los Angeles", "San Francisco"]], ["dashedRange", { from: 2025, to: 2030, label: "Forecast" }], ["hideGridLines", false]],
+  line: [...SHARED, ...AXES.filter(([key]) => key !== "horizontalAxisRange"), ["verticalNumberType", "usd"], ["categoryOrder", ["Los Angeles", "San Francisco"]], ["dashedRange", { from: 2025, to: 2030, label: "Forecast" }], ["hideGridLines", false],
+    ["colorBy", "comparison"], ["colorFamilies", { location: { "06075": "Green" } }, { colorBy: "location" }]],
   bar: [...SHARED, ...AXES.filter(([key]) => !["horizontalTickIncrement", "horizontalAxisRange"].includes(key)), ["horizontalTickIncrement", 10000, { orientation: "horizontal" }], ["horizontalAxisRange", [-1000, 123456], { orientation: "horizontal" }], ["verticalNumberType", "usd"], ["horizontalNumberType", "usd", { orientation: "horizontal" }], ["orientation", "horizontal"], ["stackMode", "stacked"], ["groupGap", 2], ["categoryOrder", ["Los Angeles", "San Francisco"]], ["diverging", true], ["center", 60000, { diverging: true }], ["referenceValue", 0, { diverging: true }], ["referenceLabel", "Benchmark", { diverging: true, referenceValue: 0 }], ["valueRange", [-100,3000000], { diverging: true }], ["colorBuckets", [{ at: 60000, color: "Navy" }, { at: null, color: "Orange" }], { diverging: true }],
     // PPIC bar references. Track rail and Minimal
     // axis now work on ordinary bars, so they need no diverging prerequisite.
@@ -76,12 +77,15 @@ for (const [type, rows] of Object.entries(TABLE)) {
     });
   });
 }
-// Bars along and Color bars by only act when bars show several periods, which
-// the one-period bar fixture does not, so these rows draw 2020 and 2025.
-const MULTI_PERIOD_BAR = [["categoryAxis", "period"], ["barColorBy", "period"]];
+// Bars along and Color by only act when bars show several periods, which the
+// one-period bar fixture does not, so these rows draw 2020 and 2025.
+const MULTI_PERIOD_BAR = [
+  ["categoryAxis", "period"], ["barColorBy", "period"], ["colorBy", "period"],
+  ["colorFamilies", { comparison: { latina: "Green" } }, { colorBy: "comparison" }],
+];
 describe("bar, extra cases", () => {
-  it.each(MULTI_PERIOD_BAR)("bar: %s changes the chart", (key, value) => {
-    const base = { ...fixture("bar"), observations: observations.filter(r => r.comparisonId !== "black" && [2020, 2025].includes(r.period)) };
+  it.each(MULTI_PERIOD_BAR)("bar: %s changes the chart", (key, value, prerequisites) => {
+    const base = { ...fixture("bar", prerequisites), observations: observations.filter(r => r.comparisonId !== "black" && [2020, 2025].includes(r.period)) };
     const changed = { ...base, appearance: { ...base.appearance, [key]: value } };
     expect(picture(draw("bar", changed))).not.toBe(picture(draw("bar", base)));
   });

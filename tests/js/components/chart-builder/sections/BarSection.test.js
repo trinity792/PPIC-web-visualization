@@ -74,18 +74,13 @@ it("offers the value labels' series and position once Show values is on", () => 
   expect(state.dispatch).toHaveBeenCalledWith(styleAction("valueLabelPosition", "outside"));
 });
 
-it("keeps Track rail, Minimal axis, and Color bars by in Advanced Mode", () => {
-  const names = ["Track rail", "Minimal axis", "Color bars by"];
+it("keeps Track rail and Minimal axis in Advanced Mode", () => {
+  const names = ["Track rail", "Minimal axis"];
   const standard = show();
   for (const name of names) expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
   standard.unmount();
-  const advanced = show("bar", {}, true);
-  for (const name of names) expect(screen.getByLabelText(name)).toBeInTheDocument();
-  advanced.unmount();
-  // One year: the bars' colors have nothing else to follow.
-  preview.result = { observations: lineRows.filter((row) => row.period === 2025), periods: [2025] };
   show("bar", {}, true);
-  expect(screen.queryByLabelText("Color bars by")).not.toBeInTheDocument();
+  for (const name of names) expect(screen.getByLabelText(name)).toBeInTheDocument();
 });
 
 // ── Order of the series ──────────────────────────────────────────────

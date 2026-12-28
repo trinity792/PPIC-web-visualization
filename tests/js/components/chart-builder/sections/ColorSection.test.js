@@ -1,6 +1,6 @@
 /** The Colors group: palettes, ramps, map classes, and hand-picked diverging colors. */
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config, schema, lineRows } from "@/tests/fixtures/visualization-v3/renderer";
@@ -16,7 +16,9 @@ vi.mock("@/lib/visualization/adapters", async (original) => ({
 }));
 
 import ColorSection from "@/components/chart-builder/sections/ColorSection";
+import { buildLineModel } from "@/lib/visualization/models/lineModel";
 import { officialComparisonColor } from "@/lib/visualization/palettes";
+import { previewInput } from "@/lib/visualization/previewInput";
 
 const olderSchema = {
   inlineOnly: false,
@@ -207,5 +209,105 @@ describe("a view saved before version 3", () => {
     show("line");
     expect(screen.queryByLabelText("Color")).not.toBeInTheDocument();
     expect(screen.queryByText("cmp_locations")).not.toBeInTheDocument();
+  });
+});
+
+// ── Color by ─────────────────────────────────────────────────────────
+
+describe("color by", () => {
+  /** `count` comparisons, each in two places over two years. */
+  function showSeries(type, appearance = {}, { comparisons = 2, places = 2, advanced = false } = {}) {
+    state.config = config(type, appearance);
+    state.config.question.comparisons = Array.from({ length: comparisons }, (_, i) => ({ id: `c${i}`, customLabel: `Group ${i + 1}` }));
+    preview.result = {
+      periods: [2020, 2025],
+      observations: state.config.question.comparisons.flatMap(({ id, customLabel }) =>
+        Array.from({ length: places }, (_, place) => [2020, 2025].map((period) => ({
+          ...lineRows[0], comparisonId: id, comparisonLabel: customLabel, period,
+          geographyId: `p${place}`, geographyLabel: `Place ${place + 1}`,
+        }))).flat(),
+      ),
+    };
+    return renderInMode(<ColorSection />, advanced);
+  }
+  const options = () => within(screen.getByRole("radiogroup", { name: "Color by" })).getAllByRole("radio").map((radio) => radio.textContent);
+  const shadesOf = (container) => [...container.querySelectorAll("[data-shade]")].map((shade) => shade.dataset.shade);
+
+  it.each([
+    ["line", {}, "Location"],
+    ["bar", {}, "Year"],
+    ["bar", { categoryAxis: "period" }, "Location"],
+  ])("offers %s %o the comparison or the other dimension", (type, appearance, other) => {
+    showSeries(type, appearance);
+    expect(options()).toEqual(["Each series", "Comparison", other]);
+    expect(screen.getByRole("radio", { name: "Each series" })).toBeChecked();
+    expect(screen.getByLabelText("Color palette")).toBeInTheDocument();
+  });
+
+  it("stays out of the way when only one dimension varies or the chart has no series colors", () => {
+    for (const [type, size] of [["line", { comparisons: 1 }], ["line", { places: 1 }], ["scatter", {}], ["dotPlot", {}]]) {
+      const { unmount } = showSeries(type, {}, size);
+      expect(screen.queryByRole("radiogroup", { name: "Color by" })).not.toBeInTheDocument();
+      unmount();
+    }
+    showSeries("bar", { diverging: true, colorBuckets: [{ at: null, color: "Navy" }] });
+    expect(screen.queryByRole("radiogroup", { name: "Color by" })).not.toBeInTheDocument();
+  });
+
+  it("saves the choice", () => {
+    showSeries("line");
+    fireEvent.click(screen.getByRole("radio", { name: "Location" }));
+    expect(state.dispatch).toHaveBeenCalledWith(styleAction("colorBy", "location"));
+  });
+
+  it("shows the colors the chart draws, in place of the palette", () => {
+    const { container } = showSeries("line", { colorBy: "comparison" });
+    expect(screen.getByText("Each comparison gets a color. Shades of it show the locations.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Color palette")).not.toBeInTheDocument();
+    const drawn = buildLineModel(previewInput(state.config, schema, preview.result)).series.map(({ color }) => color);
+    expect(shadesOf(container)).toEqual(drawn);
+  });
+
+  it("gives a picked family to one group only", async () => {
+    const user = userEvent.setup();
+    showSeries("line", { colorBy: "comparison", colorFamilies: { comparison: { c1: "Green" }, location: { p0: "Red" } } });
+    const menu = screen.getByRole("combobox", { name: "Color for Group 1" });
+    expect(menu).toHaveTextContent("Orange");
+    await user.click(menu);
+    expect(screen.getByText("Clear on lines and bars")).toBeInTheDocument();
+    expect(screen.getByText("Better for bars")).toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Green" }));
+    expect(state.dispatch).toHaveBeenCalledWith(
+      styleAction("colorFamilies", { comparison: { c0: "Green" }, location: { p0: "Red" } }),
+    );
+  });
+
+  it("explains too many shades and offers the other way round", () => {
+    showSeries("line", { colorBy: "comparison" }, { places: 9 });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Nine locations would need nine shades. Lines stay clear up to three, and bars up to four.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Color by location instead" }));
+    expect(state.dispatch).toHaveBeenCalledWith(styleAction("colorBy", "location"));
+  });
+
+  it("offers no way round when neither fits", () => {
+    showSeries("line", { colorBy: "comparison" }, { comparisons: 5, places: 9 });
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /instead/ })).not.toBeInTheDocument();
+  });
+
+  it("says when a bar chart was saved with one flat color each", () => {
+    showSeries("bar", { barColorBy: "period" });
+    for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
+    expect(screen.getByText(/This chart has one color for each year, without shades/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Each series" }));
+    expect(state.dispatch).toHaveBeenCalledWith(styleAction("colorBy", "series"));
+  });
+
+  it("names the choice when the group is closed", () => {
+    showSeries("line", { colorBy: "location" });
+    fireEvent.click(screen.getByRole("button", { name: "Colors" }));
+    expect(screen.getByText("By location")).toBeInTheDocument();
   });
 });

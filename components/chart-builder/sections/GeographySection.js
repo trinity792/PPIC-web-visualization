@@ -49,6 +49,7 @@ import {
 } from "@/components/chart-builder/sections/controls";
 import { SettingGroup } from "@/components/chart-builder/sections/primitives";
 import {
+  useColorByPlan,
   useDrawnSeries,
   useLoadedResult,
 } from "@/components/chart-builder/sections/useStyleSettings";
@@ -60,6 +61,7 @@ import {
 import { getChartType } from "@/lib/visualization/chartRegistry";
 import { availableSubsets } from "@/lib/visualization/comparisons";
 import { buildLineModel } from "@/lib/visualization/models/lineModel";
+import { officialComparisonColor } from "@/lib/visualization/palettes";
 import { readOutcomes } from "@/lib/visualization/questionSpec";
 
 // A list this short shows in full; a longer one shows this many rows, then
@@ -112,12 +114,16 @@ function locationSummary({ level, selected, total }) {
   return selected.length === total ? `All ${total} ${noun}` : `${selected.length} ${noun}`;
 }
 
-/** The color of each place's line, when every place has exactly one. */
+/** The color of each place's line, when every place has exactly one line or color family. */
 function useLineColors(enabled) {
   const series = useDrawnSeries("line", enabled ? buildLineModel : null);
   const observations = useLoadedResult()?.observations;
+  const plan = useColorByPlan();
   return useMemo(() => {
     if (!enabled) return undefined;
+    if (plan?.value === "location" && plan.colors) {
+      return Object.fromEntries(plan.groups.map(({ label, family }) => [label, officialComparisonColor(family)]));
+    }
     const names = new Map(
       (observations || []).map((row) => [String(row.geographyId ?? row.geographyLabel), row.geographyLabel]),
     );
@@ -129,7 +135,7 @@ function useLineColors(enabled) {
       colors[name] = color;
     }
     return Object.keys(colors).length ? colors : undefined;
-  }, [enabled, series, observations]);
+  }, [enabled, series, observations, plan]);
 }
 
 export default function GeographySection() {
